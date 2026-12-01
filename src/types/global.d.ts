@@ -11,6 +11,7 @@ export interface AppInfo {
 }
 
 import type { EngineRequest } from '@shared/engine';
+import type { LintRequest, LintResult } from '@shared/lint';
 import type { Trace } from '@shared/trace';
 
 export interface CodeverseApi {
@@ -23,6 +24,7 @@ export interface CodeverseApi {
   openExternal(url: string): Promise<void>;
   appInfo(): Promise<AppInfo>;
   runEngine(request: EngineRequest): Promise<Trace>;
+  lintEngine(request: LintRequest): Promise<LintResult>;
   cancelEngine(reqId: string): Promise<void>;
   engineInfo(): Promise<{ available: boolean; python: boolean }>;
 }

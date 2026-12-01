@@ -46,8 +46,22 @@ export function NeonButton({
 
 export type Tone = 'cyan' | 'violet' | 'amber' | 'green' | 'rose' | 'slate';
 
-export function Chip({ children, tone = 'slate', active = false }: { children: ReactNode; tone?: Tone; active?: boolean }) {
-  return <span className={`chip chip--${tone}${active ? ' is-active' : ''}`}>{children}</span>;
+export function Chip({
+  children,
+  tone = 'slate',
+  active = false,
+  title,
+}: {
+  children: ReactNode;
+  tone?: Tone;
+  active?: boolean;
+  title?: string;
+}) {
+  return (
+    <span className={`chip chip--${tone}${active ? ' is-active' : ''}`} title={title}>
+      {children}
+    </span>
+  );
 }
 
 export function Kbd({ children }: { children: ReactNode }) {

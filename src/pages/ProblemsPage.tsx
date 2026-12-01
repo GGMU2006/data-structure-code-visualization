@@ -225,33 +225,23 @@ export function ProblemsPage({ focus }: { focus?: string }) {
               </header>
 
               <div className="problem-drawer__body">
-                <p className="prose">{openProblem.summary}</p>
-
-                <div className="chip-row">
-                  <Chip tone="amber">{problemDifficultyLabel(openProblem.difficulty)}</Chip>
-                  {openProblem.tags.map((item) => (
-                    <Chip key={item} tone="slate">
-                      {item}
-                    </Chip>
-                  ))}
-                </div>
-
-                {THINKING[openProblem.id] && (
-                  <Panel
-                    title={
-                      <span>
-                        解题思路（小白版） <span className="beginner-tag">BEGINNER</span>
-                      </span>
-                    }
-                    subtitle="先想暴力，再找关键观察，配合动画食用"
-                    className="beginner-panel"
-                  >
-                    <MarkdownBlock markdown={THINKING[openProblem.id]} />
-                  </Panel>
-                )}
+                <Panel title="题目描述" subtitle="先读懂题目与样例，再看解题思路">
+                  <p className="prose">{openProblem.summary}</p>
+                  <div className="chip-row">
+                    <Chip tone="amber">{problemDifficultyLabel(openProblem.difficulty)}</Chip>
+                    {openProblem.tags.map((item) => (
+                      <Chip key={item} tone="slate">
+                        {item}
+                      </Chip>
+                    ))}
+                  </div>
+                  <p className="dim problem-desc__hint">
+                    输入与期望输出见下方样例；题面版权归 {PLATFORM_NAMES[openProblem.platform]} 所有，应用内只保存原创摘要与样例。
+                  </p>
+                </Panel>
 
                 {openProblem.samples.length > 0 && (
-                  <Panel title="样例" subtitle="仅用于在动画中复现输入">
+                  <Panel title="样例（输入 / 输出）" subtitle="可复制到动画的输入框复现">
                     {openProblem.samples.map((sample, index) => (
                       <div key={index} className="sample-block">
                         <div className="sample-block__label">样例 {index + 1}</div>
@@ -270,6 +260,20 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                         {sample.explain && <p className="dim sample-block__note">{sample.explain}</p>}
                       </div>
                     ))}
+                  </Panel>
+                )}
+
+                {THINKING[openProblem.id] && (
+                  <Panel
+                    title={
+                      <span>
+                        解题思路（小白版） <span className="beginner-tag">BEGINNER</span>
+                      </span>
+                    }
+                    subtitle="先想暴力，再找关键观察，配合动画食用"
+                    className="beginner-panel"
+                  >
+                    <MarkdownBlock markdown={THINKING[openProblem.id]} />
                   </Panel>
                 )}
 

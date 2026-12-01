@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type * as MonacoTypes from 'monaco-editor';
 import { setupMonaco } from '@/editor/monaco';
+import { registerLanguageFeatures } from '@/editor/languageFeatures';
+import type { EditorMarker } from '@/editor/diagnostics';
 
 export interface CodeViewerProps {
   source: string;
@@ -13,6 +15,7 @@ export interface CodeViewerProps {
   onChange?: (value: string) => void;
   className?: string;
   activeClassName?: string;
+  markers?: EditorMarker[];
 }
 
 export function CodeViewer({
@@ -26,6 +29,7 @@ export function CodeViewer({
   onChange,
   className = '',
   activeClassName = 'cv-active-line',
+  markers = [],
 }: CodeViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<MonacoTypes.editor.IStandaloneCodeEditor | null>(null);
@@ -39,6 +43,7 @@ export function CodeViewer({
 
   useEffect(() => {
     const monaco = setupMonaco();
+    registerLanguageFeatures(monaco as unknown as typeof MonacoTypes);
     const container = containerRef.current;
     if (!container) return;
     const editor = monaco.editor.create(container, {
@@ -62,6 +67,15 @@ export function CodeViewer({
       scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false },
       smoothScrolling: true,
       tabSize: 4,
+      quickSuggestions: { other: true, comments: false, strings: false },
+      suggestOnTriggerCharacters: true,
+      acceptSuggestionOnEnter: 'on',
+      tabCompletion: 'on',
+      wordBasedSuggestions: 'currentDocument',
+      autoClosingBrackets: 'languageDefined',
+      autoClosingQuotes: 'languageDefined',
+      bracketPairColorization: { enabled: true },
+      renderWhitespace: 'selection',
     });
     editorRef.current = editor;
     decorationsRef.current = editor.createDecorationsCollection([]);
@@ -97,6 +111,13 @@ export function CodeViewer({
     if (!ready) return;
     editorRef.current?.updateOptions({ fontSize, lineHeight: Math.round(fontSize * 1.65) });
   }, [fontSize, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const monaco = setupMonaco();
+    const model = editorRef.current?.getModel();
+    if (model) monaco.editor.setModelLanguage(model, language);
+  }, [language, ready]);
 
   useEffect(() => {
     if (!ready) return;
@@ -147,6 +168,42 @@ export function CodeViewer({
     });
     return () => disposable.dispose();
   }, [ready, onToggleBreakpoint]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const monaco = setupMonaco();
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    if (!editor || !model) return;
+    const lineCount = model.getLineCount();
+    monaco.editor.setModelMarkers(
+      model,
+      'codeverse',
+      markers
+        .filter((marker) => Number.isFinite(marker.line) && marker.line >= 1)
+        .map((marker) => {
+          const line = Math.min(lineCount, Math.max(1, Math.round(marker.line)));
+          const lineLength = model.getLineLength(line);
+          const startColumn = Math.min(Math.max(1, marker.column ?? 1), Math.max(1, lineLength + 1));
+          const endColumn = Math.min(
+            Math.max(startColumn + 1, marker.endColumn ?? lineLength + 1),
+            Math.max(startColumn + 1, lineLength + 1),
+          );
+          return {
+            severity: marker.severity === 'warning' ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
+            message: marker.message,
+            startLineNumber: line,
+            endLineNumber: line,
+            startColumn,
+            endColumn,
+            source: '语法检查',
+          };
+        }),
+    );
+    return () => {
+      monaco.editor.setModelMarkers(model, 'codeverse', []);
+    };
+  }, [markers, ready]);
 
   return <div ref={containerRef} className={`code-viewer ${className}`.trim()} />;
 }

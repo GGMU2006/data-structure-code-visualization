@@ -9,6 +9,9 @@ import { VizCards, VizToolbar, useVizZoom } from '@/components/VizCards';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
+import { lintPython } from '@/editor/pythonLint';
+import { pickRunFile } from '@/editor/runTarget';
+import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
 import { buildKeyframes } from '@/player/keyframes';
@@ -51,7 +54,9 @@ export function EditorPage() {
   const updateSource = useProject((state) => state.updateSource);
   const addFile = useProject((state) => state.addFile);
   const removeFile = useProject((state) => state.removeFile);
+  const renameFile = useProject((state) => state.renameFile);
   const setEntry = useProject((state) => state.setEntry);
+  const switchLanguage = useProject((state) => state.switchLanguage);
   const loadProject = useProject((state) => state.loadProject);
   const fontSize = useSettings((state) => state.fontSize);
   const split = useSettings((state) => state.editorSplit);
@@ -70,6 +75,11 @@ export function EditorPage() {
   const [debugNote, setDebugNote] = useState<string | null>(null);
   const [pendingDebug, setPendingDebug] = useState<{ index: number; note: string } | null>(null);
   const [breakpoints, setBreakpoints] = useState<string[]>([]);
+  const [markers, setMarkers] = useState<EditorMarker[]>([]);
+  const [linting, setLinting] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
   const requestRef = useRef<string | null>(null);
   const playerRef = useRef<ReturnType<typeof usePlayer> | null>(null);
 
@@ -93,6 +103,9 @@ export function EditorPage() {
 
   const activeFile = project.files.find((file) => file.id === activeId) ?? project.files[0];
   const entryFile = project.files.find((file) => file.id === project.entryId) ?? project.files[0];
+  const runTarget = pickRunFile(project, activeId);
+  const runFile = runTarget.file;
+  const runIsCurrent = runTarget.isCurrent;
 
   const view = useMemo(() => (trace ? createTraceView(trace) : null), [trace]);
   const specs = useMemo<PanelSpec[]>(() => {
@@ -140,7 +153,7 @@ export function EditorPage() {
 
   const run = useCallback(
     async (debug: boolean) => {
-      if (!entryFile) return;
+      if (!runFile) return;
       const reqId = requestId();
       requestRef.current = reqId;
       setRunning(true);
@@ -152,15 +165,18 @@ export function EditorPage() {
           reqId,
           language: project.language,
           files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
-          entry: entryFile.id,
+          entry: runFile.id,
           stdin,
           limits: { maxTraceSteps: 5000, maxExecSteps: 200000, timeMs: 6000 },
         });
         if (requestRef.current !== reqId) return;
         setTrace(result);
         setStale(false);
-        const declared = collectPanels(parseDirectives(entryFile.source));
+        const declared = collectPanels(parseDirectives(runFile.source));
         setPanels(declared.length > 0 ? declared : inferPanels(result));
+        if (result.error) {
+          setMarkers([{ severity: 'error', line: result.error.line, message: result.error.message }]);
+        }
         setDebugActive(debug);
         if (debug) {
           const hit = findBreakpointHit(result, 0, breakpointSet);
@@ -185,7 +201,7 @@ export function EditorPage() {
         if (requestRef.current === reqId) setRunning(false);
       }
     },
-    [project, entryFile, stdin, breakpointSet],
+    [project, runFile, stdin, breakpointSet],
   );
 
   const stop = useCallback(() => {
@@ -208,20 +224,22 @@ export function EditorPage() {
   const toggleLanguage = useCallback(
     (language: LanguageId) => {
       if (language === project.language) return;
-      const template = TEMPLATES.find((item) => item.language === language);
-      if (!template) {
-        setError('暂无可用的示例模板');
+      if (language === 'python' && !pythonReady) {
+        setError('Python 运行时未安装：请先运行 pnpm fetch:python，或使用安装包自带的运行时。');
         return;
       }
-      loadProject({ ...projectFromTemplate(template), language });
+      // 每种语言有独立工作区：切换只会加载该语言上次的工程，不会覆盖当前文件
+      switchLanguage(language);
       setTrace(null);
       setPanels([]);
       setDebugActive(false);
       setDebugNote(null);
       setStale(false);
       setError(null);
+      setMarkers([]);
+      setBreakpoints([]);
     },
-    [project.language, loadProject],
+    [project.language, pythonReady, switchLanguage],
   );
 
   const loadTemplate = useCallback(
@@ -235,6 +253,8 @@ export function EditorPage() {
       setDebugNote(null);
       setStale(false);
       setError(null);
+      setMarkers([]);
+      setBreakpoints([]);
     },
     [loadProject],
   );
@@ -243,6 +263,76 @@ export function EditorPage() {
     setDebugActive(false);
     setDebugNote(null);
   }, [activeFile?.id]);
+
+  // 语法检查：C/C++ 走引擎解析器（含 #include），Python 用静态检查器
+  useEffect(() => {
+    if (!activeFile) {
+      setMarkers([]);
+      return;
+    }
+    let cancelled = false;
+    setLinting(true);
+    const timer = window.setTimeout(() => {
+      const finish = (next: EditorMarker[]) => {
+        if (cancelled) return;
+        setMarkers(next);
+        setLinting(false);
+      };
+      if (project.language === 'python') {
+        finish(lintPython(activeFile.source));
+        return;
+      }
+      if (!window.codeverse?.lintEngine) {
+        finish([]);
+        return;
+      }
+      window.codeverse
+        .lintEngine({
+          language: project.language,
+          files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
+          entry: runFile?.id,
+        })
+        .then((result) => {
+          const next = (result?.diagnostics ?? [])
+            .filter((diagnostic) => diagnostic.file === activeFile.id)
+            .map((diagnostic) => ({
+              severity: diagnostic.severity ?? 'error',
+              line: diagnostic.line,
+              column: diagnostic.column,
+              endColumn: diagnostic.endColumn,
+              message: diagnostic.hint ? `${diagnostic.message}\n${diagnostic.hint}` : diagnostic.message,
+            }));
+          finish(next);
+        })
+        .catch(() => finish([]));
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeFile?.id, activeFile?.source, project.language, project.files, runFile?.id]);
+
+  const beginRename = useCallback((file: { id: string; path: string }) => {
+    setRenamingId(file.id);
+    setRenameValue(file.path);
+    setRenameError(null);
+  }, []);
+
+  const commitRename = useCallback(() => {
+    if (!renamingId) return;
+    const error = renameFile(renamingId, renameValue);
+    if (error) {
+      setRenameError(error);
+      return;
+    }
+    setRenamingId(null);
+    setRenameError(null);
+  }, [renamingId, renameValue, renameFile]);
+
+  const cancelRename = useCallback(() => {
+    setRenamingId(null);
+    setRenameError(null);
+  }, []);
 
   // 轨迹渲染完成后，再跳到调试命中位置（避免被 usePlayer 的首帧定位覆盖）
   useEffect(() => {
@@ -269,6 +359,8 @@ export function EditorPage() {
     setDebugNote(null);
     setStale(false);
     setError(null);
+    setMarkers([]);
+    setBreakpoints([]);
   }, [loadProject]);
 
   useEffect(() => {
@@ -391,11 +483,24 @@ export function EditorPage() {
           <span className="kicker">CODE → ANIMATION / 本地执行与调试</span>
           <div className="editor-toolbar__title">
             <strong>{project.name}</strong>
-            <span className="mono dim">{entryFile?.path ?? 'main.c'}</span>
+            <span className="mono dim">{runFile?.path ?? 'main.c'}</span>
+            <Chip
+              tone={runTarget.fallbackReason ? 'amber' : 'slate'}
+              title={runTarget.fallbackReason ?? '运行/调试会优先执行当前文件'}
+            >
+              {runTarget.fallbackReason ? '当前文件无 main · 运行入口' : runIsCurrent ? '运行当前文件' : '运行入口文件'}
+            </Chip>
             {stale && <Chip tone="amber">代码已修改 · 请重新运行</Chip>}
             {!stale && trace && <Chip tone="green">已生成 {trace.steps.length} 步轨迹</Chip>}
             {debugActive && <Chip tone="cyan">调试模式</Chip>}
             {breakpoints.length > 0 && <Chip tone="slate">{breakpoints.length} 个断点</Chip>}
+            {markers.length > 0 ? (
+              <Chip tone="amber">语法问题 {markers.length}</Chip>
+            ) : linting ? (
+              <Chip tone="slate">语法检查中…</Chip>
+            ) : (
+              <Chip tone="green">语法检查通过</Chip>
+            )}
           </div>
         </div>
         <div className="editor-toolbar__actions">
@@ -452,6 +557,15 @@ export function EditorPage() {
         </div>
       </header>
 
+      {project.language === 'cpp' && (
+        <div className="editor-lang-note">
+          <strong>C++ 子集</strong>
+          支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>//</code> 注释、C 风格结构体与指针；
+          不支持 <code>iostream / std::cout</code>、STL 容器、<code>class</code>、<code>template</code>、<code>using namespace std</code>。
+          遇到这些写法会用红线和明确提示指出，不会静默当成 C 执行。
+        </div>
+      )}
+
       {stdinOpen && (
         <div className="editor-stdin">
           <div className="editor-stdin__head">
@@ -478,19 +592,51 @@ export function EditorPage() {
           <ul className="file-list">
             {project.files.map((file) => (
               <li key={file.id} className={`file-list__item${file.id === activeFile?.id ? ' is-active' : ''}`}>
-                <button type="button" className="file-list__main" onClick={() => setActive(file.id)}>
-                  <span className={`file-badge file-badge--${project.language === 'python' ? 'py' : 'c'}`}>
-                    {project.language === 'python' ? 'PY' : 'C'}
-                  </span>
-                  <span className="file-list__name">{file.path}</span>
-                  {file.id === project.entryId && <span className="file-list__entry">入口</span>}
-                </button>
+                {renamingId === file.id ? (
+                  <input
+                    className="rename-input"
+                    autoFocus
+                    value={renameValue}
+                    onChange={(event) => setRenameValue(event.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        commitRename();
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault();
+                        cancelRename();
+                      }
+                    }}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="file-list__main"
+                    onClick={() => setActive(file.id)}
+                    onDoubleClick={(event) => {
+                      event.preventDefault();
+                      beginRename(file);
+                    }}
+                    title="双击重命名"
+                  >
+                    <span className={`file-badge file-badge--${project.language === 'python' ? 'py' : 'c'}`}>
+                      {project.language === 'python' ? 'PY' : project.language === 'cpp' ? 'C++' : 'C'}
+                    </span>
+                    <span className="file-list__name">{file.path}</span>
+                    {file.id === project.entryId && <span className="file-list__entry">入口</span>}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+          {renameError && <div className="rename-error">{renameError}</div>}
           <div className="editor-filepane__actions">
             <button type="button" className="mini-btn" disabled={activeFile?.id === project.entryId} onClick={() => activeFile && setEntry(activeFile.id)}>
               设为入口
+            </button>
+            <button type="button" className="mini-btn" onClick={() => activeFile && beginRename(activeFile)}>
+              重命名
             </button>
             <button type="button" className="mini-btn" disabled={project.files.length <= 1} onClick={() => activeFile && removeFile(activeFile.id)}>
               删除
@@ -509,6 +655,11 @@ export function EditorPage() {
                 type="button"
                 className={`editor-tab${file.id === activeFile?.id ? ' is-active' : ''}`}
                 onClick={() => setActive(file.id)}
+                onDoubleClick={(event) => {
+                  event.preventDefault();
+                  beginRename(file);
+                }}
+                title="双击重命名"
               >
                 {file.path}
               </button>
@@ -526,6 +677,7 @@ export function EditorPage() {
               activeLine={activeLine}
               breakpoints={activeBreakLines}
               onToggleBreakpoint={toggleBreakpoint}
+              markers={markers}
             />
           </div>
           <div className="editor-console">
@@ -597,7 +749,7 @@ export function EditorPage() {
       </div>
 
       <div className="editor-footer">
-        <PlayerBar player={player} keyframes={keyframes} onJumpKeyframe={jumpKeyframe} />
+        <PlayerBar player={player} keyframes={keyframes} onJumpKeyframe={jumpKeyframe} onSeekRaw={player.jumpToRaw} />
       </div>
     </div>
   );

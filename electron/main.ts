@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { EngineRequest } from '../shared/engine';
+import type { LintRequest, LintResult } from '../shared/lint';
 import type { Trace } from '../shared/trace';
+import { lintC } from '../engine/cinterp/index';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
@@ -199,6 +201,16 @@ async function captureSmoke(win: BrowserWindow): Promise<void> {
     ? arg.slice('--smoke-out='.length)
     : path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
   await new Promise((resolve) => setTimeout(resolve, Number.isFinite(waitMs) ? Math.max(400, waitMs) : 1600));
+  if (process.env.SMOKE_DUMP === '1') {
+    const text = await win.webContents.executeJavaScript('document.body.innerText').catch(() => '');
+    fs.writeFileSync(`${out}.txt`, String(text));
+    const layout = await win.webContents
+      .executeJavaScript(
+        'JSON.stringify({scrollY:window.scrollY, ticks:document.querySelectorAll(".playerbar__tick").length, tickPositions:[...document.querySelectorAll(".playerbar__tick")].slice(0,12).map((e)=>e.style.left)})',
+      )
+      .catch(() => '');
+    console.log(`[smoke] dump: ${String(text).length} chars -> ${out}.txt ${layout}`);
+  }
   const image = await win.webContents.capturePage();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, image.toPNG());
@@ -241,6 +253,21 @@ function wireIpc(): void {
     available: true,
     python: pythonEngineReady || fs.existsSync(pythonRuntimePath()),
   }));
+
+  ipcMain.handle('engine:lint', (_event, request: LintRequest): LintResult => {
+    if (
+      !request ||
+      !Array.isArray(request.files) ||
+      request.files.length === 0 ||
+      request.files.length > 24 ||
+      request.files.some((file) => typeof file?.source !== 'string' || file.source.length > 400_000)
+    ) {
+      return { diagnostics: [] };
+    }
+    if (request.language === 'python') return { diagnostics: [] };
+    if (request.language !== 'c' && request.language !== 'cpp') return { diagnostics: [] };
+    return { diagnostics: lintC({ files: request.files, entry: request.entry, language: request.language }) };
+  });
 
   ipcMain.handle('engine:run', async (_event, request: EngineRequest) => {
     if (

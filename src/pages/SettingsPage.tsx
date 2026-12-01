@@ -137,6 +137,10 @@ export function SettingsPage() {
               <kbd className="kbd">→</kbd> <kbd className="kbd">←</kbd>
             </li>
             <li>
+              <span>编辑器补全</span>
+              <kbd className="kbd">Ctrl</kbd> <kbd className="kbd">Space</kbd>
+            </li>
+            <li>
               <span>编辑器调试</span>
               <kbd className="kbd">F5</kbd> <kbd className="kbd">F10</kbd> <kbd className="kbd">F11</kbd>
             </li>

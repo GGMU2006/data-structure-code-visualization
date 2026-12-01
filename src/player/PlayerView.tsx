@@ -186,7 +186,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
         )}
       </section>
 
-      <PlayerBar player={player} keyframes={keyframes} onJumpKeyframe={jumpKeyframe} />
+      <PlayerBar player={player} keyframes={keyframes} onJumpKeyframe={jumpKeyframe} onSeekRaw={player.jumpToRaw} />
     </div>
   );
 }

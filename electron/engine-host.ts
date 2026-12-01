@@ -89,6 +89,7 @@ async function handle(request: EngineRequest): Promise<void> {
       trace = runC({
         files: request.files,
         entry,
+        language: request.language === 'cpp' ? 'cpp' : 'c',
         stdin: request.stdin ?? '',
         limits: {
           maxTraceSteps: request.limits?.maxTraceSteps,

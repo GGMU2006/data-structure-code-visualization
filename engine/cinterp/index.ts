@@ -11,7 +11,9 @@ import { computeStats, validateTrace } from '../../shared/trace';
 import type { PpSourceFile } from './preprocess';
 import { parseFiles, parseSingleSource } from './parser';
 import type { CErrorInfo } from './errors';
+import { checkCppUnsupported } from './cppcheck';
 import { executeProgram, type EngineLimits } from './exec';
+import type { LintDiagnostic } from '../../shared/lint';
 
 export interface CFileInput {
   id: string;
@@ -38,6 +40,8 @@ export interface RunCOptions {
   files: CFileInput[];
   /** 入口文件 id，默认第一个 */
   entry?: string;
+  /** 显式语言；不传时按源码特征自动判断 */
+  language?: 'c' | 'cpp';
   stdin?: string;
   limits?: CinterpLimits;
 }
@@ -79,6 +83,7 @@ function detectLanguage(files: CFileInput[]): 'c' | 'cpp' {
     /\bclass\b/,
     /\btemplate\s*</,
     /\bnamespace\b/,
+    /\bstd::/,
     /\b(?:int|char|short|long|float|double|bool|void|auto|struct\s+[A-Za-z_]\w*)\s*&\s*[A-Za-z_]\w*\s*(?:=|,|\)|;)/,
   ];
   for (const file of files) {
@@ -139,7 +144,7 @@ function ensureKnownFileId(files: CFileInput[], id: string): string {
  */
 export function runC(options: RunCOptions): Trace {
   const files = Array.isArray(options?.files) ? options.files.filter((file) => file && typeof file.source === 'string') : [];
-  const language = detectLanguage(files);
+  const language = options?.language ?? detectLanguage(files);
   const limits = resolveLimits(options?.limits);
   const fallbackFile = files[0]?.id ?? 'main.c';
   if (files.length === 0) {
@@ -171,6 +176,10 @@ export function runC(options: RunCOptions): Trace {
   }
   try {
     const ppFiles: PpSourceFile[] = files.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+    if (language === 'cpp') {
+      const issue = checkCppUnsupported(files);
+      if (issue) return errorTrace(files, issue, language, limits);
+    }
     const parsed = parseFiles(ppFiles, entryId);
     if (parsed.error) {
       return errorTrace(files, parsed.error, language, limits);
@@ -235,6 +244,56 @@ export function parseC(source: string, fileId: string): ParseCResult {
 /** 便捷校验：返回轨迹问题列表（空数组表示合法） */
 export function checkTrace(trace: Trace): string[] {
   return validateTrace(trace);
+}
+
+/**
+ * 只做语法检查，不执行程序。供编辑器红波浪线使用。
+ * C/C++ 会先走预处理（处理 #include/#define），再解析全部文件。
+ */
+export function lintC(options: { files: CFileInput[]; entry?: string; language?: 'c' | 'cpp' }): LintDiagnostic[] {
+  const files = Array.isArray(options?.files)
+    ? options.files.filter((file) => file && typeof file.source === 'string')
+    : [];
+  if (files.length === 0) return [];
+  const language = options?.language ?? detectLanguage(files);
+  if (language === 'cpp') {
+    const issue = checkCppUnsupported(files);
+    if (issue) {
+      const known = files.some((file) => file.id === issue.file) ? issue.file : files[0].id;
+      return [
+        {
+          file: known,
+          line: Math.max(1, issue.line),
+          message: issue.message,
+          hint: issue.hint,
+          severity: 'error',
+        },
+      ];
+    }
+  }
+  const entryId = options?.entry && files.some((file) => file.id === options.entry) ? options.entry : files[0].id;
+  try {
+    const ppFiles: PpSourceFile[] = files.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+    const parsed = parseFiles(ppFiles, entryId);
+    if (parsed.error) {
+      return [
+        {
+          file: files.some((file) => file.id === parsed.error?.file) ? (parsed.error.file as string) : entryId,
+          line: Math.max(1, parsed.error.line),
+          message: parsed.error.message,
+          hint: parsed.error.hint,
+          severity: 'error',
+        },
+      ];
+    }
+  } catch (err) {
+    const info =
+      err instanceof Error && 'info' in err
+        ? (err as { info: CErrorInfo }).info
+        : { file: entryId, line: 1, message: err instanceof Error ? err.message : '语法检查失败' };
+    return [{ file: info.file, line: Math.max(1, info.line), message: info.message, hint: info.hint, severity: 'error' }];
+  }
+  return [];
 }
 
 export type { Trace, TraceError };

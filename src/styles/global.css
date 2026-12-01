@@ -1737,6 +1737,12 @@ input {
   font-size: 11px;
 }
 
+.problem-desc__hint {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .problem-card__head {
   display: flex;
   justify-content: space-between;
@@ -3016,6 +3022,8 @@ body.is-resizing {
 .playerbar__timeline input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
+  position: relative;
+  z-index: 1;
 }
 
 .playerbar__ticks {
@@ -3025,15 +3033,30 @@ body.is-resizing {
   top: 6px;
   height: 8px;
   pointer-events: none;
+  z-index: 3;
+}
 }
 
 .playerbar__tick {
   position: absolute;
   width: 4px;
   height: 4px;
+  padding: 0;
+  border: 0;
   transform: translateX(-2px) rotate(45deg);
   background: var(--accent-3);
   opacity: 0.85;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.playerbar__tick:hover {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  opacity: 1;
+  box-shadow: 0 0 8px var(--accent);
 }
 
 .playerbar__meta {
@@ -3289,6 +3312,50 @@ body.is-resizing {
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--bg-1) 82%, transparent);
   overflow: hidden;
+}
+
+.editor-lang-note {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-3) 38%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-3) 7%, transparent);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.editor-lang-note strong {
+  margin-right: 6px;
+  color: var(--accent-3);
+}
+
+.editor-lang-note code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.rename-input {
+  width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  outline: 0;
+  background: #020409;
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.rename-error {
+  margin: 4px 8px;
+  color: var(--danger);
+  font-size: 10.5px;
 }
 
 .editor-stdin__head {
@@ -3810,6 +3877,53 @@ body.is-resizing {
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 1px;
+}
+
+.algo-intro {
+  flex: none;
+}
+
+.algo-intro__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.algo-intro__grid h4 {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: 500;
+}
+
+.algo-intro__grid p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.algo-intro__input {
+  max-height: 92px;
+  overflow: auto;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #020409;
+  color: #cfe9ff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+@media (max-width: 1000px) {
+  .algo-intro__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------------- 首次引导 ---------------- */

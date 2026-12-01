@@ -222,7 +222,7 @@ for i in range(1, len(arr)):
 print(arr)
 `;
 
-const CPP_SORT = `#include <stdio.h>
+const CPP_SORT = `#include <cstdio>
 
 // @panel A kind=array label=数组 A bars=1 count=n
 int A[50];
@@ -232,7 +232,7 @@ int main() {
     int data[6] = {5, 2, 4, 1, 3, 6};
     for (int i = 0; i < n; i++) A[i] = data[i];
     bool swapped = true;
-    // @note C++ 子集：bool / new / delete / nullptr
+    // @note C++ 子集：bool / new / delete / nullptr；不支持 iostream 与 STL
     int *count = new int(0);
     while (swapped) {
         swapped = false;

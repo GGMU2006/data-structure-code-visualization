@@ -184,6 +184,44 @@ export function AlgorithmPage({ id }: { id: string }) {
         </div>
       )}
 
+      <Panel
+        title="开始之前：这个算法在做什么"
+        subtitle="先看问题与输入输出，再看代码和动画"
+        className="algo-intro"
+        actions={
+          meta.beginner ? (
+            <NeonButton
+              variant="quiet"
+              onClick={() => document.getElementById('beginner-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              看完整小白思路
+            </NeonButton>
+          ) : undefined
+        }
+      >
+        <div className="algo-intro__grid">
+          <div>
+            <h4>解决什么问题</h4>
+            <p>{meta.subtitle}</p>
+            <p className="dim">{category?.description}</p>
+          </div>
+          <div>
+            <h4>输入 / 输出</h4>
+            <p className="dim">{meta.input?.label ?? '该算法不需要额外输入'}</p>
+            {preset && <pre className="algo-intro__input">{preset.text}</pre>}
+            <p className="dim">期望输出</p>
+            <pre className="algo-intro__input">{meta.expectedOutput}</pre>
+          </div>
+          <div>
+            <h4>动画怎么看</h4>
+            <p>左侧代码逐行高亮，右侧面板同步展示数据变化；时间轴上的菱形是关键帧，可点击跳转。</p>
+            <p className="mono dim">
+              {meta.sections.map((section) => section.title).slice(0, 4).join(' · ') || '数组 / 表格 / 调用栈'}
+            </p>
+          </div>
+        </div>
+      </Panel>
+
       {trace ? (
         <div className="player-embed">
           <PlayerView

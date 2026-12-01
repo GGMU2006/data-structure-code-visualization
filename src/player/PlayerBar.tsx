@@ -43,19 +43,43 @@ export function PlayerBar({
   player,
   keyframes,
   onJumpKeyframe,
+  onSeekRaw,
 }: {
   player: PlayerController;
-  keyframes: Array<{ rawIndex: number; note: string }>;
+  keyframes: Array<{ rawIndex: number; note: string; line?: number }>;
   onJumpKeyframe?: (direction: 1 | -1) => void;
+  onSeekRaw?: (rawIndex: number) => void;
 }) {
   const step = player.step;
   const total = player.totalVisible;
-  const keyframePositions = keyframes
-    .map((keyframe) => {
-      const position = player.visibleSteps.indexOf(keyframe.rawIndex);
-      return position >= 0 && total > 1 ? (position / (total - 1)) * 100 : -1;
-    })
-    .filter((position) => position >= 0);
+  const visible = player.visibleSteps;
+
+  // 关键帧的原始下标可能被“跳过无变化”过滤掉，映射到第一个可见步，保证刻度与播放位置一致
+  const positionForRaw = (rawIndex: number): number => {
+    if (visible.length === 0) return -1;
+    let low = 0;
+    let high = visible.length - 1;
+    let best = -1;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      if (visible[middle] >= rawIndex) {
+        best = middle;
+        high = middle - 1;
+      } else {
+        low = middle + 1;
+      }
+    }
+    return best >= 0 ? best : visible.length - 1;
+  };
+
+  const ticks = keyframes
+    .map((keyframe) => ({ keyframe, position: positionForRaw(keyframe.rawIndex) }))
+    .filter((item) => item.position >= 0 && total > 1)
+    .map((item) => ({
+      ...item,
+      percent: (item.position / (total - 1)) * 100,
+    }))
+    .filter((item, index, list) => list.findIndex((other) => other.position === item.position) === index);
 
   return (
     <div className="playerbar">
@@ -85,9 +109,20 @@ export function PlayerBar({
       </div>
 
       <div className="playerbar__timeline">
-        <div className="playerbar__ticks" aria-hidden>
-          {keyframePositions.map((position, index) => (
-            <span key={`${position}-${index}`} className="playerbar__tick" style={{ left: `${position}%` }} />
+        <div className="playerbar__ticks">
+          {ticks.map(({ keyframe, position, percent }) => (
+            <button
+              key={`${keyframe.rawIndex}-${position}`}
+              type="button"
+              className="playerbar__tick"
+              style={{ left: `${percent}%` }}
+              title={keyframe.note ? `L${keyframe.line ?? ''} · ${keyframe.note}` : `关键帧 L${keyframe.line ?? ''}`}
+              aria-label={keyframe.note || `跳到第 ${keyframe.line ?? ''} 行关键帧`}
+              onClick={() => {
+                if (onSeekRaw) onSeekRaw(keyframe.rawIndex);
+                else player.jumpToRaw(keyframe.rawIndex);
+              }}
+            />
           ))}
         </div>
         <input
