@@ -35,7 +35,7 @@ export default defineAlgorithm({
     },
     {
       title: '适用场景与对比',
-      body: 'Floyd 求的是所有顶点对的最短路，代码只有三重循环、允许负权（但不能有负权环），缺点是 O(n³)。Dijkstra 每次只求一个源点，但不允许负权；n 个源点各跑一次 Dijkstra 是 O(n³)，常数更小但代码更长。',
+      body: 'Floyd 求的是所有顶点对的最短路，代码只有三重循环、允许负权（但不能有负权环），缺点是 O(n³)。Dijkstra 每次只求一个源点，但不允许负权；n 个源点各跑一次 Dijkstra 也是 O(n³)，常数更小但代码更长。',
     },
     {
       title: '易错点',

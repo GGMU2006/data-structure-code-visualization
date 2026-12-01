@@ -15,6 +15,7 @@ import { SceneSvg } from '@/viz/SceneSvg';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { inferPanels } from '@/viz/inferPanels';
+import { findFirstMeaningfulStep } from '@/viz/startIndex';
 
 const LANGUAGES = [
   { id: 'c', label: 'C', enabled: true },
@@ -69,8 +70,13 @@ export function EditorPage() {
   const activeFile = project.files.find((file) => file.id === activeId) ?? project.files[0];
   const entryFile = project.files.find((file) => file.id === project.entryId) ?? project.files[0];
 
-  const player = usePlayer(trace);
   const view = useMemo(() => (trace ? createTraceView(trace) : null), [trace]);
+  const specs = useMemo<PanelSpec[]>(() => {
+    const hasFrames = panels.some((panel) => panel.kind === 'frames');
+    return hasFrames ? panels : [...panels, { id: 'frames', kind: 'frames', label: '调用栈', options: {} }];
+  }, [panels]);
+  const startIndex = useMemo(() => (trace ? findFirstMeaningfulStep(trace, specs) : 0), [trace, specs]);
+  const player = usePlayer(trace, startIndex);
   const step = player.step;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);
   const focus = useMemo(
@@ -80,10 +86,6 @@ export function EditorPage() {
         : { vars: new Set<string>(), cells: new Map<string, Set<number>>(), matrixCells: new Map<string, Set<string>>() },
     [step],
   );
-  const specs = useMemo<PanelSpec[]>(() => {
-    const hasFrames = panels.some((panel) => panel.kind === 'frames');
-    return hasFrames ? panels : [...panels, { id: 'frames', kind: 'frames', label: '调用栈', options: {} }];
-  }, [panels]);
 
   const scenes = useMemo(() => {
     if (!step) return [];
@@ -99,7 +101,6 @@ export function EditorPage() {
     requestRef.current = reqId;
     setRunning(true);
     setError(null);
-    console.log('[editor] run start', project.language, entryFile.id, Date.now() % 1000000);
     try {
       if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
       const result = await window.codeverse.runEngine({
@@ -115,15 +116,12 @@ export function EditorPage() {
       setStale(false);
       const declared = collectPanels(parseDirectives(entryFile.source));
       setPanels(declared.length > 0 ? declared : inferPanels(result));
-      console.log('[editor] run done', result.steps.length, result.error?.message ?? 'ok', Date.now() % 1000000);
     } catch (caught) {
       if (requestRef.current !== reqId) return;
       const message = caught instanceof Error ? caught.message : String(caught);
-      console.log('[editor] run failed', message);
       setError(message);
       setTrace(null);
     } finally {
-      console.log('[editor] run finally', Date.now() % 1000000);
       if (requestRef.current === reqId) setRunning(false);
     }
   }, [project, entryFile]);

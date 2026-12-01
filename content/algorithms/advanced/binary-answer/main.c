@@ -25,9 +25,9 @@ int main() {
         int hours = 0;
         // @note 用速度 mid 计算吃完所有香蕉需要的小时数（每堆向上取整）
         for (int i = 0; i < n; i++) {
-            hours = hours + (pile[i] + mid - 1) / mid;
             // @kind compare
             // @focus pile[i], mid, hours
+            hours = hours + (pile[i] + mid - 1) / mid;
         }
         if (hours <= h) {
             ans = mid;
@@ -36,8 +36,8 @@ int main() {
             // @focus mid, hours
             // @note 时间够用：mid 可行，记录下来并尝试更小的速度
         } else {
-            lo = mid + 1;
             // @note 时间不够：速度必须更大，收缩左边界
+            lo = mid + 1;
         }
     }
     // @note 输出满足 h 小时内的最小速度

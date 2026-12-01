@@ -9,7 +9,7 @@ typedef struct Edge {
 } Edge;
 
 // @panel E kind=graphEdges label=输入边表 u=u v=v w=w
-Edge E[10];
+Edge E[7];
 // @panel dist kind=matrix label=最短路矩阵(999=无穷) trim=1
 int dist[5][5];
 int n;

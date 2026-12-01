@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：第一行 n m（顶点数、活动数），随后 m 行每行 u v（有向边 u→v，顶点从 0 编号）',
     presets: [
       { name: '6 顶点 7 条有向边（教材样例）', text: '6 7\n0 1\n0 2\n1 3\n2 3\n3 4\n2 5\n4 5' },
-      { name: '5 顶点 5 条有向边（两条链汇合）', text: '5 5\n0 2\n1 2\n2 3\n2 4\n3 4' },
+      { name: '6 顶点 6 条有向边（两条路汇合）', text: '6 6\n0 1\n1 2\n2 3\n0 4\n4 3\n3 5' },
     ],
     defaultIndex: 0,
   },

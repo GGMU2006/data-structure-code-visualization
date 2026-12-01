@@ -62,8 +62,18 @@ export interface ResolvedPythonRuntime {
   tracer: string;
 }
 
-/** 当前模块所在目录（打包成 CJS 时回退到 cwd，调用方可用 baseDir 覆盖运行时位置） */
+/**
+ * 当前模块所在目录。
+ * - Electron 打包后是 CJS，`__dirname` 可用（dist/main）；
+ * - vitest / ESM 下退回 `import.meta.url`；
+ * - 两者都不可用时退回 cwd。
+ */
 function moduleDir(): string {
+  try {
+    if (typeof __dirname === 'string' && __dirname) return __dirname;
+  } catch {
+    // ESM 环境下访问 __dirname 会抛 ReferenceError，忽略即可
+  }
   try {
     return path.dirname(fileURLToPath(import.meta.url));
   } catch {
@@ -77,11 +87,11 @@ function defaultPythonBaseDir(): string {
 
 function resolveTracerPath(pythonBaseDir: string): string {
   const candidates = [
-    path.join(moduleDir(), 'tracer.py'),
-    // 运行时通常位于 <repo>/vendor/python，引擎位于 <repo>/engine/pytracer
-    path.join(path.dirname(path.dirname(pythonBaseDir)), 'engine', 'pytracer', 'tracer.py'),
-    // 打包时也可以把 tracer.py 放在运行时目录里
+    // 打包后 tracer.py 作为 extraResources 放在运行时目录里（resources/python/tracer.py）
     path.join(pythonBaseDir, 'tracer.py'),
+    path.join(moduleDir(), 'tracer.py'),
+    // 开发时运行时位于 <repo>/vendor/python，引擎位于 <repo>/engine/pytracer
+    path.join(path.dirname(path.dirname(pythonBaseDir)), 'engine', 'pytracer', 'tracer.py'),
     path.resolve(process.cwd(), 'engine', 'pytracer', 'tracer.py'),
   ];
   for (const candidate of candidates) {
@@ -301,12 +311,18 @@ export async function runPython(options: RunPythonOptions): Promise<Trace> {
     const defaultRuntime = resolvePythonRuntime();
     let python = defaultRuntime.python;
     let available = defaultRuntime.available;
+    let tracer = defaultRuntime.tracer;
     const customPython =
       typeof input.pythonPath === 'string' && input.pythonPath.trim() ? input.pythonPath.trim() : '';
     if (customPython) {
       python = customPython;
       // 绝对路径要求文件存在；命令名（如 "python"）交给 PATH 解析，启动失败会由 runner 兜底
       available = path.isAbsolute(customPython) ? fs.existsSync(customPython) : true;
+      if (path.isAbsolute(customPython)) {
+        // 打包后 tracer.py 与 python.exe 一起放在 extraResources 目录里
+        const customRuntime = resolvePythonRuntime(path.dirname(customPython));
+        if (fs.existsSync(customRuntime.tracer)) tracer = customRuntime.tracer;
+      }
     }
     if (!available) {
       return runtimeNotReadyTrace(
@@ -316,18 +332,18 @@ export async function runPython(options: RunPythonOptions): Promise<Trace> {
         '请先运行 node scripts/fetch-python.mjs 下载 CPython 3.12.10（约 11 MB），或通过 pythonPath 指定 python.exe。',
       );
     }
-    if (!fs.existsSync(defaultRuntime.tracer)) {
+    if (!fs.existsSync(tracer)) {
       return runtimeNotReadyTrace(
         fileInfos,
         entryId,
-        `找不到追踪脚本：${defaultRuntime.tracer}`,
-        '请确认 engine/pytracer/tracer.py 存在，且随应用一起打包。',
+        `找不到追踪脚本：${tracer}`,
+        '请确认 engine/pytracer/tracer.py 存在，且随应用一起打包到 Python 运行时目录。',
       );
     }
 
     const outcome = await executePython(input, {
       python,
-      tracer: defaultRuntime.tracer,
+      tracer,
     });
     attachDirectives(outcome.steps, sourceFiles);
     return finalizeTrace(

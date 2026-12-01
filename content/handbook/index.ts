@@ -1,6 +1,11 @@
 /**
- * 手册章节元数据。正文 Markdown 在 Phase 7 注入（`?raw` 导入），
- * 这里先提供目录结构，方便页面与深链（`handbook:<slug>`）提前定型。
+ * 手册章节元数据 + Markdown 正文加载。
+ *
+ * 正文文件放在 `content/handbook/<slug>.md`，构建期通过 `?raw` 内联；
+ * 正文中可以使用：
+ *   [看动画](algo:sort/quick)      → 跳转到算法详情页
+ *   [相关章节](handbook:sort)      → 跳转到手册章节
+ *   https://...                   → 用系统浏览器打开
  */
 
 export interface HandbookChapter {
@@ -81,7 +86,7 @@ export const CHAPTERS: HandbookChapter[] = [
     title: '排序',
     summary: '从插入到基数：每一趟的数组状态、交换次数与稳定性来源。',
     minutes: 24,
-    algorithms: ['sort/quick', 'sort/heap-sort', 'sort/merge'],
+    algorithms: ['sort/quick', 'sort/heap', 'sort/merge'],
   },
   {
     slug: 'dp',
@@ -114,3 +119,16 @@ export const CHAPTERS: HandbookChapter[] = [
 ];
 
 export const CHAPTER_MAP = new Map(CHAPTERS.map((chapter) => [chapter.slug, chapter]));
+
+const BODIES = import.meta.glob<string>('./*.md', { eager: true, query: '?raw', import: 'default' }) as Record<
+  string,
+  string
+>;
+
+export function chapterBody(slug: string): string | undefined {
+  return BODIES[`./${slug}.md`];
+}
+
+export function hasChapterBody(slug: string): boolean {
+  return Boolean(chapterBody(slug));
+}

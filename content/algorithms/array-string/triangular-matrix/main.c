@@ -9,8 +9,10 @@ int total = 0;
 int main() {
     int n;
     scanf("%d", &n);
+    // @note 读入整个矩阵；真正有信息的是下三角，上三角应当全等于同一个常量
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) {
+            // @focus A[i][j]
             scanf("%d", &A[i][j]);
         }
     }

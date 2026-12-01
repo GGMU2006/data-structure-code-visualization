@@ -10,11 +10,8 @@ import type { Obj, ObjId, ObjKind, Val } from '../../shared/trace';
 import type { CType, StructDef } from './ast';
 import type { CValue } from './values';
 import {
-  VOID_VALUE,
   arrayElemType,
   defaultValue,
-  isFloatType,
-  isIntegerType,
   makePtr,
   nullPtr,
   num,
@@ -22,6 +19,7 @@ import {
   sizeofType,
   toTraceVal,
   typeName,
+  utf8Decode,
 } from './values';
 import { CError, fail } from './errors';
 
@@ -276,7 +274,7 @@ export class Heap {
     return ref;
   }
 
-  /** 字符串字面量对象 */
+  /** 字符串字面量对象；text 是字节串（每个字符的码点即一个字节） */
   createStringLiteral(text: string): CValue {
     const chars: CValue[] = [];
     for (let i = 0; i < text.length; i += 1) chars.push(num(text.charCodeAt(i) & 0xff, { kind: 'char' }));
@@ -497,22 +495,26 @@ export class Heap {
     this.touch(obj);
   }
 
-  readCString(ptr: CValue, loc: HeapLoc): string {
+  readCStringBytes(ptr: CValue, loc: HeapLoc): number[] {
     if (ptr.k !== 'ptr') fail(loc.file, loc.line, '需要字符串指针', '请检查参数类型。');
     if (ptr.id === null) fail(loc.file, loc.line, '空指针不能作为字符串读取', '请先让指针指向有效字符数组。');
     const obj = this.get(ptr.id, loc);
     if (obj.kind === 'heapobj') this.ensureArray(obj, { kind: 'char' }, loc);
-    let result = '';
+    const bytes: number[] = [];
     let offset = ptr.off;
     const limit = obj.scalar ? 1 : Math.max(1, obj.cap ?? obj.elems?.length ?? 1);
     for (let i = 0; i < limit; i += 1) {
       const code = this.readCharAt(obj, offset, loc);
-      if (code === 0) return result;
-      result += String.fromCharCode(code);
+      if (code === 0) return bytes;
+      bytes.push(code);
       offset += 1;
       if (obj.scalar) break;
     }
-    return result;
+    return bytes;
+  }
+
+  readCString(ptr: CValue, loc: HeapLoc): string {
+    return utf8Decode(this.readCStringBytes(ptr, loc));
   }
 
   // -------------------------------------------------------------------------
@@ -723,6 +725,3 @@ export function decayElementType(arrayType: CType): CType {
 export function emptyPointer(): CValue {
   return nullPtr({ kind: 'void' });
 }
-
-/** 未使用占位，避免 tree-shaking 误删类型导出 */
-export const __heapTypes = { VOID_VALUE, isFloatType, isIntegerType };

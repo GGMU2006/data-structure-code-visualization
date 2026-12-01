@@ -391,6 +391,47 @@ const cases: Case[] = [
     expect: '4\n',
   },
   {
+    name: 'UTF-8 字符串字面量输出',
+    source: 'int main() { printf("%s\\n", "中文测试"); return 0; }',
+    expect: '中文测试\n',
+  },
+  {
+    name: 'UTF-8 字符串数组按字节存储',
+    source: 'int main() { char s[] = "中文测试"; printf("%s %d %d\\n", s, (int)strlen(s), (int)sizeof(s)); return 0; }',
+    expect: '中文测试 12 13\n',
+  },
+  {
+    name: 'UTF-8 字符串复制',
+    source: 'int main() { char a[20]; strcpy(a, "中文"); printf("%s %d\\n", a, (int)strlen(a)); return 0; }',
+    expect: '中文 6\n',
+  },
+  {
+    name: 'UTF-8 转义字节解码',
+    source: 'int main() { printf("%s\\n", "\\xE4\\xB8\\xAD"); return 0; }',
+    expect: '中\n',
+  },
+  {
+    name: 'UTF-8 emoji 四字节',
+    source: 'int main() { printf("%s %d\\n", "😀", (int)sizeof("😀")); return 0; }',
+    expect: '😀 5\n',
+  },
+  {
+    name: 'printf 返回 UTF-8 字节数',
+    source: 'int main() { int n = printf("中文"); printf(" %d\\n", n); return 0; }',
+    expect: '中文 6\n',
+  },
+  {
+    name: 'printf %c 单字节字符',
+    source: "int main() { printf(\"[%c]\\n\", 'A'); return 0; }",
+    expect: '[A]\n',
+  },
+  {
+    name: 'UTF-8 scanf 输入',
+    source: 'int main() { char s[20]; scanf("%s", s); printf("%s %d\\n", s, (int)strlen(s)); return 0; }',
+    expect: '中文 6\n',
+    stdin: '中文',
+  },
+  {
     name: '全局结构体初始化',
     source: 'struct P { int x; int y; }; struct P p = {1, 2}; int main() { printf("%d %d\\n", p.x, p.y); return 0; }',
     expect: '1 2\n',

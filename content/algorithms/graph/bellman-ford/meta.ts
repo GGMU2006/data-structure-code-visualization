@@ -20,7 +20,7 @@ export default defineAlgorithm({
   },
   expectedOutput: '0 2 7 4 -2',
   complexity: {
-    time: 'O(n·m)（邻接表更优，本样例用边表）',
+    time: 'O(n·m)（按边表逐轮松弛）',
     space: 'O(n)：距离数组',
   },
   sections: [

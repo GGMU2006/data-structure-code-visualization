@@ -26,19 +26,25 @@ export function buildIntervalPanel(ctx: PanelContext): Scene {
     const selected = selectedObj?.elems ? numericValue(selectedObj.elems[index]) === 1 : false;
     return { index, start, end, selected };
   });
-  const maxEnd = Math.max(1, ...intervals.map((interval) => interval.end));
+
+  // 未使用的数组槽位通常是 0–0（初始化默认值），有真实区间时把它们隐藏，避免画面全是占位行
+  const visible = intervals.some((interval) => interval.end > 0)
+    ? intervals.filter((interval) => !(interval.start === 0 && interval.end === 0))
+    : intervals;
+
+  const maxEnd = Math.max(1, ...visible.map((interval) => interval.end));
   const axisW = 560;
   const leftPad = 44;
   const rowH = 30;
   const scale = axisW / maxEnd;
   const width = leftPad + axisW + 40;
-  const height = 52 + intervals.length * rowH;
-  const scene: Scene = { width, height, nodes: [], edges: [], caption: `${label} · ${intervals.length} 个区间` };
+  const height = 52 + visible.length * rowH;
+  const scene: Scene = { width, height, nodes: [], edges: [], caption: `${label} · ${visible.length} 个区间` };
 
-  intervals.forEach((interval) => {
+  visible.forEach((interval, row) => {
     const x = leftPad + interval.start * scale;
     const w = Math.max(8, (interval.end - interval.start) * scale);
-    const y = 34 + interval.index * rowH;
+    const y = 34 + row * rowH;
     scene.nodes.push({
       id: `${spec.id}-axis-label-${interval.index}`,
       shape: 'label',
@@ -48,8 +54,7 @@ export function buildIntervalPanel(ctx: PanelContext): Scene {
       h: 14,
       label: `#${interval.index}`,
       tone: 'slate',
-    });
-    scene.nodes.push({
+    });    scene.nodes.push({
       id: `${spec.id}-interval-${interval.index}`,
       shape: 'bar',
       x,

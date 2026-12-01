@@ -127,7 +127,7 @@ int main() {
 
 const DP_C = `#include <stdio.h>
 
-// @panel dp kind=matrix label=dp 表 trim=1
+// @panel dp kind=matrix label=dp 表 rows=n cols=n
 int dp[20][20];
 
 int main() {
@@ -189,7 +189,7 @@ int main() {
 }
 `;
 
-const PY_LCS = `# @panel dp kind=matrix label=dp 表 trim=1
+const PY_LCS = `# @panel dp kind=matrix label=dp 表
 s = "abcde"
 t = "ace"
 # @note dp[i][j] 表示 s 前 i 个字符与 t 前 j 个字符的 LCS 长度

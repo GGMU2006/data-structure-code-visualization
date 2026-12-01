@@ -6,6 +6,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { SceneSvg } from '@/viz/SceneSvg';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
+import { findFirstMeaningfulStep } from '@/viz/startIndex';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from './PlayerBar';
 import { usePlayer } from './usePlayer';
@@ -28,17 +29,19 @@ export interface PlayerViewProps {
 }
 
 export function PlayerView({ trace, files, panels, title, subtitle, sideContent }: PlayerViewProps) {
-  const player = usePlayer(trace);
   const fontSize = useSettings((state) => state.fontSize);
   const view = useMemo(() => createTraceView(trace), [trace]);
-  const step = player.step;
-  const objects = useMemo(() => view.objectAt(player.index), [view, player.index]);
-  const focus = useMemo(() => buildFocus(step ?? { i: 0, file: '', line: 1, kind: 'end', frames: [], dirty: [], removed: [] }), [step]);
 
   const effectivePanels = useMemo<PanelSpec[]>(() => {
     const hasFrames = panels.some((panel) => panel.kind === 'frames');
     return hasFrames ? panels : [...panels, { id: 'frames', kind: 'frames', label: '调用栈', options: {} }];
   }, [panels]);
+
+  const startIndex = useMemo(() => findFirstMeaningfulStep(trace, effectivePanels), [trace, effectivePanels]);
+  const player = usePlayer(trace, startIndex);
+  const step = player.step;
+  const objects = useMemo(() => view.objectAt(player.index), [view, player.index]);
+  const focus = useMemo(() => buildFocus(step ?? { i: 0, file: '', line: 1, kind: 'end', frames: [], dirty: [], removed: [] }), [step]);
 
   const scenes = useMemo(() => {
     if (!step) return [];

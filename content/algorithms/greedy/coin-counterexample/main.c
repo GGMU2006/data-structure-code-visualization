@@ -35,11 +35,11 @@ int main() {
     // @note 贪心第二步：每次尽量用当前最大面值，能换几张换几张
     for (int i = 0; i < n; i++) {
         // @focus coin[i], rem
+        // @kind select
+        // @note 用 cnt[i] 张面值 coin[i]，余数交给更小的面值
         cnt[i] = rem / coin[i];
         greedy = greedy + cnt[i];
         rem = rem % coin[i];
-        // @kind select
-        // @note 用 cnt[i] 张面值 coin[i]，余数交给更小的面值
     }
     // @note 再算动态规划最优值：dp[j] 表示凑出 j 元的最少张数
     dp[0] = 0;
@@ -51,9 +51,9 @@ int main() {
             // @kind compare
             // @focus dp[j], dp[j-coin[i]]
             if (coin[i] <= j && dp[j - coin[i]] + 1 < dp[j]) {
-                dp[j] = dp[j - coin[i]] + 1;
                 // @kind write
                 // @note 用一张 coin[i] 更优：dp[j] = dp[j-coin[i]] + 1
+                dp[j] = dp[j - coin[i]] + 1;
             }
         }
     }

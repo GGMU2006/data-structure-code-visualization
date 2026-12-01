@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-// @panel board kind=matrix label=棋盘（1 表示放皇后） trim=1
+// @panel board kind=matrix label=棋盘（1 表示放皇后） rows=n cols=n
 // @panel pos kind=array label=每行皇后所在列（1 基） count=n
 int board[8][8];
 int pos[8];

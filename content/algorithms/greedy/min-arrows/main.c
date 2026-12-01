@@ -49,9 +49,9 @@ int main() {
                 // @kind compare
                 // @focus seg[j]
                 if (seg[j].l <= x && x <= seg[j].r) {
-                    burst[j] = 1;
                     // @kind write
                     // @note 该气球被这支箭射爆，标记 burst[j] = 1
+                    burst[j] = 1;
                 }
             }
         }

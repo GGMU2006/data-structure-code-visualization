@@ -64,26 +64,41 @@ function splitFocus(raw: string): string[] {
 }
 
 function parsePanel(raw: string): PanelDecl | null {
-  const parts = raw.trim().split(/\s+/);
-  const id = parts.shift();
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const [id, ...tokens] = trimmed.split(/\s+/);
   if (!id) return null;
   const options: Record<string, string> = {};
   let kind: PanelKind = 'array';
   let label: string | undefined;
-  for (const part of parts) {
-    const eq = part.indexOf('=');
-    if (eq <= 0) continue;
-    const key = part.slice(0, eq);
-    const value = part.slice(eq + 1);
-    if (key === 'kind') {
-      if ((PANEL_KINDS as readonly string[]).includes(value)) kind = value as PanelKind;
-    } else if (key === 'label') {
-      label = value;
-    } else {
-      options[key] = value;
+  let lastKey: string | null = null;
+
+  for (const token of tokens) {
+    const eq = token.indexOf('=');
+    if (eq > 0) {
+      const key = token.slice(0, eq);
+      let value = token.slice(eq + 1);
+      lastKey = key;
+      if (key === 'kind') {
+        if ((PANEL_KINDS as readonly string[]).includes(value)) kind = value as PanelKind;
+        continue;
+      }
+      if (key === 'label') {
+        value = stripQuotes(value);
+        label = value;
+        continue;
+      }
+      options[key] = stripQuotes(value);
+    } else if (lastKey === 'label' && label !== undefined) {
+      // label= 的值允许带空格：把后续不带 '=' 的片段并回 label
+      label = `${label} ${stripQuotes(token)}`;
     }
   }
   return { id, kind, label, options };
+}
+
+function stripQuotes(value: string): string {
+  return value.replace(/^["']|["']$/g, '');
 }
 
 function mergeInto(target: LineDirective, addition: Partial<LineDirective>): void {

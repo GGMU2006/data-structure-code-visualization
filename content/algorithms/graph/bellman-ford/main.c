@@ -51,6 +51,7 @@ int main() {
     }
     // @note 因为每次都遍历全部边，负权边也能被正确利用
     for (int i = 0; i < n; i++) {
+        // @focus dist[i], i
         printf("%d ", dist[i]);
     }
     printf("\n");

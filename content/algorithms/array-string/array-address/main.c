@@ -21,6 +21,8 @@ int main() {
     // @note 每个元素占 size 个字节，地址 = 基址 + k * size
     int loc = base + k * size;
     // @kind answer
+    // @focus k, loc
+    // @note 线性下标与最终字节地址都由行列号直接算出，不用真的去找元素
     printf("k = %d * %d + %d = %d\n", i, n, j, k);
     printf("LOC(A[%d][%d]) = %d + %d * %d = %d\n", i, j, base, k, size, loc);
     return 0;

@@ -24,9 +24,9 @@ int main() {
         }
         if (i + a[i] > farthest) {
             // @focus a[i], farthest
-            farthest = i + a[i];
             // @kind write
             // @note 从第 i 格起跳能到 i + a[i]，刷新最远可达距离
+            farthest = i + a[i];
         }
         // @focus i, a[i]
         if (farthest >= n - 1) {

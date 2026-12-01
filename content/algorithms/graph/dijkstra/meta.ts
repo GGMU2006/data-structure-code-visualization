@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v w（有向边 u→v 的权值，源点为 0 号顶点）',
     presets: [
       { name: '6 顶点 9 条边（教材样例）', text: '6 9\n0 1 2\n0 2 4\n1 2 1\n1 3 7\n2 3 3\n2 4 6\n3 4 2\n3 5 1\n4 5 3' },
-      { name: '5 顶点 7 条边（含长绕路）', text: '5 7\n0 1 10\n0 2 3\n2 1 1\n1 3 2\n3 4 1\n2 4 8\n0 4 15' },
+      { name: '6 顶点 8 条边（绕路与直连）', text: '6 8\n0 1 1\n1 2 2\n2 3 3\n3 4 4\n4 5 5\n0 5 20\n0 2 5\n2 4 8' },
     ],
     defaultIndex: 0,
   },

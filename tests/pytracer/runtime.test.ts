@@ -71,6 +71,29 @@ describe('Python 运行时与多文件', () => {
     expect(validateTrace(trace)).toEqual([]);
   });
 
+  it('多文件：helper.py 中的异常行号与文件 id 正确', async () => {
+    const trace = await runPython({
+      files: [
+        { id: 'helper.py', path: 'helper.py', source: 'def divide(a, b):\n    return a / b\n' },
+        {
+          id: 'main.py',
+          path: 'main.py',
+          source: 'from helper import divide\n\nprint(divide(1, 0))\n',
+        },
+      ],
+      entry: 'main.py',
+    });
+
+    expect(trace.error?.file).toBe('helper.py');
+    expect(trace.error?.line).toBe(2);
+    expect(trace.error?.message).toContain('ZeroDivisionError');
+    const errorStep = trace.steps[trace.steps.length - 1];
+    expect(errorStep.kind).toBe('error');
+    expect(errorStep.file).toBe('helper.py');
+    expect(errorStep.frames.map((frame) => frame.fn)).toEqual(['<module>', 'divide']);
+    expect(validateTrace(trace)).toEqual([]);
+  });
+
   it('坏路径会收敛到临时目录内，不会写到仓库', async () => {
     const trace = await runPython({
       files: [pyFile('print("safe")\n', '../../evil.py')],

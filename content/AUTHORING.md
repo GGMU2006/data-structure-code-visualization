@@ -91,7 +91,7 @@ if (A[j] < A[min]) { ... }   // 也可以写在行尾
 | kind | 数据源 | 常用选项 | 说明 |
 |---|---|---|---|
 | `array` | 一维数组 / 字符数组 | `bars=1`、`count=n` | 排序类用柱状条；`count` 可用变量名（如 `count=n`）只显示有效前缀；超过 48 个自动截断 |
-| `matrix` | 二维数组 | `trim=1` | DP 表/矩阵；`trim` 裁掉末尾全零行列 |
+| `matrix` | 二维数组 | `trim=1`、`rows=n`、`cols=n` | DP 表/矩阵；`trim` 裁掉末尾全零行列，`rows/cols` 可用变量名限定显示范围 |
 | `list` | 链表头指针 | `field=next`、`prev=prev` | 单/双/循环链表 |
 | `tree` | 树根指针 | 自动识别 `lchild/rchild` 或 `left/right` | 二叉链表 |
 | `treeArray` | 数组式二叉树/堆 | `zero=1`（0 基下标） | 堆、哈夫曼数组 |

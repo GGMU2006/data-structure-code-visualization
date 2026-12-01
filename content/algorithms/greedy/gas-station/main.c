@@ -28,10 +28,10 @@ int main() {
         // @focus tank, total, gas[i]
         if (tank < 0) {
             // @focus start, tank
-            start = i + 1;
-            tank = 0;
             // @kind prune
             // @note 从 start 到 i 的累计油量为负，前面任何起点都撑不到这里，起点改为 i+1
+            start = i + 1;
+            tank = 0;
         }
     }
     // @note 总油量小于总消耗时无解，否则 start 就是唯一可行的起点

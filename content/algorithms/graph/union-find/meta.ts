@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：第一行 n m（元素个数、合并次数），随后 m 行每行 a b（把 a 与 b 所在集合合并）',
     presets: [
       { name: '7 个元素 5 次合并（两个连通块）', text: '7 5\n0 1\n1 2\n2 3\n4 5\n5 6' },
-      { name: '5 个元素 4 次合并（连成一串）', text: '5 4\n0 1\n1 2\n2 3\n3 4' },
+      { name: '7 个元素 6 次合并（合成一个集合）', text: '7 6\n0 1\n2 3\n4 5\n0 2\n4 6\n0 4' },
     ],
     defaultIndex: 0,
   },

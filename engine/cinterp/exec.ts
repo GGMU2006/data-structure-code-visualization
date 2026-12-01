@@ -47,6 +47,8 @@ import {
   sizeofType,
   toTraceVal,
   typeName,
+  utf8ByteLength,
+  utf8Encode,
   type CValue,
   type PtrValue,
 } from './values';
@@ -200,9 +202,7 @@ function containsWrite(expr: Expr | null | undefined): boolean {
   }
 }
 
-function isPointerLike(value: CValue): value is PtrValue {
-  return value.k === 'ptr';
-}
+
 
 export class Interp {
   private readonly program: CProgram;
@@ -467,16 +467,24 @@ export class Interp {
 
   private emit(text: string): void {
     if (!text) return;
-    let chunk = text;
+    const totalBytes = utf8ByteLength(text);
     const remaining = this.limits.maxOutputBytes - this.outputBytes;
-    if (chunk.length > remaining) {
-      chunk = remaining > 0 ? chunk.slice(0, remaining) : '';
+    if (totalBytes > remaining) {
+      let chunk = '';
+      let used = 0;
+      for (const ch of text) {
+        const size = utf8ByteLength(ch);
+        if (used + size > remaining) break;
+        chunk += ch;
+        used += size;
+      }
       this.markTruncated('output');
       this.outputBytes = this.limits.maxOutputBytes;
-    } else {
-      this.outputBytes += chunk.length;
+      if (this.recording && chunk) this.outBuf += chunk;
+      return;
     }
-    if (this.recording && chunk) this.outBuf += chunk;
+    this.outputBytes += totalBytes;
+    if (this.recording) this.outBuf += text;
   }
 
   // =========================================================================
@@ -1570,15 +1578,26 @@ export class Interp {
   }
 
   private writeStringThroughPointer(pointer: PtrValue, text: string, file: string, line: number): void {
+    // stdin / JS 文本按 UTF-8 写入字节数组
+    this.writeBytesThroughPointer(pointer, utf8Encode(text), file, line, true);
+  }
+
+  private writeBytesThroughPointer(
+    pointer: PtrValue,
+    bytes: number[],
+    file: string,
+    line: number,
+    terminate: boolean,
+  ): void {
     if (pointer.id === null) fail(file, line, '空指针不能写入字符串', '请先分配缓冲区。');
     const loc = { file, line };
     const obj = this.heap.get(pointer.id, loc);
     if (obj.kind === 'heapobj') this.heap.ensureArray(obj, { kind: 'char' }, loc);
     if (!obj.scalar && !obj.elems) fail(file, line, '目标不是可写字符缓冲区', '请使用字符数组或 malloc。');
-    for (let i = 0; i < text.length; i += 1) {
-      this.heap.writeCharAt(obj, pointer.off + i, text.charCodeAt(i) & 0xff, loc);
+    for (let i = 0; i < bytes.length; i += 1) {
+      this.heap.writeCharAt(obj, pointer.off + i, bytes[i] & 0xff, loc);
     }
-    this.heap.writeCharAt(obj, pointer.off + text.length, 0, loc);
+    if (terminate) this.heap.writeCharAt(obj, pointer.off + bytes.length, 0, loc);
   }
 
   // =========================================================================
@@ -1610,14 +1629,14 @@ export class Interp {
         );
         this.emit(text);
         this.record('io', file, line);
-        return num(text.length, { kind: 'int' });
+        return num(utf8ByteLength(text), { kind: 'int' });
       }
       case 'puts': {
         this.requireArgs(name, args, 1, file, line);
         const text = this.readStringValue(args[0], file, line);
         this.emit(`${text}\n`);
         this.record('io', file, line);
-        return num(text.length + 1, { kind: 'int' });
+        return num(utf8ByteLength(text) + 1, { kind: 'int' });
       }
       case 'putchar': {
         this.requireArgs(name, args, 1, file, line);
@@ -1644,33 +1663,38 @@ export class Interp {
       }
       case 'strlen': {
         this.requireArgs(name, args, 1, file, line);
-        const text = this.readStringValue(args[0], file, line);
-        return num(text.length, { kind: 'int' });
+        const pointer = this.asPointer(args[0], file, line);
+        const bytes = this.heap.readCStringBytes(pointer, loc);
+        return num(bytes.length, { kind: 'int' });
       }
       case 'strcmp': {
         this.requireArgs(name, args, 2, file, line);
-        const a = this.readStringValue(args[0], file, line);
-        const b = this.readStringValue(args[1], file, line);
-        if (a === b) return num(0, { kind: 'int' });
-        return num(a < b ? -1 : 1, { kind: 'int' });
+        const a = this.heap.readCStringBytes(this.asPointer(args[0], file, line), loc);
+        const b = this.heap.readCStringBytes(this.asPointer(args[1], file, line), loc);
+        const length = Math.min(a.length, b.length);
+        for (let i = 0; i < length; i += 1) {
+          if (a[i] !== b[i]) return num(a[i] < b[i] ? -1 : 1, { kind: 'int' });
+        }
+        if (a.length === b.length) return num(0, { kind: 'int' });
+        return num(a.length < b.length ? -1 : 1, { kind: 'int' });
       }
       case 'strcpy': {
         this.requireArgs(name, args, 2, file, line);
         const dest = this.asPointer(args[0], file, line);
-        const source = this.readStringValue(args[1], file, line);
-        this.writeStringThroughPointer(dest, source, file, line);
+        const bytes = this.heap.readCStringBytes(this.asPointer(args[1], file, line), loc);
+        this.writeBytesThroughPointer(dest, bytes, file, line, true);
         return dest;
       }
       case 'strncpy': {
         this.requireArgs(name, args, 3, file, line);
         const dest = this.asPointer(args[0], file, line);
-        const source = this.readStringValue(args[1], file, line);
+        const bytes = this.heap.readCStringBytes(this.asPointer(args[1], file, line), loc);
         const n = intOf(args[2], file, line);
         if (dest.id === null) fail(file, line, '空指针不能写入字符串', '请先分配缓冲区。');
         const obj = this.heap.get(dest.id, loc);
         if (obj.kind === 'heapobj') this.heap.ensureArray(obj, { kind: 'char' }, loc);
         for (let i = 0; i < n; i += 1) {
-          const code = i < source.length ? source.charCodeAt(i) & 0xff : 0;
+          const code = i < bytes.length ? bytes[i] : 0;
           this.heap.writeCharAt(obj, dest.off + i, code, loc);
         }
         return dest;
@@ -1833,7 +1857,8 @@ export class Interp {
         return;
       }
       case 'c': {
-        this.storeThroughPointer(pointer, { kind: 'char' }, num(text.charCodeAt(0) & 0xff, { kind: 'char' }), file, line);
+        const code = utf8Encode(text)[0] ?? 0;
+        this.storeThroughPointer(pointer, { kind: 'char' }, num(code, { kind: 'char' }), file, line);
         return;
       }
       case 's': {

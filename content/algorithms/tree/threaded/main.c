@@ -10,6 +10,9 @@ typedef struct BiTNode {
 } BiTNode;
 
 // @panel root kind=tree label=中序线索二叉树
+// @panel seq kind=array label=中序序列 seq count=cnt
+int seq[20];
+int cnt = 0;
 BiTNode *pre = NULL;
 
 /* 按先序序列建树：-1 表示空子树；线索标记先全部置 0 */
@@ -81,8 +84,10 @@ int main() {
     // @note 线索化之后不用递归也不用栈，顺着后继线索就能走完中序
     BiTNode *p = firstNode(root);
     while (p != NULL) {
+        cnt = cnt + 1;
         // @kind visit
-        // @focus p->data
+        // @focus seq[cnt-1]
+        seq[cnt - 1] = p->data;
         printf("%d ", p->data);
         p = nextNode(p);
     }

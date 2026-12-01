@@ -12,6 +12,7 @@ int main() {
     // @note 读入 n 阶矩阵；对称矩阵满足 A[i][j] == A[j][i]
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) {
+            // @focus A[i][j]
             scanf("%d", &A[i][j]);
         }
     }

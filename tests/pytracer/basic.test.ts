@@ -123,6 +123,53 @@ print("中文😀", name)
     expect(validateTrace(trace)).toEqual([]);
   });
 
+  it('变量作用域：global / local / param', async () => {
+    const trace = await runPython({
+      files: [
+        pyFile(`base = 10
+def compute(x):
+    doubled = x * 2
+    return doubled + base
+
+
+print(compute(3))
+`),
+      ],
+    });
+
+    expect(trace.error).toBeUndefined();
+    expect(outputOf(trace)).toBe('16\n');
+
+    const globalStep = trace.steps.find(
+      (step) => step.frames.length === 1 && step.frames[0].vars.some((v) => v.name === 'base'),
+    );
+    expect(globalStep?.frames[0].vars.find((v) => v.name === 'base')?.scope).toBe('global');
+
+    const innerStep = trace.steps.find(
+      (step) => step.frames.length === 2 && step.frames[1].vars.some((v) => v.name === 'doubled'),
+    );
+    expect(innerStep?.frames[0].vars.find((v) => v.name === 'base')?.scope).toBe('global');
+    expect(innerStep?.frames[1].vars.find((v) => v.name === 'doubled')?.scope).toBe('local');
+    expect(innerStep?.frames[1].vars.find((v) => v.name === 'x')?.scope).toBe('param');
+    expect(validateTrace(trace)).toEqual([]);
+  });
+
+  it('stderr 合并进输出并带前缀', async () => {
+    const trace = await runPython({
+      files: [
+        pyFile(`import sys
+print("out")
+print("warn", file=sys.stderr)
+print("done")
+`),
+      ],
+    });
+
+    expect(trace.error).toBeUndefined();
+    expect(outputOf(trace)).toBe('out\n[stderr] warn\ndone\n');
+    expect(validateTrace(trace)).toEqual([]);
+  });
+
   it('空源码也能得到合法轨迹', async () => {
     const trace = await runPython({ files: [pyFile('')] });
     expect(trace.error).toBeUndefined();

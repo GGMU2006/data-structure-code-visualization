@@ -45,14 +45,30 @@ function Page({ route }: { route: Route }) {
 
 function StatusBar({ info }: { info: AppInfo | null }) {
   const { route } = useRouter();
+  const [engine, setEngine] = useState<{ available: boolean; python: boolean } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    window.codeverse
+      ?.engineInfo()
+      .then((value) => {
+        if (alive) setEngine(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const engineLabel = engine ? (engine.python ? 'C/C++ · Python 就绪' : 'C/C++ 就绪') : '引擎启动中';
   return (
     <footer className="statusbar">
       <span className="statusbar__item">
-        <span className="dot dot--warn" /> 引擎接入中
+        <span className={`dot ${engine ? 'dot--ok' : 'dot--warn'}`} /> {engineLabel}
       </span>
       <span className="statusbar__item">算法 {ALGORITHMS.length} 条</span>
       <span className="statusbar__item">题库 {PROBLEMS.length} 题</span>
-      <span className="statusbar__item statusbar__item--hide">C/C++ · Python</span>
+      <span className="statusbar__item statusbar__item--hide">本地运行 · 无联网</span>
       <span className="statusbar__spacer" />
       <span className="statusbar__item statusbar__item--hide">{routeTitle(route)}</span>
       <span className="statusbar__item">Ctrl K 命令面板</span>

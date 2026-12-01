@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：第一行 n p q（关键字数、桶数、查询数），第二行 n 个关键字，第三行 q 个待查关键字',
     presets: [
       { name: '8 个关键字，模 7（教材样例）', text: '8 7 3\n22 41 53 46 30 13 1 67\n46 30 99' },
-      { name: '6 个关键字，模 5', text: '6 5 2\n12 7 22 5 17 3\n22 9' },
+      { name: '6 个关键字，模 7', text: '6 7 2\n12 7 22 5 17 3\n12 21' },
     ],
     defaultIndex: 0,
   },

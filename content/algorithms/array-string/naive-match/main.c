@@ -23,6 +23,7 @@ int main() {
             j = j + 1;
         }
         // @note j 走到 m 说明这一段完全匹配，记下起点 i
+        // @focus i, j
         if (j == m) {
             pcnt = pcnt + 1;
             // @kind answer
@@ -31,6 +32,7 @@ int main() {
         }
         // @note 本轮不匹配时 i 只后移一位，已比较过的字符下一轮还要重比
     }
+    // @note 扫描结束后 pos 里存的就是全部匹配起点，没有匹配则输出 not found
     if (pcnt == 0) {
         printf("not found\n");
     } else {

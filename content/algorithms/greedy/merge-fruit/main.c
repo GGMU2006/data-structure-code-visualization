@@ -42,10 +42,10 @@ int main() {
             fruit[pos] = fruit[pos - 1];
             pos = pos - 1;
         }
-        fruit[pos] = sum;
-        size = size + 1;
         // @kind write
         // @note 新堆插回有序序列，数组始终有序，下一轮继续取最小的两堆
+        fruit[pos] = sum;
+        size = size + 1;
     }
     // @note 总代价等于每次合并代价之和
     printf("%d\n", total);

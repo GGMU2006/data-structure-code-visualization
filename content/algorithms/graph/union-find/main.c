@@ -1,7 +1,7 @@
 #include <stdio.h>
 
 // @panel parent kind=forest label=并查集森林（父数组）
-int parent[8];
+int parent[7];
 int n;
 
 int find(int x) {

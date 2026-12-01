@@ -3144,6 +3144,240 @@ input[type='range'] {
   }
 }
 
+/* ---------------- 手册正文（Markdown） ---------------- */
+
+.handbook-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.handbook-hero__meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.handbook-md {
+  padding: 20px 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bg-3) 50%, transparent), color-mix(in srgb, var(--bg-1) 90%, transparent));
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--text-2);
+  user-select: text;
+}
+
+.handbook-md h1,
+.handbook-md h2,
+.handbook-md h3,
+.handbook-md h4 {
+  font-family: var(--font-display);
+  color: var(--text-1);
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+}
+
+.handbook-md h1 {
+  font-size: 24px;
+  margin: 4px 0 14px;
+}
+
+.handbook-md h2 {
+  margin: 28px 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  font-size: 18px;
+}
+
+.handbook-md h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-family: var(--font-body);
+}
+
+.handbook-md p {
+  margin: 10px 0;
+}
+
+.handbook-md strong {
+  color: var(--text-1);
+}
+
+.handbook-md a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.handbook-md a:hover {
+  color: #fff;
+}
+
+.handbook-md code {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg-2) 82%, transparent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #9be9ff;
+}
+
+.handbook-md pre {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #020409;
+  overflow: auto;
+}
+
+.handbook-md pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #cfe9ff;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.handbook-md ul,
+.handbook-md ol {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+
+.handbook-md li {
+  margin: 4px 0;
+}
+
+.handbook-md table {
+  width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.handbook-md th,
+.handbook-md td {
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.handbook-md th {
+  color: var(--text-1);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-weight: 600;
+}
+
+.handbook-md blockquote {
+  margin: 14px 0;
+  padding: 8px 14px;
+  border-left: 2px solid var(--accent-3);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-3) 7%, transparent);
+}
+
+.handbook-md blockquote p {
+  margin: 4px 0;
+}
+
+.handbook-md hr {
+  margin: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.handbook-md img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* ---------------- 首次引导 ---------------- */
+
+.onboarding {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
+    color-mix(in srgb, var(--bg-2) 55%, transparent);
+  box-shadow: var(--shadow-glow);
+}
+
+.onboarding__title {
+  margin: 6px 0 14px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.onboarding__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.onboarding__step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.onboarding__no {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--accent);
+  opacity: 0.8;
+}
+
+.onboarding__step strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.onboarding__step p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.onboarding__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.onboarding__dismiss {
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.onboarding__dismiss:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text-1);
+}
+
 
 
 @media (prefers-reduced-motion: reduce) {

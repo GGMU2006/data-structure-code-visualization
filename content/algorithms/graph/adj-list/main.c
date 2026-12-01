@@ -9,7 +9,7 @@ typedef struct Edge {
 } Edge;
 
 // @panel E kind=graphEdges label=输入边表 u=u v=v w=w
-Edge E[12];
+Edge E[8];
 
 // 弧结点：一条邻接边在链表里就是一个弧结点
 typedef struct ArcNode {
@@ -45,6 +45,7 @@ int main() {
         int w = E[k].w;
         // @kind write
         // @focus head[u], head[v]
+        // @note 为顶点 u 的链表申请一个弧结点，记下邻接点 v 与权值 w
         ArcNode *p = (ArcNode *)malloc(sizeof(ArcNode));
         p->to = v;
         p->w = w;
@@ -58,6 +59,7 @@ int main() {
     }
     // @note 输出每个顶点的邻接表：沿 next 指针把整条链走完
     for (int i = 0; i < n; i++) {
+        // @focus head[i], i
         printf("%d:", i);
         cur = head[i];
         while (cur != NULL) {

@@ -142,6 +142,13 @@ describe('cinterp 轨迹结构', () => {
     expect(ref).toBeDefined();
   });
 
+  it('char 零值在帧里显示为 \\0 而不是不可见字符', () => {
+    const trace = run('int main() { char c = 0; return c; }');
+    const variable = trace.steps.flatMap((step) => step.frames).flatMap((frame) => frame.vars).find((item) => item.name === 'c');
+    expect(variable?.val.k).toBe('prim');
+    expect(variable?.val.k === 'prim' ? variable.val.v : '').toBe("'\\0'");
+  });
+
   it('字符串字面量生成 string 对象', () => {
     const trace = run('int main() { printf("%s\\n", "hello"); return 0; }');
     expect(trace.error).toBeUndefined();
@@ -333,6 +340,12 @@ describe('cinterp 语言识别与 API', () => {
     expect(trace.meta.truncated).toBe(true);
     expect(trace.meta.limitsHit).toBe('output');
     expect(trace.steps.map((step) => step.out ?? '').join('').length).toBe(50);
+  });
+
+  it('UTF-8 输出字节数按真实字节统计', () => {
+    const trace = run('int main() { printf("中文测试"); return 0; }');
+    expect(trace.stats?.outputBytes).toBe(12);
+    expect(trace.steps.map((step) => step.out ?? '').join('')).toBe('中文测试');
   });
 
   it('同一程序重复执行得到完全一致的轨迹', () => {

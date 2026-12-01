@@ -47,11 +47,11 @@ int main() {
         // @focus seg[i], lastEnd
         if (seg[i].l >= lastEnd) {
             // @focus seg[i]
+            // @kind select
+            // @note 选择第 i 个区间：开始时间不早于上一个选中区间的结束时间
             chosen[i] = 1;
             lastEnd = seg[i].r;
             count = count + 1;
-            // @kind select
-            // @note 选择第 i 个区间：开始时间不早于上一个选中区间的结束时间
         }
     }
     // @note 答案：最多可选的活动数量

@@ -1,25 +1,21 @@
 #include <stdio.h>
 #include <stdlib.h>
-
 typedef struct BiTNode {
     int data;
     struct BiTNode *lchild;
     struct BiTNode *rchild;
 } BiTNode;
-
 // @panel root kind=tree label=AVL 树
 // @panel seq kind=array label=先序结果 seq count=cnt
 int seq[20];
 int cnt = 0;
 int kind = 0; /* 1=LL 2=RR 3=LR 4=RL */
-
 /* 求子树高度，空树高度为 0 */
 int height(BiTNode *p) {
     if (p == NULL) {
         return 0;
     }
-    int lh = height(p->lchild);
-    int rh = height(p->rchild);
+    int lh = height(p->lchild), rh = height(p->rchild);
     return (lh > rh ? lh : rh) + 1;
 }
 /* 右旋：左孩子上位，左孩子的右子树挂到原根的左边 */
@@ -32,7 +28,6 @@ BiTNode *rotateRight(BiTNode *p) {
     q->rchild = p;
     return q;
 }
-
 /* 左旋：右孩子上位，右孩子的左子树挂到原根的右边 */
 BiTNode *rotateLeft(BiTNode *p) {
     // @note 左旋与右旋完全对称：右孩子 q 上升为新的根
@@ -87,7 +82,6 @@ BiTNode *insert(BiTNode *p, int x) {
     }
     return p;
 }
-
 void preorder(BiTNode *p) {
     if (p == NULL) {
         return;

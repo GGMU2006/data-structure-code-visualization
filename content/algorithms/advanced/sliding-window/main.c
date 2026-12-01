@@ -23,19 +23,19 @@ int main() {
         // @kind compare
         // @focus l, r, s[r]
         if (last[c] >= l) {
-            l = last[c] + 1;
             // @kind select
             // @focus l, s[l]
             // @note s[r] 上次出现在窗口内：把左边界收紧到上次位置 + 1，保证窗口无重复
+            l = last[c] + 1;
         }
         last[c] = r;
         if (r - l + 1 > best) {
-            best = r - l + 1;
-            bestL = l;
-            bestR = r;
             // @kind answer
             // @focus s[l], s[r]
             // @note 当前窗口 [l, r] 更长，刷新最优长度与最优区间
+            best = r - l + 1;
+            bestL = l;
+            bestR = r;
         }
     }
     // @note 输出最长无重复子串的长度

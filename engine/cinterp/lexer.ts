@@ -5,6 +5,7 @@
 
 import type { PreprocessResult } from './preprocess';
 import { fail } from './errors';
+import { utf8Encode } from './values';
 
 export type TokenKind = 'id' | 'num' | 'str' | 'char' | 'punct' | 'eof';
 
@@ -92,20 +93,23 @@ function parseEscape(text: string, index: number, file: string, line: number): {
   return { code, next: index + 1 };
 }
 
-function decodeLiteralBody(body: string, file: string, line: number): string[] {
-  const codes: string[] = [];
+function decodeLiteralBody(body: string, file: string, line: number): number[] {
+  // 返回字节数组：源码中的 Unicode 字符按 UTF-8 编码，\xNN / \NNN 转义直接作为字节
+  const bytes: number[] = [];
   let i = 0;
   while (i < body.length) {
     if (body[i] === '\\') {
       const { code, next } = parseEscape(body, i + 1, file, line);
-      codes.push(String.fromCharCode(code));
+      bytes.push(code & 0xff);
       i = next;
       continue;
     }
-    codes.push(body[i]);
-    i += 1;
+    const cp = body.codePointAt(i) ?? 0;
+    const chunk = String.fromCodePoint(cp);
+    for (const byte of utf8Encode(chunk)) bytes.push(byte);
+    i += cp > 0xffff ? 2 : 1;
   }
-  return codes;
+  return bytes;
 }
 
 function scanNumberAt(
@@ -245,9 +249,11 @@ export function tokenize(pp: PreprocessResult, entryFile: string): Token[] {
           j += 1;
         }
         if (!closed) fail(loc.file, loc.line, '字符串字面量缺少结束引号', '请检查双引号是否配对。');
+        const bytes = decodeLiteralBody(body, loc.file, loc.line);
         tokens.push({
           k: 'str',
-          v: decodeLiteralBody(body, loc.file, loc.line).join(''),
+          // token.v 是「字节串」：每个字符的码点即一个 0–255 的字节
+          v: bytes.map((byte) => String.fromCharCode(byte)).join(''),
           file: loc.file,
           line: loc.line,
         });
@@ -277,15 +283,20 @@ export function tokenize(pp: PreprocessResult, entryFile: string): Token[] {
           j += 1;
         }
         if (!closed) fail(loc.file, loc.line, '字符字面量缺少结束引号', "请检查单引号是否配对。");
-        const codes = decodeLiteralBody(body, loc.file, loc.line);
-        if (codes.length === 0) fail(loc.file, loc.line, '空字符字面量不合法', "例如 'a'。");
-        if (codes.length > 1) {
-          fail(loc.file, loc.line, '暂不支持多字符字面量', "请使用单个字符，如 'a'；多字符常量在 C 中实现相关。");
+        const bytes = decodeLiteralBody(body, loc.file, loc.line);
+        if (bytes.length === 0) fail(loc.file, loc.line, '空字符字面量不合法', "例如 'a'。");
+        if (bytes.length > 1) {
+          fail(
+            loc.file,
+            loc.line,
+            '暂不支持多字节字符常量或多字符字面量',
+            "请使用 ASCII 单字符如 'a'；中文请使用字符串字面量。",
+          );
         }
         tokens.push({
           k: 'char',
-          v: codes[0],
-          num: codes[0].charCodeAt(0),
+          v: String.fromCharCode(bytes[0]),
+          num: bytes[0],
           file: loc.file,
           line: loc.line,
         });

@@ -7,14 +7,14 @@ typedef struct Edge {
 } Edge;
 
 // @panel E kind=graphEdges label=AOE 网 u=u v=v w=w state=crit
-Edge E[10];
+Edge E[8];
 // @panel ve kind=array label=最早发生时间 ve count=n
 int ve[6];
 // @panel vl kind=array label=最迟发生时间 vl count=n
 int vl[6];
 int indeg[6];
 int topo[6];
-int crit[10];
+int crit[8];
 int S[8];
 int n;
 

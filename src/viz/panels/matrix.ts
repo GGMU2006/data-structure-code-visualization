@@ -9,6 +9,30 @@ const PAD = 22;
 const ROW_HEAD = 26;
 const COL_HEAD = 22;
 
+/** rows/cols 选项：支持数字、变量名或 `变量±数字`（如 rows=n）。 */
+function resolveDim(step: PanelContext['step'], raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const text = raw.trim();
+  const numeric = Number(text);
+  if (Number.isFinite(numeric)) return Math.floor(numeric);
+  const arithmetic = /^([A-Za-z_]\w*)\s*([+-])\s*(\d+)$/.exec(text);
+  const readVariable = (name: string): number | undefined => {
+    const variable = step.frames
+      .slice()
+      .reverse()
+      .flatMap((frame) => frame.vars)
+      .find((item) => item.name === name);
+    return variable && variable.val.k === 'prim' ? Number(variable.val.v) : undefined;
+  };
+  if (arithmetic) {
+    const base = readVariable(arithmetic[1]);
+    if (base === undefined || !Number.isFinite(base)) return undefined;
+    return arithmetic[2] === '+' ? base + Number(arithmetic[3]) : base - Number(arithmetic[3]);
+  }
+  const value = readVariable(text);
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function buildMatrixPanel(ctx: PanelContext): Scene {
   const { spec, step } = ctx;
   const label = spec.label ?? spec.id;
@@ -48,6 +72,12 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
   }
 
   let rows = obj.rows;
+  if (spec.options.rows || spec.options.cols) {
+    const rowLimit = resolveDim(step, spec.options.rows);
+    const colLimit = resolveDim(step, spec.options.cols);
+    if (rowLimit !== undefined && rowLimit > 0) rows = rows.slice(0, rowLimit);
+    if (colLimit !== undefined && colLimit > 0) rows = rows.map((row) => row.slice(0, colLimit));
+  }
   if (spec.options.trim === '1') {
     let maxRow = 0;
     let maxCol = 0;

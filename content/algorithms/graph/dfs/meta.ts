@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v（一条无向边，顶点从 0 编号）',
     presets: [
       { name: '5 顶点 5 条边（教材样例）', text: '5 5\n0 1\n1 3\n3 4\n0 2\n2 4' },
-      { name: '6 顶点 6 条边（一棵树）', text: '6 6\n0 1\n0 2\n1 3\n1 4\n2 5\n3 5' },
+      { name: '5 顶点 4 条边（星形树）', text: '5 4\n0 4\n1 4\n2 4\n3 4' },
     ],
     defaultIndex: 0,
   },

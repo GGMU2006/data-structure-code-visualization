@@ -43,7 +43,7 @@ function normalizeSpeed(value: number): number {
   return Math.min(4, Math.max(0.25, Number(value.toFixed(2))));
 }
 
-export function usePlayer(trace: Trace | null): PlayerController {
+export function usePlayer(trace: Trace | null, startIndex?: number): PlayerController {
   const defaultSpeed = useSettings((state) => state.playbackSpeed);
   const skipNoChange = useSettings((state) => state.skipNoChange);
   const [index, setIndex] = useState(0);
@@ -84,15 +84,15 @@ export function usePlayer(trace: Trace | null): PlayerController {
       setVisibleIndex(0);
       return;
     }
-    // 首帧通常还没有数据（变量未声明），跳到第一次出现可见变化的位置
+    // 首帧通常还没有数据（变量未声明），优先使用内容层计算好的起始步
     const firstDirty = trace.steps.findIndex((step) => step.dirty.length > 0 || step.removed.length > 0);
-    const target = firstDirty > 0 ? firstDirty : 0;
+    const target = startIndex !== undefined ? startIndex : firstDirty > 0 ? firstDirty : 0;
     const position = visibleSteps.findIndex((raw) => raw >= target);
     const chosenPosition = position >= 0 ? position : 0;
     const chosenRaw = visibleSteps[chosenPosition] ?? 0;
     setVisibleIndex(chosenPosition);
     setIndex(chosenRaw);
-  }, [trace, visibleSteps]);
+  }, [trace, visibleSteps, startIndex]);
 
   useEffect(() => {
     setSpeedState(normalizeSpeed(defaultSpeed));

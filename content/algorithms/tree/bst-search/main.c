@@ -8,6 +8,9 @@ typedef struct BiTNode {
 } BiTNode;
 
 // @panel root kind=tree label=二叉排序树
+// @panel path kind=array label=查找路径 path count=pcnt
+int path[20];
+int pcnt = 0;
 BiTNode *insert(BiTNode *p, int x) {
     if (p == NULL) {
         BiTNode *node = (BiTNode *)malloc(sizeof(BiTNode));
@@ -28,9 +31,14 @@ BiTNode *insert(BiTNode *p, int x) {
 /* 查找 key：一路比较，打印经过的每个结点 */
 BiTNode *search(BiTNode *p, int key) {
     while (p != NULL) {
+        pcnt = pcnt + 1;
+        // @kind write
+        // @focus path[pcnt-1]
+        // @note 把当前结点记入查找路径，再与 key 比较
+        path[pcnt - 1] = p->data;
+        printf("%d ", p->data);
         // @kind compare
         // @focus key, p->data
-        printf("%d ", p->data);
         if (key == p->data) {
             // @note 相等，查找成功，返回当前结点
             return p;

@@ -10,6 +10,21 @@ function findVarPrim(step: PanelContext['step'], name: string): string | undefin
   return variable && variable.val.k === 'prim' ? variable.val.v : undefined;
 }
 
+/** count 支持数字、变量名或 `变量±数字`（如 count=n+1） */
+function resolveCount(step: PanelContext['step'], raw: string): number | undefined {
+  const text = raw.trim();
+  const numeric = Number(text);
+  if (Number.isFinite(numeric)) return numeric;
+  const arithmetic = /^([A-Za-z_]\w*)\s*([+-])\s*(\d+)$/.exec(text);
+  if (arithmetic) {
+    const base = Number(findVarPrim(step, arithmetic[1]));
+    if (!Number.isFinite(base)) return undefined;
+    return arithmetic[2] === '+' ? base + Number(arithmetic[3]) : base - Number(arithmetic[3]);
+  }
+  const value = Number(findVarPrim(step, text));
+  return Number.isFinite(value) ? value : undefined;
+}
+
 const PAD = 18;
 const CELL_W = 54;
 const CELL_H = 40;
@@ -64,9 +79,8 @@ export function buildArrayPanel(ctx: PanelContext): Scene {
   const optionCount = spec.options.count;
   let count = values.length;
   if (optionCount) {
-    const numeric = Number(optionCount);
-    const resolved = Number.isFinite(numeric) ? numeric : Number(findVarPrim(step, optionCount));
-    if (!Number.isFinite(resolved) || resolved <= 0) {
+    const resolved = resolveCount(step, optionCount);
+    if (resolved === undefined || resolved <= 0) {
       return pendingScene(label, `${spec.id} · 等待 ${optionCount} 初始化`, 320, 100);
     }
     count = Math.min(Math.floor(resolved), values.length);

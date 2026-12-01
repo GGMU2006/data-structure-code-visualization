@@ -22,6 +22,12 @@ const SHOTS = [
   { file: '08-algorithm.png', query: 'route=algorithm&id=sort/bubble', wait: 2600 },
   { file: '09-editor-run.png', query: 'route=editor&autorun=1', wait: 3200 },
   { file: '10-editor-python.png', query: 'route=editor&template=py-lcs&autorun=1', wait: 6500 },
+  { file: '11-algo-quick.png', query: 'route=algorithm&id=sort/quick', wait: 3000 },
+  { file: '12-algo-tree.png', query: 'route=algorithm&id=tree/bst-insert', wait: 3000 },
+  { file: '13-algo-graph.png', query: 'route=algorithm&id=graph/dijkstra', wait: 3200 },
+  { file: '14-algo-dp.png', query: 'route=algorithm&id=dp/lcs', wait: 3000 },
+  { file: '15-algo-greedy.png', query: 'route=algorithm&id=greedy/activity-select', wait: 3000 },
+  { file: '16-algo-backtracking.png', query: 'route=algorithm&id=backtracking/n-queens', wait: 3400 },
 ];
 
 let failed = 0;

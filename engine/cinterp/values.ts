@@ -439,6 +439,95 @@ export function formatNum(v: NumValue): string {
   return String(v.n);
 }
 
+// ---------------------------------------------------------------------------
+// UTF-8 字节helper：C 的 char 数组是字节数组，源码里的中文按 UTF-8 编码存储，
+// 输出 %s 时再解码回文本，避免把每个字节当作 Latin-1 字符拼出乱码。
+// ---------------------------------------------------------------------------
+
+/** JS 文本 -> UTF-8 字节（0–255） */
+export function utf8Encode(text: string): number[] {
+  const bytes: number[] = [];
+  for (let i = 0; i < text.length; i += 1) {
+    const cp = text.codePointAt(i) ?? 0;
+    if (cp > 0xffff) i += 1; // 跳过代理对第二个码元
+    if (cp <= 0x7f) {
+      bytes.push(cp);
+    } else if (cp <= 0x7ff) {
+      bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    } else if (cp <= 0xffff) {
+      bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    } else {
+      bytes.push(
+        0xf0 | (cp >> 18),
+        0x80 | ((cp >> 12) & 0x3f),
+        0x80 | ((cp >> 6) & 0x3f),
+        0x80 | (cp & 0x3f),
+      );
+    }
+  }
+  return bytes;
+}
+
+/** UTF-8 字节（0–255） -> JS 文本；非法字节退化为 Latin-1 字符以保留原字节 */
+export function utf8Decode(bytes: number[]): string {
+  let out = '';
+  let i = 0;
+  while (i < bytes.length) {
+    const b = bytes[i] & 0xff;
+    if (b < 0x80) {
+      out += String.fromCharCode(b);
+      i += 1;
+      continue;
+    }
+    if ((b & 0xe0) === 0xc0 && i + 1 < bytes.length) {
+      const b2 = bytes[i + 1] & 0xff;
+      if ((b2 & 0xc0) === 0x80) {
+        out += String.fromCharCode(((b & 0x1f) << 6) | (b2 & 0x3f));
+        i += 2;
+        continue;
+      }
+    }
+    if ((b & 0xf0) === 0xe0 && i + 2 < bytes.length) {
+      const b2 = bytes[i + 1] & 0xff;
+      const b3 = bytes[i + 2] & 0xff;
+      if ((b2 & 0xc0) === 0x80 && (b3 & 0xc0) === 0x80) {
+        out += String.fromCharCode(((b & 0x0f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f));
+        i += 3;
+        continue;
+      }
+    }
+    if ((b & 0xf8) === 0xf0 && i + 3 < bytes.length) {
+      const b2 = bytes[i + 1] & 0xff;
+      const b3 = bytes[i + 2] & 0xff;
+      const b4 = bytes[i + 3] & 0xff;
+      if ((b2 & 0xc0) === 0x80 && (b3 & 0xc0) === 0x80 && (b4 & 0xc0) === 0x80) {
+        const cp = ((b & 0x07) << 18) | ((b2 & 0x3f) << 12) | ((b3 & 0x3f) << 6) | (b4 & 0x3f);
+        out += String.fromCodePoint(cp);
+        i += 4;
+        continue;
+      }
+    }
+    out += String.fromCharCode(b);
+    i += 1;
+  }
+  return out;
+}
+
+/** 文本的 UTF-8 字节长度（C 的 strlen 语义） */
+export function utf8ByteLength(text: string): number {
+  let length = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const cp = text.codePointAt(i) ?? 0;
+    if (cp > 0xffff) {
+      i += 1;
+      length += 4;
+    } else if (cp <= 0x7f) length += 1;
+    else if (cp <= 0x7ff) length += 2;
+    else length += 3;
+  }
+  return length;
+}
+
 /** CValue -> 轨迹 Val；指针统一显示为 Ref（空指针为 Prim null） */
 export function toTraceVal(v: CValue): Val {
   switch (v.k) {

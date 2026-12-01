@@ -2,6 +2,7 @@ import { useRouter } from '@/app/router';
 import { CATEGORIES } from '@content/catalog/categories';
 import { ALGORITHMS, countByCategory } from '@content/catalog/registry';
 import { PROBLEMS } from '@content/problems/index';
+import { useSettings } from '@/state/settings';
 import { Chip, NeonButton, Panel, StatTile } from '@/components/ui';
 
 const FEATURES = [
@@ -35,9 +36,57 @@ export function HomePage() {
   const { navigate } = useRouter();
   const counts = countByCategory();
   const planned = CATEGORIES.reduce((sum, category) => sum + category.planned, 0);
+  const onboardingDone = useSettings((state) => state.onboardingDone);
+  const finishOnboarding = useSettings((state) => state.finishOnboarding);
 
   return (
     <div className="page page--home">
+      {!onboardingDone && (
+        <section className="onboarding">
+          <div className="onboarding__main">
+            <span className="kicker">FIRST RUN / 三步上手</span>
+            <h2 className="onboarding__title">第一次来？用 30 秒熟悉星码</h2>
+            <div className="onboarding__steps">
+              <div className="onboarding__step">
+                <span className="onboarding__no">01</span>
+                <div>
+                  <strong>看一条动画</strong>
+                  <p>进入算法库挑一条，按空格播放，拖时间轴回看每一步。</p>
+                  <NeonButton variant="quiet" onClick={() => navigate({ name: 'catalog' })}>
+                    去算法库
+                  </NeonButton>
+                </div>
+              </div>
+              <div className="onboarding__step">
+                <span className="onboarding__no">02</span>
+                <div>
+                  <strong>改一次输入</strong>
+                  <p>在详情页点「修改输入」，换一组数据再运行，观察算法行为变化。</p>
+                  <NeonButton variant="quiet" onClick={() => navigate({ name: 'algorithm', id: 'sort/bubble' })}>
+                    看快速冒泡
+                  </NeonButton>
+                </div>
+              </div>
+              <div className="onboarding__step">
+                <span className="onboarding__no">03</span>
+                <div>
+                  <strong>写自己的代码</strong>
+                  <p>编辑器支持 C/C++ 与 Python，运行后把变量、指针与调用栈变成动画。</p>
+                  <NeonButton variant="quiet" onClick={() => navigate({ name: 'editor' })}>
+                    打开编辑器
+                  </NeonButton>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="onboarding__side">
+            <button type="button" className="onboarding__dismiss" onClick={finishOnboarding}>
+              知道了，开始学习 →
+            </button>
+            <span className="dim">随时可以在设置里重新查看</span>
+          </div>
+        </section>
+      )}
       <section className="hero">
         <div className="hero__main">
           <div className="kicker">
@@ -74,13 +123,13 @@ export function HomePage() {
                 <span className="dot dot--ok" /> 界面外壳 · 已就绪
               </li>
               <li>
-                <span className="dot dot--warn" /> C/C++ 解释器 · 构建中
+                <span className="dot dot--ok" /> C/C++ 解释器 · 已就绪
               </li>
               <li>
-                <span className="dot dot--warn" /> Python 追踪器 · 构建中
+                <span className="dot dot--ok" /> Python 追踪器 · 已就绪
               </li>
               <li>
-                <span className="dot" /> 算法内容 · {ALGORITHMS.length} 条已注入
+                <span className="dot dot--ok" /> 算法内容 · {ALGORITHMS.length} / {planned} 条已注入
               </li>
             </ul>
             <div className="hero__status-foot">

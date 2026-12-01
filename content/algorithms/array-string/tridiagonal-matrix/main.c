@@ -9,8 +9,10 @@ int total = 0;
 int main() {
     int n;
     scanf("%d", &n);
+    // @note 读入整个矩阵；带外位置应当都是 0，压缩时会被丢掉
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++) {
+            // @focus A[i][j]
             scanf("%d", &A[i][j]);
         }
     }

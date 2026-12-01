@@ -15,9 +15,9 @@ void dfs(int start, int remain, int depth) {
         // @note 剩余金额为 0：当前组合就是一个答案，存入答案表
         ansLen[ansCount] = depth;
         for (int k = 0; k < depth; k++) {
-            ans[ansCount][k] = path[k];
             // @kind write
             // @focus ans[ansCount][k]
+            ans[ansCount][k] = path[k];
         }
         ansCount = ansCount + 1;
         return;

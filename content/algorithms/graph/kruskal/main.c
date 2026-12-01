@@ -9,13 +9,14 @@ typedef struct Edge {
 // @panel E kind=graphEdges label=边表（按权值升序） u=u v=v w=w state=chosen
 Edge E[10];
 // @panel parent kind=forest label=并查集森林（父数组）
-int parent[8];
+int parent[6];
 int chosen[10];
 int n;
 
 int find(int x) {
     // @note 沿父指针走到根；顺手把 x 挂到爷爷结点上，路径减半
     while (parent[x] != x) {
+        // @focus parent[x], x
         parent[x] = parent[parent[x]];
         x = parent[x];
     }

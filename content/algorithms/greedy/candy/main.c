@@ -17,9 +17,9 @@ int main() {
         // @kind compare
         // @focus rating[i-1], rating[i], candy[i]
         if (rating[i] > rating[i - 1]) {
-            candy[i] = candy[i - 1] + 1;
             // @kind write
             // @note 右孩子评分更高，candy[i] = candy[i-1] + 1
+            candy[i] = candy[i - 1] + 1;
         }
     }
     // @note 第二遍从右往左：左边评分更高且糖果不够时补到右边 + 1
@@ -27,9 +27,9 @@ int main() {
         // @kind compare
         // @focus rating[i], rating[i+1], candy[i]
         if (rating[i] > rating[i + 1] && candy[i] <= candy[i + 1]) {
-            candy[i] = candy[i + 1] + 1;
             // @kind write
             // @note 左孩子评分更高，补到 candy[i] = candy[i+1] + 1
+            candy[i] = candy[i + 1] + 1;
         }
     }
     int total = 0;

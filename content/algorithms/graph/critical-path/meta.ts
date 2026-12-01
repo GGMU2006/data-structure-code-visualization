@@ -21,7 +21,7 @@ export default defineAlgorithm({
   expectedOutput:
     've: 0 3 2 6 6 8\nvl: 0 4 2 6 7 8\ncritical: 0-2 2-3 3-5\nduration = 8',
   complexity: {
-    time: 'O(n·m)（本样例按边表扫描；邻接表实现为 O(n + m)）',
+    time: 'O(n·m)（按边表扫描；邻接表实现为 O(n + m)）',
     space: 'O(n + m)：ve、vl、入度、拓扑序列',
   },
   sections: [
@@ -43,7 +43,7 @@ export default defineAlgorithm({
     },
   ],
   oj: [],
-  related: ['graph/topological-sort', 'graph/union-find', 'graph/prim'],
+  related: ['graph/topological-sort', 'graph/dijkstra', 'graph/prim'],
   chapter: 'graph',
   status: 'ready',
 });

@@ -14,9 +14,9 @@ void dfs(int idx) {
     if (idx == n) {
         ansLen[count] = len;
         for (int k = 0; k < len; k++) {
-            ans[count][k] = cur[k];
             // @kind write
             // @focus ans[count][k]
+            ans[count][k] = cur[k];
         }
         count = count + 1;
         // @note 所有元素都处理完：当前 cur 是一个子集，存入结果表
