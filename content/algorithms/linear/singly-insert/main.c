@@ -29,6 +29,11 @@ int main() {
     }
     int pos, x;
     scanf("%d %d", &pos, &x);
+    // @note 位置合法范围是 1..n+1，越界直接提示，避免走出链表
+    if (pos < 1 || pos > n + 1) {
+        printf("pos out of range\n");
+        return 0;
+    }
     LNode *pre = head;
     // @note 从 head 走 pos-1 步，pre 停在插入位置的前驱上
     for (int k = 1; k < pos; k++) {

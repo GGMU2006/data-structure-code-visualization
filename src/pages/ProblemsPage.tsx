@@ -1,11 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from '@/app/router';
 import { PROBLEMS } from '@content/problems/index';
+import { algorithmsForProblem, problemDifficultyLabel } from '@content/problems/links';
 import { PLATFORM_NAMES, type Platform } from '@content/problems/types';
 import { getAlgorithm } from '@content/catalog/registry';
-import { Chip, EmptyState, NeonButton, PageHeader } from '@/components/ui';
+import { useLearning } from '@/state/learning';
+import { Chip, EmptyState, NeonButton, PageHeader, Panel, SearchInput } from '@/components/ui';
+import { MarkdownBlock } from '@/components/MarkdownBlock';
 
-const PLANNED_TAGS = ['动态规划', '贪心', '回溯', '进阶', '图论', '树', '排序', '查找'];
+const THINKING_MODULES = import.meta.glob<{ PROBLEM_THINKING?: Record<string, string> }>(
+  '../../content/problems/thinking.ts',
+  { eager: true },
+);
+const THINKING = Object.values(THINKING_MODULES)[0]?.PROBLEM_THINKING ?? {};
+
 const PLATFORMS: Array<{ key: Platform | 'all'; label: string }> = [
   { key: 'all', label: '全部平台' },
   { key: 'leetcode', label: 'LeetCode' },
@@ -13,27 +22,79 @@ const PLATFORMS: Array<{ key: Platform | 'all'; label: string }> = [
   { key: 'nowcoder', label: '牛客' },
 ];
 
-export function ProblemsPage() {
+const DIFFICULTIES: Array<{ key: 'all' | 1 | 2 | 3; label: string }> = [
+  { key: 'all', label: '全部难度' },
+  { key: 1, label: '简单' },
+  { key: 2, label: '中等' },
+  { key: 3, label: '困难' },
+];
+
+const STATUSES: Array<{ key: 'all' | 'mastered' | 'unmastered'; label: string }> = [
+  { key: 'all', label: '全部状态' },
+  { key: 'mastered', label: '已掌握' },
+  { key: 'unmastered', label: '未掌握' },
+];
+
+const TAG_OPTIONS = ['动态规划', '贪心', '回溯', '进阶', '图论', '树', '排序', '查找', '链表', '字符串'];
+
+export function ProblemsPage({ focus }: { focus?: string }) {
   const { navigate } = useRouter();
+  const mastered = useLearning((state) => state.mastered);
+  const toggleMastered = useLearning((state) => state.toggleMastered);
+
   const [platform, setPlatform] = useState<Platform | 'all'>('all');
-  const [tag, setTag] = useState<string>('');
+  const [tag, setTag] = useState('');
+  const [difficulty, setDifficulty] = useState<'all' | 1 | 2 | 3>('all');
+  const [status, setStatus] = useState<'all' | 'mastered' | 'unmastered'>('all');
+  const [query, setQuery] = useState('');
+  const [openId, setOpenId] = useState<string | null>(focus ?? null);
+
+  useEffect(() => {
+    if (focus) setOpenId(focus);
+  }, [focus]);
+
+  const masteredCount = useMemo(
+    () => PROBLEMS.filter((problem) => mastered[problem.id]).length,
+    [mastered],
+  );
 
   const list = useMemo(() => {
+    const text = query.trim().toLowerCase();
     return PROBLEMS.filter((problem) => {
       if (platform !== 'all' && problem.platform !== platform) return false;
+      if (difficulty !== 'all' && problem.difficulty !== difficulty) return false;
+      if (status === 'mastered' && !mastered[problem.id]) return false;
+      if (status === 'unmastered' && mastered[problem.id]) return false;
       if (tag && !problem.tags.includes(tag)) return false;
+      if (text && !`${problem.title} ${problem.pid} ${problem.summary} ${problem.tags.join(' ')}`.toLowerCase().includes(text)) {
+        return false;
+      }
       return true;
     });
-  }, [platform, tag]);
+  }, [platform, difficulty, status, mastered, tag, query]);
+
+  const openProblem = openId ? PROBLEMS.find((problem) => problem.id === openId) : undefined;
+
+  useEffect(() => {
+    if (!openProblem) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [openProblem]);
 
   return (
     <div className="page">
       <PageHeader
         kicker="OJ BOARD / 题目看板"
         title="OJ 题库"
-        description="每条动态规划 / 贪心 / 回溯动画都绑定一道经典原题，用题目的样例输入直接跑出动画。只保存原创摘要、样例与外链，题面版权归各平台所有。"
+        description="每条动态规划 / 贪心 / 回溯动画都绑定经典原题，用题目的样例输入直接跑出动画。只保存原创摘要、样例与外链，题面版权归各平台所有。"
         actions={
           <>
+            <Chip tone="green">
+              已掌握 {masteredCount} / {PROBLEMS.length}
+            </Chip>
             <NeonButton onClick={() => navigate({ name: 'catalog', category: 'dp' })}>动态规划动画</NeonButton>
             <NeonButton variant="quiet" onClick={() => navigate({ name: 'catalog', category: 'greedy' })}>
               贪心动画
@@ -55,80 +116,197 @@ export function ProblemsPage() {
             </button>
           ))}
           <span className="filter-sep" />
-          {PLANNED_TAGS.map((item) => (
+          {DIFFICULTIES.map((item) => (
             <button
-              key={item}
+              key={String(item.key)}
               type="button"
-              className={`filter-pill filter-pill--violet${tag === item ? ' is-active' : ''}`}
-              onClick={() => setTag(tag === item ? '' : item)}
+              className={`filter-pill filter-pill--amber${difficulty === item.key ? ' is-active' : ''}`}
+              onClick={() => setDifficulty(item.key)}
             >
-              {item}
+              {item.label}
+            </button>
+          ))}
+          <span className="filter-sep" />
+          {STATUSES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`filter-pill filter-pill--violet${status === item.key ? ' is-active' : ''}`}
+              onClick={() => setStatus(item.key)}
+            >
+              {item.label}
             </button>
           ))}
         </div>
+        <SearchInput value={query} onChange={setQuery} placeholder="搜索题号 / 标题 / 标签…" />
       </div>
 
-      {PROBLEMS.length === 0 ? (
-        <>
-          <div className="notice">
-            <span className="notice__icon" aria-hidden>
-              ✧
-            </span>
-            <div>
-              <strong>题库数据将在 Phase 6 注入（规划 40+ 题）</strong>
-              <p>
-                当前先展示题目看板的结构：平台筛选、标签筛选、题目卡片与“看动画”深链。数据就绪后，这里会按难度和专题排列。
-              </p>
-            </div>
-          </div>
-          <EmptyState
-            icon="⌁"
-            title="题目看板已就绪，等待题目入库"
-            description="规划覆盖：爬楼梯、打家劫舍、0/1 背包、LIS、LCS、编辑距离、零钱兑换、石子合并、活动选择、分发糖果、跳跃游戏、N 皇后……"
-            action={
-              <div className="chip-row">
-                <Chip tone="amber">动态规划 12</Chip>
-                <Chip tone="amber">贪心 8</Chip>
-                <Chip tone="amber">回溯 4</Chip>
-                <Chip tone="amber">进阶 3</Chip>
-              </div>
-            }
-          />
-        </>
-      ) : (
+      <div className="catalog-filters tag-row">
+        {TAG_OPTIONS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={`filter-pill filter-pill--violet${tag === item ? ' is-active' : ''}`}
+            onClick={() => setTag(tag === item ? '' : item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+
+      {list.length > 0 ? (
         <div className="problem-grid">
           {list.map((problem) => (
-            <article key={problem.id} className="problem-card">
-              <div className="problem-card__head">
-                <span className={`platform platform--${problem.platform}`}>{PLATFORM_NAMES[problem.platform]}</span>
-                <span className="mono dim">{problem.pid}</span>
-              </div>
-              <h3 className="problem-card__title">{problem.title}</h3>
-              <p className="problem-card__summary">{problem.summary}</p>
-              <div className="problem-card__tags">
-                {problem.tags.map((item) => (
-                  <Chip key={item} tone="slate">
-                    {item}
-                  </Chip>
-                ))}
-              </div>
+            <article key={problem.id} className={`problem-card${mastered[problem.id] ? ' is-mastered' : ''}`}>
+              <button type="button" className="problem-card__main" onClick={() => setOpenId(problem.id)}>
+                <div className="problem-card__head">
+                  <span className={`platform platform--${problem.platform}`}>{PLATFORM_NAMES[problem.platform]}</span>
+                  <span className="mono dim">{problem.pid}</span>
+                </div>
+                <h3 className="problem-card__title">{problem.title}</h3>
+                <p className="problem-card__summary">{problem.summary}</p>
+                <div className="problem-card__tags">
+                  <Chip tone="slate">{problemDifficultyLabel(problem.difficulty)}</Chip>
+                  {problem.tags.slice(0, 3).map((item) => (
+                    <Chip key={item} tone="slate">
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+              </button>
               <div className="problem-card__foot">
-                {problem.relatedAlgorithms.map((id) => {
-                  const meta = getAlgorithm(id);
-                  return meta ? (
-                    <button key={id} type="button" className="link-btn" onClick={() => navigate({ name: 'algorithm', id })}>
-                      {meta.title} →
-                    </button>
-                  ) : null;
-                })}
-                <button type="button" className="link-btn" onClick={() => void window.codeverse?.openExternal(problem.url)}>
-                  打开原题 ↗
+                <button
+                  type="button"
+                  className={`mastery-btn${mastered[problem.id] ? ' is-on' : ''}`}
+                  onClick={() => toggleMastered(problem.id)}
+                >
+                  {mastered[problem.id] ? '✓ 已掌握' : '标记掌握'}
+                </button>
+                <button type="button" className="link-btn" onClick={() => setOpenId(problem.id)}>
+                  查看详情 →
                 </button>
               </div>
             </article>
           ))}
         </div>
+      ) : (
+        <EmptyState
+          title="没有匹配的题目"
+          description="试试换平台/难度/标签，或清空搜索条件。"
+          action={
+            <NeonButton
+              onClick={() => {
+                setPlatform('all');
+                setDifficulty('all');
+                setStatus('all');
+                setTag('');
+                setQuery('');
+              }}
+            >
+              清空筛选
+            </NeonButton>
+          }
+        />
       )}
+
+      {openProblem &&
+        createPortal(
+          <div className="drawer-backdrop" onMouseDown={() => setOpenId(null)}>
+            <aside className="problem-drawer" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+              <header className="problem-drawer__head">
+                <div>
+                  <span className={`platform platform--${openProblem.platform}`}>{PLATFORM_NAMES[openProblem.platform]}</span>
+                  <span className="mono dim"> {openProblem.pid}</span>
+                  <h2>{openProblem.title}</h2>
+                </div>
+                <button type="button" className="drawer-close" aria-label="关闭" onClick={() => setOpenId(null)}>
+                  ✕
+                </button>
+              </header>
+
+              <div className="problem-drawer__body">
+                <p className="prose">{openProblem.summary}</p>
+
+                <div className="chip-row">
+                  <Chip tone="amber">{problemDifficultyLabel(openProblem.difficulty)}</Chip>
+                  {openProblem.tags.map((item) => (
+                    <Chip key={item} tone="slate">
+                      {item}
+                    </Chip>
+                  ))}
+                </div>
+
+                {THINKING[openProblem.id] && (
+                  <Panel
+                    title={
+                      <span>
+                        解题思路（小白版） <span className="beginner-tag">BEGINNER</span>
+                      </span>
+                    }
+                    subtitle="先想暴力，再找关键观察，配合动画食用"
+                    className="beginner-panel"
+                  >
+                    <MarkdownBlock markdown={THINKING[openProblem.id]} />
+                  </Panel>
+                )}
+
+                {openProblem.samples.length > 0 && (
+                  <Panel title="样例" subtitle="仅用于在动画中复现输入">
+                    {openProblem.samples.map((sample, index) => (
+                      <div key={index} className="sample-block">
+                        <div className="sample-block__label">样例 {index + 1}</div>
+                        <div className="sample-block__grid">
+                          <pre>
+                            <span className="mono dim">输入</span>
+                            {'\n'}
+                            {sample.input}
+                          </pre>
+                          <pre>
+                            <span className="mono dim">输出</span>
+                            {'\n'}
+                            {sample.output}
+                          </pre>
+                        </div>
+                        {sample.explain && <p className="dim sample-block__note">{sample.explain}</p>}
+                      </div>
+                    ))}
+                  </Panel>
+                )}
+
+                {algorithmsForProblem(openProblem).length > 0 && (
+                  <Panel title="配套动画">
+                    <div className="chip-row">
+                      {algorithmsForProblem(openProblem).map((id) => {
+                        const meta = getAlgorithm(id);
+                        return meta ? (
+                          <button
+                            key={id}
+                            type="button"
+                            className="link-chip"
+                            onClick={() => {
+                              setOpenId(null);
+                              navigate({ name: 'algorithm', id });
+                            }}
+                          >
+                            {meta.title} →
+                          </button>
+                        ) : null;
+                      })}
+                    </div>
+                  </Panel>
+                )}
+              </div>
+
+              <footer className="problem-drawer__foot">
+                <NeonButton variant={mastered[openProblem.id] ? 'quiet' : 'primary'} onClick={() => toggleMastered(openProblem.id)}>
+                  {mastered[openProblem.id] ? '✓ 已掌握（点击取消）' : '标记为已掌握'}
+                </NeonButton>
+                <NeonButton onClick={() => void window.codeverse?.openExternal(openProblem.url)}>打开原题 ↗</NeonButton>
+              </footer>
+            </aside>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

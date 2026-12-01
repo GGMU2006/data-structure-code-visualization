@@ -35,6 +35,8 @@ export function buildStackQueuePanel(ctx: PanelContext): Scene {
 
   values.forEach((value, index) => {
     const focused = ctx.focus.cells.get(spec.id)?.has(index) ?? false;
+    const changed = (ctx.changes.cells.get(obj.id) ?? ctx.changes.writeCells.get(obj.id))?.has(String(index)) ?? false;
+    const read = ctx.changes.readCells.get(obj.id)?.has(String(index)) ?? false;
     const x = vertical ? 70 : 18 + index * (cellW + gap);
     const y = vertical ? 20 + (count - 1 - index) * (cellH + gap) : 44;
     scene.nodes.push({
@@ -46,7 +48,7 @@ export function buildStackQueuePanel(ctx: PanelContext): Scene {
       h: cellH,
       label: formatValue(value),
       sub: vertical ? undefined : String(index),
-      state: focused ? 'focus' : undefined,
+      state: focused ? 'focus' : changed ? 'changed' : read ? 'active' : undefined,
       tone: 'default',
     });
   });
@@ -147,6 +149,11 @@ export function buildHashChainingPanel(ctx: PanelContext): Scene {
       w: bucketW,
       h: 26,
       label: String(bucketIndex),
+      state: (ctx.changes.cells.get(obj.id) ?? ctx.changes.writeCells.get(obj.id))?.has(String(bucketIndex))
+        ? 'changed'
+        : ctx.changes.readCells.get(obj.id)?.has(String(bucketIndex))
+          ? 'active'
+          : undefined,
       tone: 'slate',
     });
     chain.forEach((item, chainIndex) => {

@@ -42,6 +42,8 @@ export function buildIntervalPanel(ctx: PanelContext): Scene {
   const scene: Scene = { width, height, nodes: [], edges: [], caption: `${label} · ${visible.length} 个区间` };
 
   visible.forEach((interval, row) => {
+    const struct = structs[interval.index];
+    const changed = struct ? ctx.changes.changedObjects.has(struct.id) : false;
     const x = leftPad + interval.start * scale;
     const w = Math.max(8, (interval.end - interval.start) * scale);
     const y = 34 + row * rowH;
@@ -62,7 +64,13 @@ export function buildIntervalPanel(ctx: PanelContext): Scene {
       w,
       h: 16,
       label: `${interval.start}–${interval.end}`,
-      state: interval.selected ? 'selected' : ctx.focus.cells.get(spec.id)?.has(interval.index) ? 'focus' : undefined,
+      state: interval.selected
+        ? 'selected'
+        : ctx.focus.cells.get(spec.id)?.has(interval.index)
+          ? 'focus'
+          : changed
+            ? 'changed'
+            : undefined,
       tone: interval.selected ? 'green' : 'accent',
     });
   });

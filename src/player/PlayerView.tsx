@@ -3,10 +3,12 @@ import type { PanelSpec } from '@shared/scene';
 import type { Trace } from '@shared/trace';
 import { createTraceView, outputAt } from '@shared/trace';
 import { CodeViewer } from '@/components/CodeViewer';
-import { SceneSvg } from '@/viz/SceneSvg';
+import { Splitter } from '@/components/Splitter';
+import { VizCards, VizToolbar, useVizZoom } from '@/components/VizCards';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
+import { buildStepChanges, EMPTY_CHANGES } from '@/viz/changes';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from './PlayerBar';
 import { usePlayer } from './usePlayer';
@@ -41,15 +43,23 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
   const player = usePlayer(trace, startIndex);
   const step = player.step;
   const objects = useMemo(() => view.objectAt(player.index), [view, player.index]);
+  const previousObjects = useMemo(
+    () => view.objectAt(Math.max(0, player.index - 1)),
+    [view, player.index],
+  );
+  const changes = useMemo(
+    () => (step ? buildStepChanges(step, previousObjects, objects) : EMPTY_CHANGES),
+    [step, previousObjects, objects],
+  );
   const focus = useMemo(() => buildFocus(step ?? { i: 0, file: '', line: 1, kind: 'end', frames: [], dirty: [], removed: [] }), [step]);
 
   const scenes = useMemo(() => {
     if (!step) return [];
     return effectivePanels.map((spec) => ({
       spec,
-      scene: buildPanel({ step, index: player.index, objects, spec, focus }),
+      scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }),
     }));
-  }, [effectivePanels, step, player.index, objects, focus]);
+  }, [effectivePanels, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => outputAt(trace.steps, player.index), [trace.steps, player.index]);
   const keyframes = useMemo(() => buildKeyframes(trace.steps), [trace.steps]);
@@ -93,6 +103,12 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         player.prev();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        player.reset();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        player.jumpToRaw(Math.max(0, trace.steps.length - 1));
       } else if (event.key.toLowerCase() === 'r') {
         event.preventDefault();
         player.reset();
@@ -100,13 +116,16 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [player]);
+  }, [player, trace.steps.length]);
 
   const note = step?.explain?.note;
   const stats = trace.stats;
+  const split = useSettings((state) => state.codeVizSplit);
+  const setSplit = useSettings((state) => state.setCodeVizSplit);
+  const [zoom, setZoom] = useVizZoom();
 
   return (
-    <div className="player">
+    <div className="player" style={{ ['--code-split' as string]: String(split) }}>
       <section className="player__code">
         <header className="player__code-head">
           <div>
@@ -130,7 +149,10 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
         </div>
       </section>
 
+      <Splitter value={split} onChange={setSplit} label="调整代码与可视化的宽度" />
+
       <section className="player__viz">
+        <VizToolbar zoom={zoom} onZoom={setZoom} />
         {trace.error && (
           <div className="player__error">
             <strong>运行出错</strong>
@@ -148,19 +170,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
             <span>{note}</span>
           </div>
         )}
-        <div className="viz-stack">
-          {scenes.map(({ spec, scene }) => (
-            <article key={spec.id} className="viz-card">
-              <header className="viz-card__head">
-                <span className="viz-card__title">{spec.label ?? spec.id}</span>
-                <span className="viz-card__caption mono">{scene.caption ?? spec.kind}</span>
-              </header>
-              <div className="viz-card__body">
-                <SceneSvg scene={scene} />
-              </div>
-            </article>
-          ))}
-        </div>
+        <VizCards items={scenes} zoom={zoom} />
         <div className="player__console">
           <header>OUTPUT</header>
           <pre>{output || '// 程序还没有输出'}</pre>

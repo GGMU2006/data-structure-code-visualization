@@ -16,6 +16,7 @@ import { ProblemsPage } from '@/pages/ProblemsPage';
 import { HandbookPage } from '@/pages/HandbookPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AboutPage } from '@/pages/AboutPage';
+import { ManualPage } from '@/pages/ManualPage';
 import { PlaygroundPage } from '@/pages/PlaygroundPage';
 
 function Page({ route }: { route: Route }) {
@@ -29,13 +30,15 @@ function Page({ route }: { route: Route }) {
     case 'editor':
       return <EditorPage />;
     case 'problems':
-      return <ProblemsPage />;
+      return <ProblemsPage focus={route.focus} />;
     case 'handbook':
       return <HandbookPage slug={route.slug} />;
     case 'settings':
       return <SettingsPage />;
     case 'about':
       return <AboutPage />;
+    case 'manual':
+      return <ManualPage />;
     case 'playground':
       return <PlaygroundPage />;
     default:

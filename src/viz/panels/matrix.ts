@@ -129,7 +129,9 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
       const value = rows[row]?.[col];
       const key = `${row},${col}`;
       const focused = focusedCells?.has(key) ?? false;
-      const state: SceneNode['state'] = focused ? 'focus' : undefined;
+      const changed = (ctx.changes.cells.get(obj.id) ?? ctx.changes.writeCells.get(obj.id))?.has(key) ?? false;
+      const read = ctx.changes.readCells.get(obj.id)?.has(key) ?? false;
+      const state: SceneNode['state'] = focused ? 'focus' : changed ? 'changed' : read ? 'active' : undefined;
       const text = formatValue(value);
       scene.nodes.push({
         id: `${spec.id}-${row}-${col}`,

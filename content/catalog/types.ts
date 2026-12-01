@@ -76,5 +76,7 @@ export interface AlgorithmMeta {
   related: string[];
   /** 关联手册章节 slug */
   chapter?: string;
+  /** 面向初学者的详细思路（由 content 构建期从 explain.md 注入） */
+  beginner?: string;
   status: 'draft' | 'ready';
 }

@@ -22,12 +22,18 @@ const SHOTS = [
   { file: '08-algorithm.png', query: 'route=algorithm&id=sort/bubble', wait: 2600 },
   { file: '09-editor-run.png', query: 'route=editor&autorun=1', wait: 3200 },
   { file: '10-editor-python.png', query: 'route=editor&template=py-lcs&autorun=1', wait: 6500 },
-  { file: '11-algo-quick.png', query: 'route=algorithm&id=sort/quick', wait: 3000 },
-  { file: '12-algo-tree.png', query: 'route=algorithm&id=tree/bst-insert', wait: 3000 },
-  { file: '13-algo-graph.png', query: 'route=algorithm&id=graph/dijkstra', wait: 3200 },
-  { file: '14-algo-dp.png', query: 'route=algorithm&id=dp/lcs', wait: 3000 },
-  { file: '15-algo-greedy.png', query: 'route=algorithm&id=greedy/activity-select', wait: 3000 },
-  { file: '16-algo-backtracking.png', query: 'route=algorithm&id=backtracking/n-queens', wait: 3400 },
+  { file: '11-algo-quick.png', query: 'route=algorithm&id=sort/quick', wait: 4500 },
+  { file: '12-algo-tree.png', query: 'route=algorithm&id=tree/bst-insert', wait: 4500 },
+  { file: '13-algo-graph.png', query: 'route=algorithm&id=graph/dijkstra', wait: 4500 },
+  { file: '14-algo-dp.png', query: 'route=algorithm&id=dp/lcs', wait: 5000 },
+  { file: '15-algo-greedy.png', query: 'route=algorithm&id=greedy/activity-select', wait: 4500 },
+  { file: '16-algo-backtracking.png', query: 'route=algorithm&id=backtracking/n-queens', wait: 5000 },
+  { file: '17-editor-debug.png', query: 'route=editor&template=list&autorun=1&debug=1&bp=22', wait: 4200 },
+  { file: '18-manual.png', query: 'route=manual', wait: 2000 },
+  { file: '19-beginner.png', query: 'route=algorithm&id=dp/knapsack-01&section=beginner', wait: 5500 },
+  { file: '20-problem.png', query: 'route=problems&focus=lc-70', wait: 2600 },
+  { file: '21-beginner-greedy.png', query: 'route=algorithm&id=greedy/activity-select&section=beginner', wait: 5500 },
+  { file: '22-about.png', query: 'route=about', wait: 1600 },
 ];
 
 let failed = 0;
@@ -35,6 +41,7 @@ const only = process.env.SMOKE_ONLY;
 const shots = only ? SHOTS.filter((shot) => shot.file.includes(only)) : SHOTS;
 for (const shot of shots) {
   const out = path.join(outDir, shot.file);
+  fs.rmSync(out, { force: true });
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
   const args = ['.', '--smoke', `--smoke-out=${out}`, `--smoke-wait=${shot.wait ?? 1600}`];
@@ -51,4 +58,4 @@ if (failed > 0) {
   console.error(`[smoke] ${failed} 张截图失败`);
   process.exit(1);
 }
-console.log(`[smoke] 全部 ${SHOTS.length} 张截图完成 → docs/screenshots`);
+console.log(`[smoke] 全部 ${shots.length} 张截图完成 → docs/screenshots`);

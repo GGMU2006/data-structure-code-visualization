@@ -60,7 +60,9 @@ export function buildTreeArrayPanel(ctx: PanelContext): Scene {
   };
 
   laid.nodes.forEach((item) => {
-    const focused = ctx.focus.cells.get(spec.id)?.has(Number(item.key)) ?? false;
+    const index = Number(item.key);
+    const focused = ctx.focus.cells.get(spec.id)?.has(index) ?? false;
+    const changed = (ctx.changes.cells.get(obj?.id ?? -1) ?? ctx.changes.writeCells.get(obj?.id ?? -1))?.has(String(index)) ?? false;
     const node: SceneNode = {
       id: `${spec.id}-t-${item.key}`,
       shape: 'node',
@@ -70,7 +72,7 @@ export function buildTreeArrayPanel(ctx: PanelContext): Scene {
       h: 42,
       label: formatValue(item.data),
       sub: `[${item.key}]`,
-      state: focused ? 'focus' : undefined,
+      state: focused ? 'focus' : changed ? 'changed' : undefined,
       tone: focused ? 'accent' : 'default',
     };
     scene.nodes.push(node);

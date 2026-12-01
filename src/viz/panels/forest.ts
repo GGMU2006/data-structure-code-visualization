@@ -74,6 +74,7 @@ export function buildForestPanel(ctx: PanelContext): Scene {
   positions.forEach((position, index) => {
     const parent = parents[index];
     const focused = ctx.focus.vars.has(String(index)) || ctx.focus.cells.get(spec.id)?.has(index);
+    const changed = ctx.changes.changedObjects.has(obj.id) && Boolean((ctx.changes.cells.get(obj.id) ?? ctx.changes.writeCells.get(obj.id))?.has(String(index)));
     scene.nodes.push({
       id: `${spec.id}-f-${index}`,
       shape: 'node',
@@ -83,7 +84,7 @@ export function buildForestPanel(ctx: PanelContext): Scene {
       h: NODE_H,
       label: String(index),
       sub: parent === index || parent < 0 ? 'root' : `p=${parent}`,
-      state: focused ? 'focus' : undefined,
+      state: focused ? 'focus' : changed ? 'changed' : undefined,
       tone: parent === index || parent < 0 ? 'accent' : 'default',
     });
   });

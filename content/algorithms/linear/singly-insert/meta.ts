@@ -15,7 +15,7 @@ export default defineAlgorithm({
     presets: [
       { name: '中间插入（pos=3）', text: '5\n10 20 30 40 50\n3 25' },
       { name: '表头插入（pos=1）', text: '4\n1 2 3 4\n1 0' },
-      { name: '表尾插入（pos=6）', text: '4\n1 2 3 4\n6 9' },
+      { name: '表尾插入（pos=5）', text: '4\n1 2 3 4\n5 9' },
     ],
     defaultIndex: 0,
   },

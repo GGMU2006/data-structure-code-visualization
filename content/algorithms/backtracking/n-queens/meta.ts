@@ -14,7 +14,7 @@ export default defineAlgorithm({
     label: '输入格式：一个整数 N（N <= 6），输出解的个数与每种摆法',
     presets: [
       { name: 'N = 4', text: '4' },
-      { name: 'N = 6', text: '6' },
+      { name: 'N = 5（10 个解）', text: '5' },
     ],
     defaultIndex: 0,
   },

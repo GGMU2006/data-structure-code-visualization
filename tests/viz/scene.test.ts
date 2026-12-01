@@ -5,6 +5,7 @@ import { createTraceView } from '@shared/trace';
 import { createDemoTrace } from '@/player/demo';
 import { buildFocus } from '@/viz/focus';
 import { buildPanel } from '@/viz/buildPanel';
+import { EMPTY_CHANGES } from '@/viz/changes';
 
 function assertScene(scene: Scene, spec: PanelSpec, index: number): void {
   expect(scene.width).toBeGreaterThan(0);
@@ -44,6 +45,7 @@ describe('scene builders', () => {
         objects: view.objectAt(index),
         spec,
         focus: buildFocus(step),
+        changes: EMPTY_CHANGES,
       });
       assertScene(scene, spec, index);
       if (index === 0) {
@@ -57,14 +59,14 @@ describe('scene builders', () => {
     const compareIndex = demo.trace.steps.findIndex((step) => step.explain?.kind === 'compare');
     expect(compareIndex).toBeGreaterThan(0);
     const step = demo.trace.steps[compareIndex];
-    const scene = buildPanel({ step, index: compareIndex, objects: view.objectAt(compareIndex), spec, focus: buildFocus(step) });
+    const scene = buildPanel({ step, index: compareIndex, objects: view.objectAt(compareIndex), spec, focus: buildFocus(step), changes: EMPTY_CHANGES });
     const highlighted = scene.nodes.filter((node) => node.state === 'compare' || node.state === 'focus');
     expect(highlighted.length).toBeGreaterThan(0);
   });
 
   it('renders the call stack panel with variable lines', () => {
     const spec: PanelSpec = { id: 'frames', kind: 'frames', label: '调用栈', options: {} };
-    const scene = buildPanel({ step: demo.trace.steps[3], index: 3, objects: view.objectAt(3), spec, focus: buildFocus(demo.trace.steps[3]) });
+    const scene = buildPanel({ step: demo.trace.steps[3], index: 3, objects: view.objectAt(3), spec, focus: buildFocus(demo.trace.steps[3]), changes: EMPTY_CHANGES });
     assertScene(scene, spec, 3);
     const frame = scene.nodes.find((node) => node.shape === 'frame');
     expect(frame?.label).toBe('main()');

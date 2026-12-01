@@ -80,6 +80,11 @@ export function buildTreePanel(ctx: PanelContext): Scene {
       h: 42,
       label: item.data.label,
       sub: 'node',
+      state: ctx.changes.changedObjects.has(item.data.objId)
+        ? 'changed'
+        : item.data.objId === rootObj.id
+          ? 'active'
+          : undefined,
       tone: item.data.objId === rootObj.id ? 'accent' : 'default',
     };
     scene.nodes.push(node);

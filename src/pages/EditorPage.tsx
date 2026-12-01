@@ -4,18 +4,20 @@ import type { Trace } from '@shared/trace';
 import { createTraceView, outputAt } from '@shared/trace';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import { CodeViewer } from '@/components/CodeViewer';
-import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
+import { Splitter } from '@/components/Splitter';
+import { VizCards, VizToolbar, useVizZoom } from '@/components/VizCards';
+import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
 import { buildKeyframes } from '@/player/keyframes';
 import { usePlayer } from '@/player/usePlayer';
-import { SceneSvg } from '@/viz/SceneSvg';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
-import { inferPanels } from '@/viz/inferPanels';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
+import { buildStepChanges, EMPTY_CHANGES } from '@/viz/changes';
+import { inferPanels } from '@/viz/inferPanels';
 
 const LANGUAGES = [
   { id: 'c', label: 'C', enabled: true },
@@ -29,6 +31,19 @@ function requestId(): string {
   return `edit-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function breakpointKey(file: string, line: number): string {
+  return `${file}:${line}`;
+}
+
+function findBreakpointHit(trace: Trace, fromIndex: number, breakpoints: Set<string>): number {
+  for (let index = Math.max(0, fromIndex); index < trace.steps.length; index += 1) {
+    const step = trace.steps[index];
+    if (step.kind !== 'line') continue;
+    if (breakpoints.has(breakpointKey(step.file, step.line))) return index;
+  }
+  return -1;
+}
+
 export function EditorPage() {
   const project = useProject((state) => state.project);
   const activeId = useProject((state) => state.activeId);
@@ -39,15 +54,24 @@ export function EditorPage() {
   const setEntry = useProject((state) => state.setEntry);
   const loadProject = useProject((state) => state.loadProject);
   const fontSize = useSettings((state) => state.fontSize);
+  const split = useSettings((state) => state.editorSplit);
+  const setSplit = useSettings((state) => state.setEditorSplit);
+  const [zoom, setZoom] = useVizZoom();
 
   const [trace, setTrace] = useState<Trace | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
-  const [breakpoints, setBreakpoints] = useState<number[]>([]);
   const [pythonReady, setPythonReady] = useState(false);
+  const [stdinOpen, setStdinOpen] = useState(false);
+  const [stdin, setStdin] = useState('');
+  const [debugActive, setDebugActive] = useState(false);
+  const [debugNote, setDebugNote] = useState<string | null>(null);
+  const [pendingDebug, setPendingDebug] = useState<{ index: number; note: string } | null>(null);
+  const [breakpoints, setBreakpoints] = useState<string[]>([]);
   const requestRef = useRef<string | null>(null);
+  const playerRef = useRef<ReturnType<typeof usePlayer> | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -77,8 +101,17 @@ export function EditorPage() {
   }, [panels]);
   const startIndex = useMemo(() => (trace ? findFirstMeaningfulStep(trace, specs) : 0), [trace, specs]);
   const player = usePlayer(trace, startIndex);
+  playerRef.current = player;
   const step = player.step;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);
+  const previousObjects = useMemo(
+    () => (view ? view.objectAt(Math.max(0, player.index - 1)) : new Map()),
+    [view, player.index],
+  );
+  const changes = useMemo(
+    () => (step ? buildStepChanges(step, previousObjects, objects) : EMPTY_CHANGES),
+    [step, previousObjects, objects],
+  );
   const focus = useMemo(
     () =>
       step
@@ -89,47 +122,78 @@ export function EditorPage() {
 
   const scenes = useMemo(() => {
     if (!step) return [];
-    return specs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus }) }));
-  }, [specs, step, player.index, objects, focus]);
+    return specs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }) }));
+  }, [specs, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
   const keyframes = useMemo(() => (trace ? buildKeyframes(trace.steps) : []), [trace]);
 
-  const run = useCallback(async () => {
-    if (!entryFile) return;
-    const reqId = requestId();
-    requestRef.current = reqId;
-    setRunning(true);
-    setError(null);
-    try {
-      if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
-      const result = await window.codeverse.runEngine({
-        reqId,
-        language: project.language,
-        files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
-        entry: entryFile.id,
-        stdin: '',
-        limits: { maxTraceSteps: 4000, maxExecSteps: 200000, timeMs: 6000 },
-      });
-      if (requestRef.current !== reqId) return;
-      setTrace(result);
-      setStale(false);
-      const declared = collectPanels(parseDirectives(entryFile.source));
-      setPanels(declared.length > 0 ? declared : inferPanels(result));
-    } catch (caught) {
-      if (requestRef.current !== reqId) return;
-      const message = caught instanceof Error ? caught.message : String(caught);
-      setError(message);
-      setTrace(null);
-    } finally {
-      if (requestRef.current === reqId) setRunning(false);
-    }
-  }, [project, entryFile]);
+  const breakpointSet = useMemo(() => new Set(breakpoints), [breakpoints]);
+  const activeBreakLines = useMemo(
+    () =>
+      breakpoints
+        .filter((key) => key.startsWith(`${activeFile?.id ?? ''}:`))
+        .map((key) => Number(key.slice(`${activeFile?.id ?? ''}:`.length)))
+        .filter((line) => Number.isFinite(line)),
+    [breakpoints, activeFile?.id],
+  );
+
+  const run = useCallback(
+    async (debug: boolean) => {
+      if (!entryFile) return;
+      const reqId = requestId();
+      requestRef.current = reqId;
+      setRunning(true);
+      setError(null);
+      setDebugNote(debug ? '正在编译/执行并命中断点…' : null);
+      try {
+        if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
+        const result = await window.codeverse.runEngine({
+          reqId,
+          language: project.language,
+          files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
+          entry: entryFile.id,
+          stdin,
+          limits: { maxTraceSteps: 5000, maxExecSteps: 200000, timeMs: 6000 },
+        });
+        if (requestRef.current !== reqId) return;
+        setTrace(result);
+        setStale(false);
+        const declared = collectPanels(parseDirectives(entryFile.source));
+        setPanels(declared.length > 0 ? declared : inferPanels(result));
+        setDebugActive(debug);
+        if (debug) {
+          const hit = findBreakpointHit(result, 0, breakpointSet);
+          if (hit >= 0) {
+            setPendingDebug({
+              index: hit,
+              note: `已停在 ${result.steps[hit].file}:${result.steps[hit].line}（断点）`,
+            });
+          } else {
+            setPendingDebug({ index: Math.max(0, result.steps.length - 1), note: '未命中断点，程序已执行完毕' });
+          }
+        } else {
+          setPendingDebug(null);
+          setDebugNote(null);
+        }
+      } catch (caught) {
+        if (requestRef.current !== reqId) return;
+        const message = caught instanceof Error ? caught.message : String(caught);
+        setError(message);
+        setTrace(null);
+      } finally {
+        if (requestRef.current === reqId) setRunning(false);
+      }
+    },
+    [project, entryFile, stdin, breakpointSet],
+  );
 
   const stop = useCallback(() => {
     if (requestRef.current) void window.codeverse?.cancelEngine(requestRef.current);
     requestRef.current = null;
     setRunning(false);
+    setDebugActive(false);
+    setDebugNote(null);
   }, []);
 
   const onChange = useCallback(
@@ -141,7 +205,7 @@ export function EditorPage() {
     [activeFile, trace, updateSource],
   );
 
-  const switchLanguage = useCallback(
+  const toggleLanguage = useCallback(
     (language: LanguageId) => {
       if (language === project.language) return;
       const template = TEMPLATES.find((item) => item.language === language);
@@ -152,6 +216,8 @@ export function EditorPage() {
       loadProject({ ...projectFromTemplate(template), language });
       setTrace(null);
       setPanels([]);
+      setDebugActive(false);
+      setDebugNote(null);
       setStale(false);
       setError(null);
     },
@@ -165,6 +231,8 @@ export function EditorPage() {
       loadProject(projectFromTemplate(template));
       setTrace(null);
       setPanels([]);
+      setDebugActive(false);
+      setDebugNote(null);
       setStale(false);
       setError(null);
     },
@@ -172,10 +240,22 @@ export function EditorPage() {
   );
 
   useEffect(() => {
-    setBreakpoints([]);
+    setDebugActive(false);
+    setDebugNote(null);
   }, [activeFile?.id]);
 
-  // 截图/回归脚本可通过 ?autorun=1 自动运行一次，验证引擎闭环
+  // 轨迹渲染完成后，再跳到调试命中位置（避免被 usePlayer 的首帧定位覆盖）
+  useEffect(() => {
+    if (!trace || !pendingDebug) return;
+    playerRef.current?.jumpToRaw(pendingDebug.index);
+    setDebugNote(pendingDebug.note);
+    setPendingDebug(null);
+  }, [trace, pendingDebug]);
+
+  // 截图/回归脚本可通过 ?autorun=1 自动运行一次
+  const autorunRef = useRef(false);
+  const runRef = useRef(run);
+  runRef.current = run;
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const templateId = params.get('template');
@@ -185,26 +265,107 @@ export function EditorPage() {
     loadProject(projectFromTemplate(template));
     setTrace(null);
     setPanels([]);
+    setDebugActive(false);
+    setDebugNote(null);
     setStale(false);
     setError(null);
   }, [loadProject]);
 
-  const autorunRef = useRef(false);
-  const runRef = useRef(run);
-  runRef.current = run;
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('autorun') !== '1') return;
     if (autorunRef.current) return;
     autorunRef.current = true;
-    // 等模板加载/状态稳定后再运行（模板通过 ?template= 指定）
-    const timer = window.setTimeout(() => void runRef.current(), 900);
+    const bpParam = params.get('bp');
+    if (bpParam) {
+      const file = project.files.find((item) => item.id === project.entryId) ?? project.files[0];
+      if (file) {
+        setBreakpoints(
+          bpParam
+            .split(',')
+            .map((value) => Number(value.trim()))
+            .filter((line) => Number.isFinite(line) && line > 0)
+            .map((line) => breakpointKey(file.id, line)),
+        );
+      }
+    }
+    const debugRun = params.get('debug') === '1';
+    const timer = window.setTimeout(() => void runRef.current(debugRun), 900);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const toggleBreakpoint = useCallback((line: number) => {
-    setBreakpoints((current) => (current.includes(line) ? current.filter((item) => item !== line) : [...current, line]));
-  }, []);
+  const toggleBreakpoint = useCallback(
+    (line: number) => {
+      if (!activeFile) return;
+      const key = breakpointKey(activeFile.id, line);
+      setBreakpoints((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+    },
+    [activeFile],
+  );
+
+  const continueRun = useCallback(() => {
+    if (!trace) return;
+    const hit = findBreakpointHit(trace, player.index + 1, breakpointSet);
+    if (hit >= 0) {
+      player.jumpToRaw(hit);
+      setDebugNote(`已停在 ${trace.steps[hit].file}:${trace.steps[hit].line}（断点）`);
+    } else {
+      player.jumpToRaw(Math.max(0, trace.steps.length - 1));
+      setDebugNote('程序执行完毕（没有更多断点）');
+    }
+  }, [trace, player, breakpointSet]);
+
+  const stepOver = useCallback(() => {
+    if (!trace) return;
+    const depth = player.step?.frames.length ?? 1;
+    let index = player.index + 1;
+    while (index < trace.steps.length && trace.steps[index].frames.length > depth) index += 1;
+    if (index < trace.steps.length) player.jumpToRaw(index);
+    setDebugNote('单步跳过');
+  }, [trace, player]);
+
+  const stepInto = useCallback(() => {
+    if (!trace) return;
+    player.jumpToRaw(Math.min(trace.steps.length - 1, player.index + 1));
+    setDebugNote('单步进入');
+  }, [trace, player]);
+
+  const stepOut = useCallback(() => {
+    if (!trace) return;
+    const depth = player.step?.frames.length ?? 1;
+    let index = player.index + 1;
+    while (index < trace.steps.length && trace.steps[index].frames.length >= depth) index += 1;
+    if (index < trace.steps.length) player.jumpToRaw(index);
+    setDebugNote('单步跳出');
+  }, [trace, player]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (event.key === 'F5') {
+        event.preventDefault();
+        if (debugActive && trace) continueRun();
+        else void run(true);
+      } else if (event.key === 'F9') {
+        event.preventDefault();
+        const line = player.step?.line;
+        if (line && activeFile && player.step?.file === activeFile.id) toggleBreakpoint(line);
+      } else if (event.key === 'F10') {
+        event.preventDefault();
+        if (debugActive) stepOver();
+      } else if (event.key === 'F11') {
+        event.preventDefault();
+        if (debugActive) {
+          if (event.shiftKey) stepOut();
+          else stepInto();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [debugActive, trace, player, activeFile, toggleBreakpoint, continueRun, stepOver, stepInto, stepOut, run]);
 
   const jumpKeyframe = useCallback(
     (direction: 1 | -1) => {
@@ -221,18 +382,20 @@ export function EditorPage() {
   );
 
   const activeLine = trace && !stale && step && step.file === activeFile?.id ? step.line : undefined;
-  const note = step?.explain?.note;
+  const note = debugNote ?? step?.explain?.note;
 
   return (
     <div className="page page--editor-page">
       <header className="editor-toolbar">
         <div className="editor-toolbar__left">
-          <span className="kicker">CODE → ANIMATION / 自定义代码</span>
+          <span className="kicker">CODE → ANIMATION / 本地执行与调试</span>
           <div className="editor-toolbar__title">
             <strong>{project.name}</strong>
             <span className="mono dim">{entryFile?.path ?? 'main.c'}</span>
             {stale && <Chip tone="amber">代码已修改 · 请重新运行</Chip>}
             {!stale && trace && <Chip tone="green">已生成 {trace.steps.length} 步轨迹</Chip>}
+            {debugActive && <Chip tone="cyan">调试模式</Chip>}
+            {breakpoints.length > 0 && <Chip tone="slate">{breakpoints.length} 个断点</Chip>}
           </div>
         </div>
         <div className="editor-toolbar__actions">
@@ -260,25 +423,51 @@ export function EditorPage() {
                 className={`seg__item${project.language === language.id ? ' is-active' : ''}`}
                 disabled={!language.enabled}
                 title={language.enabled ? language.label : 'Python 运行时未安装（pnpm fetch:python）'}
-                onClick={() => switchLanguage(language.id)}
+                onClick={() => toggleLanguage(language.id)}
               >
                 {language.label}
               </button>
             ))}
           </div>
+          <button type="button" className={`mini-btn${stdinOpen ? ' is-active' : ''}`} onClick={() => setStdinOpen((open) => !open)}>
+            输入数据
+          </button>
           {running ? (
             <NeonButton variant="danger" onClick={stop}>
               停止
             </NeonButton>
           ) : (
-            <NeonButton variant="primary" onClick={() => void run()}>
-              运行
-            </NeonButton>
+            <>
+              <NeonButton onClick={() => void run(false)}>运行</NeonButton>
+              <NeonButton variant="primary" onClick={() => void run(true)}>
+                调试
+              </NeonButton>
+              {trace && (
+                <NeonButton variant="quiet" onClick={() => void run(true)}>
+                  重启
+                </NeonButton>
+              )}
+            </>
           )}
         </div>
       </header>
 
-      <div className="editor-body">
+      {stdinOpen && (
+        <div className="editor-stdin">
+          <div className="editor-stdin__head">
+            <span>stdin 输入（scanf / input 读取的内容，运行前提供）</span>
+            <span className="mono dim">{stdin.length} 字符</span>
+          </div>
+          <textarea
+            value={stdin}
+            spellCheck={false}
+            placeholder={'例如：\n5\n10 20 30 40 50'}
+            onChange={(event) => setStdin(event.target.value)}
+          />
+        </div>
+      )}
+
+      <div className="editor-body" style={{ ['--editor-split' as string]: String(split) }}>
         <aside className="editor-filepane">
           <div className="editor-filepane__head">
             <span>资源管理器</span>
@@ -308,7 +497,7 @@ export function EditorPage() {
             </button>
           </div>
           <div className="editor-filepane__hint dim">
-            自定义代码支持 `@note` / `@panel` 指令注释；未声明时按变量类型自动生成面板。
+            行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。
           </div>
         </aside>
 
@@ -335,7 +524,7 @@ export function EditorPage() {
               readOnly={false}
               onChange={onChange}
               activeLine={activeLine}
-              breakpoints={breakpoints}
+              breakpoints={activeBreakLines}
               onToggleBreakpoint={toggleBreakpoint}
             />
           </div>
@@ -348,7 +537,29 @@ export function EditorPage() {
           </div>
         </section>
 
+        <Splitter value={split} onChange={setSplit} label="调整编辑器与可视化的宽度" />
+
         <section className="editor-vizpane">
+          <VizToolbar zoom={zoom} onZoom={setZoom} />
+          {debugActive && (
+            <div className="debug-bar">
+              <span className="debug-bar__state">
+                {player.step ? `${player.step.file}:${player.step.line}` : '未开始'}
+              </span>
+              <button type="button" className="mini-btn" onClick={continueRun} title="继续（F5）">
+                继续
+              </button>
+              <button type="button" className="mini-btn" onClick={stepOver} title="单步跳过（F10）">
+                跳过
+              </button>
+              <button type="button" className="mini-btn" onClick={stepInto} title="单步进入（F11）">
+                进入
+              </button>
+              <button type="button" className="mini-btn" onClick={stepOut} title="单步跳出（Shift+F11）">
+                跳出
+              </button>
+            </div>
+          )}
           {note && (
             <div className="player__note">
               <span className="player__note-icon" aria-hidden>
@@ -367,24 +578,12 @@ export function EditorPage() {
             </div>
           )}
           {scenes.length > 0 ? (
-            <div className="viz-stack">
-              {scenes.map(({ spec, scene }) => (
-                <article key={spec.id} className="viz-card">
-                  <header className="viz-card__head">
-                    <span className="viz-card__title">{spec.label ?? spec.id}</span>
-                    <span className="viz-card__caption mono">{scene.caption ?? spec.kind}</span>
-                  </header>
-                  <div className="viz-card__body">
-                    <SceneSvg scene={scene} />
-                  </div>
-                </article>
-              ))}
-            </div>
+            <VizCards items={scenes} zoom={zoom} />
           ) : (
             <EmptyState
               icon="⟡"
-              title={running ? '正在录制执行轨迹…' : '运行后显示动画'}
-              description="左侧编辑代码，右侧会同步展示变量、数组、链表、树、图与调用栈；支持单步与回放。"
+              title={running ? '正在执行并录制轨迹…' : '运行后显示动画'}
+              description="左侧编辑代码，右侧展示变量、数组、链表、树、图与调用栈；支持断点、单步与回放。"
             />
           )}
           {trace?.stats && (

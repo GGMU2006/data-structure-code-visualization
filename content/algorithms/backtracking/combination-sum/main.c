@@ -4,8 +4,8 @@
 // @panel ans kind=matrix label=答案表 trim=1
 int cand[10];
 int path[8];
-int ans[16][8];
-int ansLen[16];
+int ans[128][8];
+int ansLen[128];
 int ansCount;
 int n;
 int target;

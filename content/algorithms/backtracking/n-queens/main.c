@@ -4,7 +4,7 @@
 // @panel pos kind=array label=每行皇后所在列（1 基） count=n
 int board[8][8];
 int pos[8];
-int ans[8][8];
+int ans[64][8];
 int n;
 int total;
 

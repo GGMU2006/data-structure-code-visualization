@@ -16,12 +16,21 @@ interface SettingsState {
   playbackSpeed: number;
   skipNoChange: boolean;
   onboardingDone: boolean;
+  /** 算法详情页：代码区占左右分栏的比例（0.3–0.75） */
+  codeVizSplit: number;
+  /** 编辑器页：编辑区与可视化区的比例 */
+  editorSplit: number;
+  /** 可视化缩放（0.8–2） */
+  vizZoom: number;
   setTheme(theme: ThemeId): void;
   cycleTheme(): void;
   setReducedMotion(value: boolean): void;
   setFontSize(value: number): void;
   setPlaybackSpeed(value: number): void;
   setSkipNoChange(value: boolean): void;
+  setCodeVizSplit(value: number): void;
+  setEditorSplit(value: number): void;
+  setVizZoom(value: number): void;
   finishOnboarding(): void;
   resetAll(): void;
 }
@@ -33,10 +42,17 @@ const DEFAULTS = {
   playbackSpeed: 1,
   skipNoChange: true,
   onboardingDone: false,
+  codeVizSplit: 0.54,
+  editorSplit: 0.56,
+  vizZoom: 1,
 };
 
-export const useSettings = create<SettingsState>()(
-  persist(
+function clampSplit(value: number): number {
+  if (!Number.isFinite(value)) return 0.54;
+  return Math.min(0.78, Math.max(0.3, value));
+}
+
+export const useSettings = create<SettingsState>()(  persist(
     (set, get) => ({
       ...DEFAULTS,
       setTheme: (theme) => set({ theme }),
@@ -49,6 +65,9 @@ export const useSettings = create<SettingsState>()(
       setFontSize: (fontSize) => set({ fontSize }),
       setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
       setSkipNoChange: (skipNoChange) => set({ skipNoChange }),
+      setCodeVizSplit: (codeVizSplit) => set({ codeVizSplit: clampSplit(codeVizSplit) }),
+      setEditorSplit: (editorSplit) => set({ editorSplit: clampSplit(editorSplit) }),
+      setVizZoom: (vizZoom) => set({ vizZoom: Math.min(2, Math.max(0.8, vizZoom)) }),
       finishOnboarding: () => set({ onboardingDone: true }),
       resetAll: () => set({ ...DEFAULTS }),
     }),

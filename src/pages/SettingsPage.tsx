@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { THEMES, useSettings } from '@/state/settings';
+import { useRouter } from '@/app/router';
 import { Field, NeonButton, PageHeader, Panel, Toggle } from '@/components/ui';
 import type { AppInfo } from '@/types/global';
 
 export function SettingsPage() {
+  const { navigate } = useRouter();
   const settings = useSettings();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -135,10 +137,15 @@ export function SettingsPage() {
               <kbd className="kbd">→</kbd> <kbd className="kbd">←</kbd>
             </li>
             <li>
-              <span>全屏演示</span>
-              <kbd className="kbd">F</kbd>
+              <span>编辑器调试</span>
+              <kbd className="kbd">F5</kbd> <kbd className="kbd">F10</kbd> <kbd className="kbd">F11</kbd>
             </li>
           </ul>
+        </Panel>
+
+        <Panel title="使用说明" subtitle="完整操作手册">
+          <p className="prose prose--sm">从安装、界面导览、算法库、代码调试到题库与设置的完整说明，离线可读。</p>
+          <NeonButton onClick={() => navigate({ name: 'manual' })}>打开使用说明书</NeonButton>
         </Panel>
       </div>
     </div>

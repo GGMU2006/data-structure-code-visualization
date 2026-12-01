@@ -7,9 +7,24 @@ import { CATEGORIES } from './categories';
  */
 const modules = import.meta.glob<{ default: AlgorithmMeta }>('../algorithms/**/meta.ts', { eager: true });
 
+/** 每个算法目录可选的 explain.md：面向初学者的详细思路。 */
+const explainModules = import.meta.glob<string>('../algorithms/**/explain.md', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>;
+
+const EXPLAINS = new Map<string, string>();
+for (const [path, content] of Object.entries(explainModules)) {
+  const id = path.replace(/^\.\.\/algorithms\//, '').replace(/\/explain\.md$/, '');
+  EXPLAINS.set(id, content);
+}
+
 const all: AlgorithmMeta[] = [];
 for (const mod of Object.values(modules)) {
-  if (mod?.default) all.push(mod.default);
+  if (!mod?.default) continue;
+  const meta = mod.default;
+  all.push({ ...meta, beginner: meta.beginner ?? EXPLAINS.get(meta.id) });
 }
 
 const ORDER = new Map(CATEGORIES.map((category, index) => [category.id, index]));

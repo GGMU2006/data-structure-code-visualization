@@ -4,8 +4,8 @@
 // @panel ans kind=matrix label=子集结果表 trim=1
 int a[8];
 int cur[8];
-int ans[16][8];
-int ansLen[16];
+int ans[128][8];
+int ansLen[128];
 int len;
 int n;
 int count;

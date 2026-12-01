@@ -100,6 +100,7 @@ export function buildListPanel(ctx: PanelContext): Scene {
       h: NODE_H,
       label: structLabel(obj),
       sub: obj.type.replace(/^struct\s+/, '').slice(0, 12),
+      state: ctx.changes.changedObjects.has(id) ? 'changed' : index === 0 ? 'active' : undefined,
       tone: index === 0 ? 'accent' : 'default',
     };
     scene.nodes.push(node);

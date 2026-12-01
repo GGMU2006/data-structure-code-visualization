@@ -21,6 +21,7 @@ import type {
   ObjId,
   Step,
   StepKind,
+  Touch,
   Trace,
   TraceError,
   TraceMeta,
@@ -243,6 +244,9 @@ export class Interp {
 
   private outBuf = '';
 
+  /** 当前步累计的数组元素访问（读取/写入），录制时随 step.touches 输出 */
+  private touches: Touch[] = [];
+
   private outputBytes = 0;
 
   private execSteps = 0;
@@ -431,7 +435,26 @@ export class Interp {
     };
     if (out) step.out = out;
     if (explain.kind || explain.note || explain.focus?.length) step.explain = explain;
+    if (this.touches.length > 0) {
+      const unique: Touch[] = [];
+      const seen = new Set<string>();
+      for (const touch of this.touches) {
+        const key = `${touch.objId}:${touch.at.join(',')}:${touch.kind}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(touch);
+        if (unique.length >= 24) break;
+      }
+      step.touches = unique;
+      this.touches = [];
+    }
     this.steps.push(step);
+  }
+
+  /** 记录一次数组元素访问，供渲染层高亮“当前走到哪一格/哪一格被修改”。 */
+  private noteTouch(objId: ObjId, index: number, kind: 'read' | 'write'): void {
+    if (!this.recording || this.touches.length >= 64) return;
+    this.touches.push({ objId, at: [index], kind });
   }
 
   private snapshotFrame(frame: FrameState): Frame {
@@ -1326,8 +1349,14 @@ export class Interp {
     return {
       type,
       assignable: true,
-      get: () => this.heap.readElement(this.heap.get(objId, loc), index, loc),
-      set: (value: CValue) => this.heap.writeElement(this.heap.get(objId, loc), index, value, loc),
+      get: () => {
+        this.noteTouch(objId, index, 'read');
+        return this.heap.readElement(this.heap.get(objId, loc), index, loc);
+      },
+      set: (value: CValue) => {
+        this.noteTouch(objId, index, 'write');
+        this.heap.writeElement(this.heap.get(objId, loc), index, value, loc);
+      },
       address: () => makePtr(objId, index * sizeofType(type), type),
     };
   }
@@ -1381,10 +1410,14 @@ export class Interp {
       type,
       assignable: true,
       get: () => {
+        this.noteTouch(objId, index, 'read');
         const value = this.heap.readElement(obj, index, loc);
         return convertValue(value, type, file, line);
       },
-      set: (value: CValue) => this.heap.writeElement(obj, index, convertValue(value, elemType, file, line), loc),
+      set: (value: CValue) => {
+        this.noteTouch(objId, index, 'write');
+        this.heap.writeElement(obj, index, convertValue(value, elemType, file, line), loc);
+      },
       address: () => makePtr(objId, off, type),
     };
   }

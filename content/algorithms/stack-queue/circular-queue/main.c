@@ -11,9 +11,14 @@ int main() {
     int front = 0;
     int rear = 0;
     // @note front 指向队头元素，rear 指向队尾的下一个空位，队空时两者相等
+    // @note 循环队列牺牲一个空位来区分“满”和“空”：rear 的下一格是 front 表示队满
     for (int i = 0; i < n; i++) {
         int x;
         scanf("%d", &x);
+        if ((rear + 1) % MAXSIZE == front) {
+            printf("queue full\n");
+            return 0;
+        }
         // @kind write
         // @focus q[rear], rear
         q[rear] = x;
@@ -36,6 +41,10 @@ int main() {
     for (int i = 0; i < m; i++) {
         int x;
         scanf("%d", &x);
+        if ((rear + 1) % MAXSIZE == front) {
+            printf("queue full\n");
+            return 0;
+        }
         // @kind write
         // @focus q[rear], rear
         q[rear] = x;

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/app/router';
 import { CATEGORY_MAP } from '@content/catalog/categories';
 import { getAlgorithm } from '@content/catalog/registry';
-import { PROBLEM_MAP } from '@content/problems/index';
+import { problemsForAlgorithm } from '@content/problems/links';
 import { PLATFORM_NAMES } from '@content/problems/types';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import type { Trace } from '@shared/trace';
 import type { EngineRequest } from '@shared/engine';
 import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
 import { PlayerView } from '@/player/PlayerView';
+import { MarkdownBlock } from '@/components/MarkdownBlock';
 
 function requestId(): string {
   return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -69,6 +70,15 @@ export function AlgorithmPage({ id }: { id: string }) {
     void run(meta.input?.presets[presetIndex]?.text ?? '');
   }, [meta?.id, run]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('section') !== 'beginner') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('beginner-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [meta?.id, trace]);
+
   const panels = useMemo(() => {
     if (!meta) return [];
     const directives = parseDirectives(meta.files[meta.entry] ?? '');
@@ -88,7 +98,7 @@ export function AlgorithmPage({ id }: { id: string }) {
   }
 
   const category = CATEGORY_MAP.get(meta.category);
-  const problems = meta.oj.map((problemId) => PROBLEM_MAP.get(problemId)).filter(Boolean);
+  const problems = problemsForAlgorithm(meta);
   const preset = meta.input?.presets[activePreset];
 
   return (
@@ -213,23 +223,52 @@ export function AlgorithmPage({ id }: { id: string }) {
         {problems.length > 0 && (
           <Panel title="相关 OJ 题目">
             <div className="problem-links">
-              {problems.map((problem) =>
-                problem ? (
-                  <button
-                    key={problem.id}
-                    type="button"
-                    className="problem-link"
-                    onClick={() => void window.codeverse?.openExternal(problem.url)}
-                  >
-                    <span>{problem.title}</span>
-                    <span className="problem-link__meta">{PLATFORM_NAMES[problem.platform]}</span>
-                  </button>
-                ) : null,
-              )}
+              {problems.map((problem) => (
+                <button
+                  key={problem.id}
+                  type="button"
+                  className="problem-link"
+                  onClick={() => navigate({ name: 'problems', focus: problem.id })}
+                >
+                  <span>{problem.title}</span>
+                  <span className="problem-link__meta">{PLATFORM_NAMES[problem.platform]}</span>
+                </button>
+              ))}
             </div>
           </Panel>
         )}
       </div>
+
+      {meta.beginner && (
+        <div id="beginner-section">
+          <Panel
+            title={
+              <span>
+                小白也能懂的思路 <span className="beginner-tag">BEGINNER</span>
+              </span>
+            }
+            subtitle="从生活类比到手动推演，零基础也能跟下来"
+            className="beginner-panel"
+          >
+            {(meta.category === 'dp' || meta.category === 'greedy') && (
+              <div className="chip-row theory-chips">
+                {meta.category === 'dp'
+                  ? ['最优子结构', '重叠子问题', '状态定义', '转移方程'].map((item) => (
+                      <Chip key={item} tone="violet">
+                        {item}
+                      </Chip>
+                    ))
+                  : ['最优子结构', '贪心选择性质', '交换论证', '反例'].map((item) => (
+                      <Chip key={item} tone="amber">
+                        {item}
+                      </Chip>
+                    ))}
+              </div>
+            )}
+            <MarkdownBlock markdown={meta.beginner} />
+          </Panel>
+        </div>
+      )}
 
       {meta.sections.length > 0 && (
         <div className="algo-sections">

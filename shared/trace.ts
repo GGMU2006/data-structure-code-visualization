@@ -76,6 +76,14 @@ export interface Obj {
 
 export type StepKind = 'line' | 'call' | 'return' | 'alloc' | 'free' | 'io' | 'error' | 'end';
 
+/** 一次数组/表格元素访问（读或写），用于“走到哪里/哪里被改”高亮。 */
+export interface Touch {
+  objId: number;
+  /** 一维下标 [i] 或二维坐标 [row, col] */
+  at: number[];
+  kind: 'read' | 'write';
+}
+
 export type ExplainKind = 'compare' | 'swap' | 'write' | 'visit' | 'select' | 'prune' | 'answer';
 
 export interface Explain {
@@ -99,6 +107,8 @@ export interface Step {
   /** 最新输出文本（增量，追加到输出控制台） */
   out?: string;
   explain?: Explain;
+  /** 本步访问/修改过的数组或表格单元格（引擎能力，Python 暂不提供） */
+  touches?: Touch[];
 }
 
 export interface TraceFileInfo {

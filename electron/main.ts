@@ -203,7 +203,11 @@ async function captureSmoke(win: BrowserWindow): Promise<void> {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, image.toPNG());
   console.log(`[smoke] 截图已保存: ${out}`);
-  app.quit();
+  if (engineHost) {
+    engineHost.kill();
+    engineHost = null;
+  }
+  app.exit(0);
 }
 
 function wireIpc(): void {

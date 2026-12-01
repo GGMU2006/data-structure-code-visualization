@@ -107,7 +107,17 @@ export function buildArrayPanel(ctx: PanelContext): Scene {
   shown.forEach((value, index) => {
     const text = formatValue(value);
     const focused = ctx.focus.cells.get(spec.id)?.has(index) ?? false;
-    const state = focused ? (step.explain?.kind === 'compare' ? 'compare' : 'focus') : undefined;
+    const changed = (ctx.changes.cells.get(obj.id) ?? ctx.changes.writeCells.get(obj.id))?.has(String(index)) ?? false;
+    const read = ctx.changes.readCells.get(obj.id)?.has(String(index)) ?? false;
+    const state = focused
+      ? step.explain?.kind === 'compare'
+        ? 'compare'
+        : 'focus'
+      : changed
+        ? 'changed'
+        : read
+          ? 'active'
+          : undefined;
     const x = PAD + index * (cellW + gap);
     if (bars) {
       const barHeight = Math.max(18, (numericOf(text) / maxValue) * (BAR_BOTTOM - BAR_TOP - 24));

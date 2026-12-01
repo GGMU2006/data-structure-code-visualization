@@ -84,6 +84,15 @@ export function NavRail() {
       <div className="navrail__items navrail__items--bottom">
         <button
           type="button"
+          className={`navrail__item${route.name === 'manual' ? ' is-active' : ''}`}
+          title="使用说明"
+          onClick={() => navigate({ name: 'manual' })}
+        >
+          {item('M5 4h10v3H5zM5 9h7v3H5zM5 14h10v3H5z')}
+          <span>说明</span>
+        </button>
+        <button
+          type="button"
           className={`navrail__item${route.name === 'settings' ? ' is-active' : ''}`}
           title="设置"
           onClick={() => navigate({ name: 'settings' })}

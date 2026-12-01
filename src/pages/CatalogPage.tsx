@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from '@/app/router';
 import { CATEGORIES, CATEGORY_MAP } from '@content/catalog/categories';
 import { algorithmsOf, countByCategory } from '@content/catalog/registry';
+import { problemsForAlgorithm } from '@content/problems/links';
 import { PLANNED } from '@content/catalog/plan';
 import type { AlgorithmMeta, CategoryId } from '@content/catalog/types';
 import { Chip, EmptyState, NeonButton, PageHeader, SearchInput } from '@/components/ui';
@@ -26,7 +27,9 @@ function AlgorithmCard({ meta }: { meta: AlgorithmMeta }) {
       </div>
       <div className="algo-card__foot">
         <span className="mono">{meta.complexity.time}</span>
-        {meta.oj.length > 0 && <span className="algo-card__oj">OJ ×{meta.oj.length}</span>}
+        {problemsForAlgorithm(meta).length > 0 && (
+          <span className="algo-card__oj">OJ ×{problemsForAlgorithm(meta).length}</span>
+        )}
       </div>
     </button>
   );

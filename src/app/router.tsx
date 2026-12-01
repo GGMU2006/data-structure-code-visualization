@@ -8,10 +8,11 @@ export type Route =
   | { name: 'catalog'; category?: CategoryId }
   | { name: 'algorithm'; id: string }
   | { name: 'editor' }
-  | { name: 'problems'; tag?: string }
+  | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'handbook'; slug?: string }
   | { name: 'settings' }
   | { name: 'about' }
+  | { name: 'manual' }
   | { name: 'playground' };
 
 interface RouterValue {
@@ -38,13 +39,15 @@ function initialRoute(): Route {
     case 'editor':
       return { name: 'editor' };
     case 'problems':
-      return { name: 'problems', tag: params.get('tag') ?? undefined };
+      return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
     case 'handbook':
       return { name: 'handbook', slug: params.get('slug') ?? undefined };
     case 'settings':
       return { name: 'settings' };
     case 'about':
       return { name: 'about' };
+    case 'manual':
+      return { name: 'manual' };
     case 'playground':
       return { name: 'playground' };
     default:
@@ -84,7 +87,7 @@ export function routeKey(route: Route): string {
     case 'algorithm':
       return `algorithm:${route.id}`;
     case 'problems':
-      return `problems:${route.tag ?? 'all'}`;
+      return `problems:${route.tag ?? 'all'}:${route.focus ?? ''}`;
     case 'handbook':
       return `handbook:${route.slug ?? 'index'}`;
     default:
@@ -110,6 +113,8 @@ export function routeTitle(route: Route): string {
       return '设置';
     case 'about':
       return '关于';
+    case 'manual':
+      return '使用说明';
     case 'playground':
       return '播放器演示';
     default:

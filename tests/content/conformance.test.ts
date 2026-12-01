@@ -6,6 +6,7 @@ import { ALGORITHMS, algorithmsOf } from '@content/catalog/registry';
 import { CATEGORIES } from '@content/catalog/categories';
 import { buildFocus } from '@/viz/focus';
 import { buildPanel } from '@/viz/buildPanel';
+import { EMPTY_CHANGES } from '@/viz/changes';
 import { normalizeOutput, runAlgorithm } from './support';
 
 const STEP_SAMPLE = [0, 0.5, 0.9];
@@ -63,6 +64,7 @@ describe.each(CATEGORIES.map((category) => [category.name, category.id] as const
               objects: view.objectAt(index),
               spec: panel,
               focus: buildFocus(step),
+              changes: EMPTY_CHANGES,
             });
             if (scene.nodes.length > 0) resolved = true;
             checkScene(scene);

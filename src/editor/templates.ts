@@ -222,6 +222,45 @@ for i in range(1, len(arr)):
 print(arr)
 `;
 
+const CPP_SORT = `#include <stdio.h>
+
+// @panel A kind=array label=数组 A bars=1 count=n
+int A[50];
+
+int main() {
+    int n = 6;
+    int data[6] = {5, 2, 4, 1, 3, 6};
+    for (int i = 0; i < n; i++) A[i] = data[i];
+    bool swapped = true;
+    // @note C++ 子集：bool / new / delete / nullptr
+    int *count = new int(0);
+    while (swapped) {
+        swapped = false;
+        for (int i = 0; i + 1 < n; i++) {
+            // @kind compare
+            // @focus A[i], A[i+1]
+            if (A[i] > A[i + 1]) {
+                int temp = A[i];
+                // @kind swap
+                // @note 交换相邻元素
+                A[i] = A[i + 1];
+                A[i + 1] = temp;
+                swapped = true;
+                *count = *count + 1;
+            }
+        }
+    }
+    for (int i = 0; i < n; i++) printf("%d ", A[i]);
+    printf("\\n");
+    int swaps = *count;
+    delete count;
+    int *p = nullptr;
+    // @note 空指针判断，避免解引用
+    if (p == nullptr) printf("swaps: %d\\n", swaps);
+    return 0;
+}
+`;
+
 export const TEMPLATES: Template[] = [
   { id: 'list', name: '单链表遍历', language: 'c', description: '指针与链表结点', files: [{ id: 'main.c', path: 'main.c', source: LIST_C }], entryId: 'main.c' },
   { id: 'tree', name: '二叉树递归与遍历', language: 'c', description: '递归调用栈与树结构', files: [{ id: 'main.c', path: 'main.c', source: TREE_C }], entryId: 'main.c' },
@@ -229,6 +268,7 @@ export const TEMPLATES: Template[] = [
   { id: 'dp', name: '不同路径 DP', language: 'c', description: '二维 DP 表', files: [{ id: 'main.c', path: 'main.c', source: DP_C }], entryId: 'main.c' },
   { id: 'recursion', name: '记忆化斐波那契', language: 'c', description: '递归 + 记忆化数组', files: [{ id: 'main.c', path: 'main.c', source: RECURSION_C }], entryId: 'main.c' },
   { id: 'pointer', name: '指针交换', language: 'c', description: '指针参数与取地址', files: [{ id: 'main.c', path: 'main.c', source: POINTER_C }], entryId: 'main.c' },
+  { id: 'cpp-sort', name: 'C++：指针与布尔', language: 'cpp', description: 'C++ 子集：new/delete、bool、nullptr', files: [{ id: 'main.cpp', path: 'main.cpp', source: CPP_SORT }], entryId: 'main.cpp' },
   { id: 'py-lcs', name: 'Python：LCS', language: 'python', description: 'Python 二维 DP', files: [{ id: 'main.py', path: 'main.py', source: PY_LCS }], entryId: 'main.py' },
   { id: 'py-sort', name: 'Python：插入排序', language: 'python', description: 'Python 列表原地更新', files: [{ id: 'main.py', path: 'main.py', source: PY_SORT }], entryId: 'main.py' },
 ];

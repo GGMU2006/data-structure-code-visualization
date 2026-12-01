@@ -27,6 +27,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'nav-editor', group: '导航', title: '代码转动画编辑器', run: () => navigate({ name: 'editor' }) },
       { id: 'nav-problems', group: '导航', title: 'OJ 题库', run: () => navigate({ name: 'problems' }) },
       { id: 'nav-handbook', group: '导航', title: '学习手册', run: () => navigate({ name: 'handbook' }) },
+      { id: 'nav-manual', group: '导航', title: '使用说明书', run: () => navigate({ name: 'manual' }) },
       { id: 'nav-settings', group: '导航', title: '设置', run: () => navigate({ name: 'settings' }) },
       { id: 'nav-about', group: '导航', title: '关于星码', run: () => navigate({ name: 'about' }) },
       { id: 'nav-playground', group: '导航', title: '播放器演示（开发）', run: () => navigate({ name: 'playground' }) },

@@ -34,6 +34,7 @@ export type SceneState =
   | 'compare'
   | 'focus'
   | 'new'
+  | 'changed'
   | 'dead'
   | 'selected';
 
