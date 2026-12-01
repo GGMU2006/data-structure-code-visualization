@@ -29,6 +29,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'nav-handbook', group: '导航', title: '学习手册', run: () => navigate({ name: 'handbook' }) },
       { id: 'nav-settings', group: '导航', title: '设置', run: () => navigate({ name: 'settings' }) },
       { id: 'nav-about', group: '导航', title: '关于星码', run: () => navigate({ name: 'about' }) },
+      { id: 'nav-playground', group: '导航', title: '播放器演示（开发）', run: () => navigate({ name: 'playground' }) },
     ];
     const algorithms: PaletteItem[] = ALGORITHMS.map((meta) => ({
       id: `algo-${meta.id}`,

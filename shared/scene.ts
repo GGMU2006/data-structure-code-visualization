@@ -14,7 +14,9 @@ export type PanelKind =
   | 'stackQueue'
   | 'hashChaining'
   | 'interval'
-  | 'forest';
+  | 'forest'
+  | 'frames'
+  | 'vars';
 
 export interface PanelSpec {
   id: string;
@@ -48,8 +50,10 @@ export interface SceneNode {
   label: string;
   /** 次级文本（下标 / 类型 / 变量名） */
   sub?: string;
+  /** 多行文本（调用栈帧的变量列表等） */
+  lines?: string[];
   state?: SceneState;
-  /** 节点内部的分段标签（邻接矩阵表头等） */
+  /** 配色分组 */
   tone?: 'default' | 'accent' | 'violet' | 'amber' | 'green' | 'rose' | 'slate';
 }
 

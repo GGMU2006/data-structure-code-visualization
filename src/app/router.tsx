@@ -11,7 +11,8 @@ export type Route =
   | { name: 'problems'; tag?: string }
   | { name: 'handbook'; slug?: string }
   | { name: 'settings' }
-  | { name: 'about' };
+  | { name: 'about' }
+  | { name: 'playground' };
 
 interface RouterValue {
   route: Route;
@@ -40,6 +41,8 @@ function initialRoute(): Route {
       return { name: 'settings' };
     case 'about':
       return { name: 'about' };
+    case 'playground':
+      return { name: 'playground' };
     default:
       return { name: 'home' };
   }
@@ -103,6 +106,8 @@ export function routeTitle(route: Route): string {
       return '设置';
     case 'about':
       return '关于';
+    case 'playground':
+      return '播放器演示';
     default:
       return '星码';
   }

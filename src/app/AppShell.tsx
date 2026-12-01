@@ -16,6 +16,7 @@ import { ProblemsPage } from '@/pages/ProblemsPage';
 import { HandbookPage } from '@/pages/HandbookPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AboutPage } from '@/pages/AboutPage';
+import { PlaygroundPage } from '@/pages/PlaygroundPage';
 
 function Page({ route }: { route: Route }) {
   switch (route.name) {
@@ -35,6 +36,8 @@ function Page({ route }: { route: Route }) {
       return <SettingsPage />;
     case 'about':
       return <AboutPage />;
+    case 'playground':
+      return <PlaygroundPage />;
     default:
       return <HomePage />;
   }

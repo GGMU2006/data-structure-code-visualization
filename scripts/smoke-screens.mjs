@@ -18,6 +18,7 @@ const SHOTS = [
   { file: '04-handbook.png', query: 'route=handbook&slug=linear' },
   { file: '05-settings.png', query: 'route=settings' },
   { file: '06-about.png', query: 'route=about' },
+  { file: '07-playground.png', query: 'route=playground' },
 ];
 
 let failed = 0;
