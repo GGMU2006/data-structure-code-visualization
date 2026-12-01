@@ -1,4 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { EngineRequest } from '../shared/engine';
+import type { Trace } from '../shared/trace';
 
 export interface AppInfo {
   version: string;
@@ -23,6 +25,9 @@ const api = {
   },
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open-external', url),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
+  runEngine: (request: EngineRequest): Promise<Trace> => ipcRenderer.invoke('engine:run', request),
+  cancelEngine: (reqId: string): Promise<void> => ipcRenderer.invoke('engine:cancel', reqId),
+  engineInfo: (): Promise<{ available: boolean; python: boolean }> => ipcRenderer.invoke('engine:info'),
 };
 
 contextBridge.exposeInMainWorld('codeverse', api);

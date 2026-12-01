@@ -31,6 +31,10 @@ function initialRoute(): Route {
   switch (route) {
     case 'catalog':
       return { name: 'catalog', category: (params.get('category') as CategoryId | null) ?? undefined };
+    case 'algorithm': {
+      const id = params.get('id');
+      return id ? { name: 'algorithm', id } : { name: 'home' };
+    }
     case 'editor':
       return { name: 'editor' };
     case 'problems':

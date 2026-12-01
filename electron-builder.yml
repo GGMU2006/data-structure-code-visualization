@@ -11,6 +11,8 @@ files:
 extraResources:
   - from: vendor/python
     to: python
+  - from: engine/pytracer/tracer.py
+    to: python/tracer.py
 win:
   target:
     - target: nsis

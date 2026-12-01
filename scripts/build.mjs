@@ -25,6 +25,9 @@ async function main() {
   const t0 = Date.now();
   await build({ ...shared, entryPoints: ['electron/main.ts'], outfile: 'dist/main/main.cjs' });
   await build({ ...shared, entryPoints: ['electron/preload.ts'], outfile: 'dist/main/preload.cjs' });
+  await build({ ...shared, entryPoints: ['electron/engine-host.ts'], outfile: 'dist/main/engine-host.cjs' });
+  // Python 追踪脚本需要在运行时作为真实文件被 python.exe 读取
+  fs.copyFileSync(path.join(root, 'engine', 'pytracer', 'tracer.py'), path.join(root, 'dist', 'main', 'tracer.py'));
   await viteBuild({ configFile: path.join(root, 'vite.config.ts'), mode: 'production' });
   console.log(`[build] 完成，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }

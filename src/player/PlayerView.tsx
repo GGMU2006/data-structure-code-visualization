@@ -9,6 +9,7 @@ import { buildFocus } from '@/viz/focus';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from './PlayerBar';
 import { usePlayer } from './usePlayer';
+import { buildKeyframes } from './keyframes';
 
 export interface PlayerFile {
   id: string;
@@ -48,13 +49,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
   }, [effectivePanels, step, player.index, objects, focus]);
 
   const output = useMemo(() => outputAt(trace.steps, player.index), [trace.steps, player.index]);
-  const keyframes = useMemo(
-    () =>
-      trace.steps
-        .map((item, rawIndex) => ({ rawIndex, note: item.explain?.note ?? '' }))
-        .filter((item) => item.note || ['call', 'return', 'alloc', 'free', 'io', 'end'].includes(trace.steps[item.rawIndex].kind)),
-    [trace.steps],
-  );
+  const keyframes = useMemo(() => buildKeyframes(trace.steps), [trace.steps]);
 
   const activeFile = useMemo(() => {
     const fileId = step?.file;

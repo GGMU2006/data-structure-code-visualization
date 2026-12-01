@@ -1,7 +1,9 @@
-import { app, BrowserWindow, ipcMain, net, protocol, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { EngineRequest } from '../shared/engine';
+import type { Trace } from '../shared/trace';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
@@ -63,6 +65,65 @@ function pythonRuntimePath(): string {
   return path.join(__dirname, '..', '..', 'vendor', 'python', 'python.exe');
 }
 
+interface EnginePending {
+  resolve: (trace: Trace) => void;
+  reject: (error: Error) => void;
+  timer: NodeJS.Timeout;
+}
+
+const enginePending = new Map<string, EnginePending>();
+let engineHost: Electron.UtilityProcess | null = null;
+let pythonEngineReady = false;
+
+function settleEngine(reqId: string, action: (pending: EnginePending) => void): void {
+  const entry = enginePending.get(reqId);
+  if (!entry) return;
+  enginePending.delete(reqId);
+  clearTimeout(entry.timer);
+  action(entry);
+}
+
+function rejectAllEngine(message: string): void {
+  for (const [, entry] of enginePending) {
+    clearTimeout(entry.timer);
+    entry.reject(new Error(message));
+  }
+  enginePending.clear();
+}
+
+function ensureEngineHost(): Electron.UtilityProcess {
+  if (engineHost) return engineHost;
+  const script = path.join(__dirname, 'engine-host.cjs');
+  let host: Electron.UtilityProcess;
+  try {
+    host = utilityProcess.fork(script, [], { serviceName: 'codeverse-engine', stdio: 'pipe' });
+  } catch (error) {
+    throw new Error(`引擎进程启动失败：${error instanceof Error ? error.message : String(error)}`);
+  }
+  host.on('message', (message: unknown) => {
+    if (!message || typeof message !== 'object') return;
+    const payload = message as { type?: string; reqId?: string; trace?: Trace; message?: string; pythonReady?: boolean };
+    if (payload.type === 'ready') {
+      pythonEngineReady = Boolean(payload.pythonReady);
+      return;
+    }
+    if (payload.type === 'result' && payload.reqId) {
+      settleEngine(payload.reqId, (pending) => {
+        if (payload.trace) pending.resolve(payload.trace);
+        else pending.reject(new Error('引擎返回了空轨迹'));
+      });
+    } else if (payload.type === 'error' && payload.reqId) {
+      settleEngine(payload.reqId, (pending) => pending.reject(new Error(payload.message ?? '引擎执行失败')));
+    }
+  });
+  host.on('exit', () => {
+    engineHost = null;
+    rejectAllEngine('引擎进程已退出，请重试');
+  });
+  engineHost = host;
+  return host;
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1500,
@@ -94,6 +155,10 @@ function createWindow(): void {
   win.on('unmaximize', sendMaximizeState);
   win.on('enter-full-screen', sendMaximizeState);
   win.on('leave-full-screen', sendMaximizeState);
+
+  win.webContents.on('console-message', (details) => {
+    if (isSmoke) console.log(`[renderer] ${details.message}`);
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) void shell.openExternal(url);
@@ -128,10 +193,12 @@ function createWindow(): void {
 
 async function captureSmoke(win: BrowserWindow): Promise<void> {
   const arg = process.argv.find((a) => a.startsWith('--smoke-out='));
+  const waitArg = process.argv.find((a) => a.startsWith('--smoke-wait='));
+  const waitMs = waitArg ? Number(waitArg.slice('--smoke-wait='.length)) : 1600;
   const out = arg
     ? arg.slice('--smoke-out='.length)
     : path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
-  await new Promise((resolve) => setTimeout(resolve, 1600));
+  await new Promise((resolve) => setTimeout(resolve, Number.isFinite(waitMs) ? Math.max(400, waitMs) : 1600));
   const image = await win.webContents.capturePage();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, image.toPNG());
@@ -165,6 +232,45 @@ function wireIpc(): void {
     pythonReady: fs.existsSync(pythonRuntimePath()),
     packaged: app.isPackaged,
   }));
+
+  ipcMain.handle('engine:info', () => ({
+    available: true,
+    python: pythonEngineReady || fs.existsSync(pythonRuntimePath()),
+  }));
+
+  ipcMain.handle('engine:run', async (_event, request: EngineRequest) => {
+    if (
+      !request ||
+      typeof request.reqId !== 'string' ||
+      !Array.isArray(request.files) ||
+      request.files.length === 0 ||
+      request.files.length > 24 ||
+      request.files.some((file) => typeof file?.source !== 'string' || file.source.length > 400_000)
+    ) {
+      throw new Error('非法的引擎请求');
+    }
+    if (request.language !== 'c' && request.language !== 'cpp' && request.language !== 'python') {
+      throw new Error('不支持的代码语言');
+    }
+    const host = ensureEngineHost();
+    return await new Promise<Trace>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        settleEngine(request.reqId, (pending) => pending.reject(new Error('引擎响应超时（30 秒）')));
+      }, 30_000);
+      enginePending.set(request.reqId, { resolve, reject, timer });
+      try {
+        host.postMessage(request);
+      } catch (error) {
+        settleEngine(request.reqId, (pending) =>
+          pending.reject(error instanceof Error ? error : new Error(String(error))),
+        );
+      }
+    });
+  });
+
+  ipcMain.handle('engine:cancel', async (_event, reqId: unknown) => {
+    if (typeof reqId === 'string' && engineHost) engineHost.postMessage({ type: 'cancel', reqId });
+  });
 }
 
 const gotTheLock = app.requestSingleInstanceLock();
@@ -191,5 +297,12 @@ if (!gotTheLock) {
 
   app.on('window-all-closed', () => {
     app.quit();
+  });
+
+  app.on('before-quit', () => {
+    if (engineHost) {
+      engineHost.kill();
+      engineHost = null;
+    }
   });
 }

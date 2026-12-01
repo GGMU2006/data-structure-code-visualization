@@ -9,24 +9,29 @@ const electronBinary = require('electron');
 const outDir = path.join(root, 'docs', 'screenshots');
 fs.mkdirSync(outDir, { recursive: true });
 
-/** 截图清单：query 通过 ?route=… 深链，文件名按序号排列 */
+/** 截图清单：query 通过 ?route=… 深链；wait 为渲染后的等待毫秒（引擎运行需要时间） */
 const SHOTS = [
-  { file: '00-home.png', query: '' },
-  { file: '01-catalog.png', query: 'route=catalog' },
-  { file: '02-editor.png', query: 'route=editor' },
-  { file: '03-problems.png', query: 'route=problems' },
-  { file: '04-handbook.png', query: 'route=handbook&slug=linear' },
-  { file: '05-settings.png', query: 'route=settings' },
-  { file: '06-about.png', query: 'route=about' },
-  { file: '07-playground.png', query: 'route=playground' },
+  { file: '00-home.png', query: '', wait: 1600 },
+  { file: '01-catalog.png', query: 'route=catalog', wait: 1600 },
+  { file: '02-editor.png', query: 'route=editor', wait: 1600 },
+  { file: '03-problems.png', query: 'route=problems', wait: 1600 },
+  { file: '04-handbook.png', query: 'route=handbook&slug=linear', wait: 1600 },
+  { file: '05-settings.png', query: 'route=settings', wait: 1600 },
+  { file: '06-about.png', query: 'route=about', wait: 1600 },
+  { file: '07-playground.png', query: 'route=playground', wait: 1800 },
+  { file: '08-algorithm.png', query: 'route=algorithm&id=sort/bubble', wait: 2600 },
+  { file: '09-editor-run.png', query: 'route=editor&autorun=1', wait: 3200 },
+  { file: '10-editor-python.png', query: 'route=editor&template=py-lcs&autorun=1', wait: 6500 },
 ];
 
 let failed = 0;
-for (const shot of SHOTS) {
+const only = process.env.SMOKE_ONLY;
+const shots = only ? SHOTS.filter((shot) => shot.file.includes(only)) : SHOTS;
+for (const shot of shots) {
   const out = path.join(outDir, shot.file);
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
-  const args = ['.', '--smoke', `--smoke-out=${out}`];
+  const args = ['.', '--smoke', `--smoke-out=${out}`, `--smoke-wait=${shot.wait ?? 1600}`];
   if (shot.query) args.push(`--smoke-query=${shot.query}`);
   console.log(`[smoke] ${shot.file}${shot.query ? ` (${shot.query})` : ''}`);
   const result = spawnSync(electronBinary, args, { cwd: root, stdio: 'inherit', env, timeout: 60000 });

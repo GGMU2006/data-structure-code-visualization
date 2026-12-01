@@ -15,10 +15,14 @@ export interface CErrorInfo {
 export class CError extends Error {
   readonly info: CErrorInfo;
 
-  constructor(info: CErrorInfo) {
+  /** 若错误由预算限制触发，记录限制名（steps/time/depth/objects/output/traceSteps） */
+  readonly limit?: string;
+
+  constructor(info: CErrorInfo, limit?: string) {
     super(info.message);
     this.name = 'CError';
     this.info = info;
+    this.limit = limit;
   }
 }
 

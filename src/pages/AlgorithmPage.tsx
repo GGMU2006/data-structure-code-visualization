@@ -1,13 +1,79 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/app/router';
-import { getAlgorithm } from '@content/catalog/registry';
 import { CATEGORY_MAP } from '@content/catalog/categories';
+import { getAlgorithm } from '@content/catalog/registry';
 import { PROBLEM_MAP } from '@content/problems/index';
 import { PLATFORM_NAMES } from '@content/problems/types';
+import { collectPanels, parseDirectives } from '@shared/directives';
+import type { Trace } from '@shared/trace';
+import type { EngineRequest } from '@shared/engine';
 import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
+import { PlayerView } from '@/player/PlayerView';
+
+function requestId(): string {
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export function AlgorithmPage({ id }: { id: string }) {
   const { navigate } = useRouter();
   const meta = getAlgorithm(id);
+
+  const [trace, setTrace] = useState<Trace | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [inputOpen, setInputOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [activePreset, setActivePreset] = useState(0);
+  const reqRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!meta) return;
+    const presetIndex = meta.input?.defaultIndex ?? 0;
+    setActivePreset(presetIndex);
+    setInput(meta.input?.presets[presetIndex]?.text ?? '');
+  }, [meta?.id]);
+
+  const run = useCallback(
+    async (stdin: string) => {
+      if (!meta) return;
+      const reqId = requestId();
+      reqRef.current = reqId;
+      setRunning(true);
+      setError(null);
+      try {
+        if (!window.codeverse?.runEngine) {
+          throw new Error('引擎宿主尚未接入：请等待下一阶段构建');
+        }
+        const request: EngineRequest = {
+          reqId,
+          language: 'c',
+          files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+          entry: meta.entry,
+          stdin,
+          limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },
+        };
+        const result = await window.codeverse.runEngine(request);
+        if (reqRef.current === reqId) setTrace(result);
+      } catch (caught) {
+        if (reqRef.current === reqId) setError(caught instanceof Error ? caught.message : String(caught));
+      } finally {
+        if (reqRef.current === reqId) setRunning(false);
+      }
+    },
+    [meta],
+  );
+
+  useEffect(() => {
+    if (!meta) return;
+    const presetIndex = meta.input?.defaultIndex ?? 0;
+    void run(meta.input?.presets[presetIndex]?.text ?? '');
+  }, [meta?.id, run]);
+
+  const panels = useMemo(() => {
+    if (!meta) return [];
+    const directives = parseDirectives(meta.files[meta.entry] ?? '');
+    return collectPanels(directives);
+  }, [meta]);
 
   if (!meta) {
     return (
@@ -22,11 +88,11 @@ export function AlgorithmPage({ id }: { id: string }) {
   }
 
   const category = CATEGORY_MAP.get(meta.category);
-  const source = meta.files[meta.entry] ?? '';
   const problems = meta.oj.map((problemId) => PROBLEM_MAP.get(problemId)).filter(Boolean);
+  const preset = meta.input?.presets[activePreset];
 
   return (
-    <div className="page page--algorithm">
+    <div className="page page--algorithm-detail">
       <header className="algo-header">
         <div>
           <div className="kicker">
@@ -45,76 +111,124 @@ export function AlgorithmPage({ id }: { id: string }) {
                 {meta.complexity.stable ? '稳定排序' : '不稳定'}
               </Chip>
             )}
+            <Chip tone="slate">
+              {meta.complexity.time} · {meta.complexity.space}
+            </Chip>
           </div>
         </div>
         <div className="algo-header__actions">
-          <NeonButton variant="primary" disabled title="播放器将在 Phase 2 接入">
-            播放动画
+          <NeonButton variant="primary" onClick={() => void run(input)} disabled={running}>
+            {running ? '运行中…' : trace ? '重新运行' : '运行'}
           </NeonButton>
-          <NeonButton onClick={() => navigate({ name: 'catalog', category: meta.category })}>
+          <NeonButton onClick={() => setInputOpen((open) => !open)}>
+            {inputOpen ? '收起输入' : '修改输入'}
+          </NeonButton>
+          <NeonButton variant="quiet" onClick={() => navigate({ name: 'catalog', category: meta.category })}>
             返回{category?.name ?? '分类'}
           </NeonButton>
         </div>
       </header>
 
-      <div className="algo-layout">
+      {inputOpen && meta.input && (
         <Panel
-          title="完整代码"
-          subtitle={`${meta.entry} · 逐行注释中带有动画指令`}
-          className="algo-code"
-          actions={<Chip tone="slate">{Object.keys(meta.files).length} 个文件</Chip>}
+          title="输入数据"
+          subtitle={meta.input.label}
+          actions={
+            <div className="preset-row">
+              {meta.input.presets.map((item, index) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={`preset-chip${index === activePreset ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setActivePreset(index);
+                    setInput(item.text);
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          }
         >
-          <pre className="code-block">
-            <code>{source || '// 源码尚未注入'}</code>
-          </pre>
+          <textarea
+            className="input-area"
+            value={input}
+            spellCheck={false}
+            rows={Math.min(10, Math.max(3, input.split('\n').length + 1))}
+            onChange={(event) => setInput(event.target.value)}
+          />
+          <div className="input-foot">
+            <span className="dim">修改后点击右上角「重新运行」生成新的动画</span>
+            <NeonButton onClick={() => void run(input)} disabled={running}>
+              用当前输入运行
+            </NeonButton>
+          </div>
+        </Panel>
+      )}
+
+      {error && (
+        <div className="player__error">
+          <strong>无法生成动画</strong>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {trace ? (
+        <div className="player-embed">
+          <PlayerView
+            trace={trace}
+            files={Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }))}
+            panels={panels}
+            title={preset ? `输入预设：${preset.name}` : undefined}
+            subtitle={meta.subtitle}
+          />
+        </div>
+      ) : (
+        <div className="viz-placeholder">
+          <span className="viz-placeholder__ring" aria-hidden />
+          <strong>{running ? '正在录制执行轨迹…' : '等待运行动画'}</strong>
+          <p>真实执行 C 代码，逐语句生成数据结构动画</p>
+        </div>
+      )}
+
+      <div className="algo-info-grid">
+        <Panel title="复杂度">
+          <dl className="kv">
+            <div>
+              <dt>时间复杂度</dt>
+              <dd>{meta.complexity.time}</dd>
+            </div>
+            <div>
+              <dt>空间复杂度</dt>
+              <dd>{meta.complexity.space}</dd>
+            </div>
+            <div>
+              <dt>分类</dt>
+              <dd>{category?.name}</dd>
+            </div>
+          </dl>
         </Panel>
 
-        <div className="algo-side">
-          <Panel title="动画面板" subtitle="代码行与数据结构同步播放">
-            <div className="viz-placeholder">
-              <span className="viz-placeholder__ring" aria-hidden />
-              <strong>可视化渲染器接入中</strong>
-              <p>面板类型：数组 / 矩阵 / 链表 / 树 / 图 / 调用栈</p>
+        {problems.length > 0 && (
+          <Panel title="相关 OJ 题目">
+            <div className="problem-links">
+              {problems.map((problem) =>
+                problem ? (
+                  <button
+                    key={problem.id}
+                    type="button"
+                    className="problem-link"
+                    onClick={() => void window.codeverse?.openExternal(problem.url)}
+                  >
+                    <span>{problem.title}</span>
+                    <span className="problem-link__meta">{PLATFORM_NAMES[problem.platform]}</span>
+                  </button>
+                ) : null,
+              )}
             </div>
           </Panel>
-
-          <Panel title="复杂度">
-            <dl className="kv">
-              <div>
-                <dt>时间复杂度</dt>
-                <dd>{meta.complexity.time}</dd>
-              </div>
-              <div>
-                <dt>空间复杂度</dt>
-                <dd>{meta.complexity.space}</dd>
-              </div>
-              <div>
-                <dt>分类</dt>
-                <dd>{category?.name}</dd>
-              </div>
-            </dl>
-          </Panel>
-
-          {problems.length > 0 && (
-            <Panel title="相关 OJ 题目">
-              <div className="problem-links">
-                {problems.map((problem) =>
-                  problem ? (
-                    <button
-                      key={problem.id}
-                      type="button"
-                      className="problem-link"
-                      onClick={() => void window.codeverse?.openExternal(problem.url)}
-                    >
-                      <span>{problem.title}</span>
-                      <span className="problem-link__meta">{PLATFORM_NAMES[problem.platform]}</span>
-                    </button>
-                  ) : null,
-                )}
-              </div>
-            </Panel>
-          )}
-        </div>
+        )}
       </div>
 
       {meta.sections.length > 0 && (

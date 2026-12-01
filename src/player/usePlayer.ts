@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Step, Trace } from '@shared/trace';
 import { useSettings } from '@/state/settings';
 
@@ -73,11 +73,26 @@ export function usePlayer(trace: Trace | null): PlayerController {
     return indices.length > 0 ? indices : [0];
   }, [trace, skipNoChange]);
 
+  const lastTraceRef = useRef<Trace | null>(null);
+
   useEffect(() => {
-    setIndex(0);
-    setVisibleIndex(0);
+    if (lastTraceRef.current === trace) return;
+    lastTraceRef.current = trace;
     setPlaying(false);
-  }, [trace]);
+    if (!trace || trace.steps.length === 0) {
+      setIndex(0);
+      setVisibleIndex(0);
+      return;
+    }
+    // 首帧通常还没有数据（变量未声明），跳到第一次出现可见变化的位置
+    const firstDirty = trace.steps.findIndex((step) => step.dirty.length > 0 || step.removed.length > 0);
+    const target = firstDirty > 0 ? firstDirty : 0;
+    const position = visibleSteps.findIndex((raw) => raw >= target);
+    const chosenPosition = position >= 0 ? position : 0;
+    const chosenRaw = visibleSteps[chosenPosition] ?? 0;
+    setVisibleIndex(chosenPosition);
+    setIndex(chosenRaw);
+  }, [trace, visibleSteps]);
 
   useEffect(() => {
     setSpeedState(normalizeSpeed(defaultSpeed));

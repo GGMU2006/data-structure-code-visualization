@@ -7,7 +7,11 @@
  *   // @focus i, j, A[min]
  *   // @kind compare
  *   // @panel A kind=array label=数组A
- *   // @panel dp kind=matrix label=dp 表 deps=up,left
+ *
+ * 规则：
+ * - 指令写在同一行的代码尾部时，直接挂在当前行；
+ * - 指令独占一个注释行时，挂到下一条“代码行”上（可以连续写多行 @note/@focus/@kind，合并到同一行）；
+ * - 文件末尾悬空的指令挂到最后一行，保证 @panel 不会丢。
  *
  * 指令与语言无关，因此同一套讲解能同时用于 C 与 Python 示例；
  * 自定义用户代码也可以直接写这些注释获得更好的动画效果。
@@ -32,7 +36,7 @@ export interface LineDirective {
 
 export type DirectiveMap = Map<number, LineDirective>;
 
-const DIRECTIVE_RE = /(?:^|\s)(?:\/\/|#)\s*@([a-zA-Z]+)\s*(.*)$/;
+const DIRECTIVE_RE = /(?:\/\/|#)\s*@([a-zA-Z]+)\s*(.*)$/;
 
 const EXPLAIN_KINDS: readonly ExplainKind[] = ['compare', 'swap', 'write', 'visit', 'select', 'prune', 'answer'];
 
@@ -48,6 +52,8 @@ const PANEL_KINDS: readonly PanelKind[] = [
   'hashChaining',
   'interval',
   'forest',
+  'frames',
+  'vars',
 ];
 
 function splitFocus(raw: string): string[] {
@@ -80,41 +86,76 @@ function parsePanel(raw: string): PanelDecl | null {
   return { id, kind, label, options };
 }
 
-/** 解析单个文件源码中的指令注释，键为 1-based 行号 */
+function mergeInto(target: LineDirective, addition: Partial<LineDirective>): void {
+  if (addition.note) target.note = addition.note;
+  if (addition.focus?.length) target.focus = [...(target.focus ?? []), ...addition.focus];
+  if (addition.kind) target.kind = addition.kind;
+  if (addition.panels?.length) target.panels.push(...addition.panels);
+}
+
+function parseOne(match: RegExpExecArray): Partial<LineDirective> | null {
+  const name = (match[1] ?? '').toLowerCase();
+  const rest = match[2] ?? '';
+  switch (name) {
+    case 'note':
+      return rest.trim() ? { note: rest.trim() } : null;
+    case 'focus': {
+      const focus = splitFocus(rest);
+      return focus.length ? { focus } : null;
+    }
+    case 'kind': {
+      const value = rest.trim().toLowerCase();
+      return (EXPLAIN_KINDS as readonly string[]).includes(value) ? { kind: value as ExplainKind } : null;
+    }
+    case 'panel': {
+      const panel = parsePanel(rest);
+      return panel ? { panels: [panel] } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function isCommentOnly(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.startsWith('//') || trimmed.startsWith('#') || trimmed.startsWith('/*') || trimmed.startsWith('*');
+}
+
+/** 解析单个文件源码中的指令注释，键为 1-based 行号（指令最终挂到的代码行） */
 export function parseDirectives(source: string): DirectiveMap {
   const map: DirectiveMap = new Map();
   const lines = source.split(/\r?\n/);
-  lines.forEach((line, index) => {
-    const match = DIRECTIVE_RE.exec(line);
-    if (!match) return;
-    const name = match[1].toLowerCase();
-    const rest = match[2] ?? '';
-    const lineNo = index + 1;
+  let pending: LineDirective | null = null;
+
+  const flush = (lineNo: number) => {
+    if (!pending) return;
     const entry = map.get(lineNo) ?? { panels: [] };
-    switch (name) {
-      case 'note':
-        if (rest.trim()) entry.note = rest.trim();
-        break;
-      case 'focus':
-        entry.focus = splitFocus(rest);
-        break;
-      case 'kind': {
-        const value = rest.trim().toLowerCase();
-        if ((EXPLAIN_KINDS as readonly string[]).includes(value)) entry.kind = value as ExplainKind;
-        break;
+    mergeInto(entry, pending);
+    map.set(lineNo, entry);
+    pending = null;
+  };
+
+  lines.forEach((line, index) => {
+    const lineNo = index + 1;
+    const match = DIRECTIVE_RE.exec(line);
+    const parsed = match ? parseOne(match) : null;
+    if (parsed) {
+      if (isCommentOnly(line)) {
+        const entry: LineDirective = { panels: [] };
+        mergeInto(entry, parsed);
+        pending = pending ? (mergeInto(pending, parsed), pending) : entry;
+      } else {
+        const entry = map.get(lineNo) ?? { panels: [] };
+        mergeInto(entry, parsed);
+        map.set(lineNo, entry);
       }
-      case 'panel': {
-        const panel = parsePanel(rest);
-        if (panel) entry.panels.push(panel);
-        break;
-      }
-      default:
-        break;
+      return;
     }
-    if (entry.note || entry.focus?.length || entry.kind || entry.panels.length) {
-      map.set(lineNo, entry);
-    }
+    if (isCommentOnly(line) || line.trim() === '') return;
+    flush(lineNo);
   });
+
+  if (pending) flush(lines.length);
   return map;
 }
 
@@ -123,4 +164,18 @@ export function mergeDirectives(files: Array<{ id: string; source: string }>): M
   const merged = new Map<string, DirectiveMap>();
   for (const file of files) merged.set(file.id, parseDirectives(file.source));
   return merged;
+}
+
+/** 收集一个文件里声明过的面板（按首次出现顺序、id 去重）。 */
+export function collectPanels(map: DirectiveMap): PanelDecl[] {
+  const seen = new Set<string>();
+  const panels: PanelDecl[] = [];
+  for (const directive of map.values()) {
+    for (const panel of directive.panels) {
+      if (seen.has(panel.id)) continue;
+      seen.add(panel.id);
+      panels.push(panel);
+    }
+  }
+  return panels;
 }

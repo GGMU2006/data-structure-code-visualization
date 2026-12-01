@@ -1,8 +1,14 @@
 /** 一维数组 / 字符串 / 排序柱状条面板。 */
 
 import { emptyScene, type Scene } from '@shared/scene';
-import { formatValue, primitiveText } from '../data';
+import { findVar, formatValue, primitiveText } from '../data';
 import type { PanelContext } from '../types';
+import { pendingScene } from './shared';
+
+function findVarPrim(step: PanelContext['step'], name: string): string | undefined {
+  const variable = findVar(step, name);
+  return variable && variable.val.k === 'prim' ? variable.val.v : undefined;
+}
 
 const PAD = 18;
 const CELL_W = 54;
@@ -34,6 +40,7 @@ export function buildArrayPanel(ctx: PanelContext): Scene {
 
   if (variable.val.k === 'prim') {
     const scene = emptyScene(220, 60);
+    scene.nodes = [];
     scene.nodes.push({
       id: `${spec.id}-scalar`,
       shape: 'chip',
@@ -54,23 +61,36 @@ export function buildArrayPanel(ctx: PanelContext): Scene {
   }
 
   const values = obj.elems;
-  const count = values.length;
+  const optionCount = spec.options.count;
+  let count = values.length;
+  if (optionCount) {
+    const numeric = Number(optionCount);
+    const resolved = Number.isFinite(numeric) ? numeric : Number(findVarPrim(step, optionCount));
+    if (!Number.isFinite(resolved) || resolved <= 0) {
+      return pendingScene(label, `${spec.id} · 等待 ${optionCount} 初始化`, 320, 100);
+    }
+    count = Math.min(Math.floor(resolved), values.length);
+  }
+  const MAX_RENDER = 48;
+  const cropped = count > MAX_RENDER;
+  const renderCount = cropped ? MAX_RENDER : count;
+  const shown = values.slice(0, renderCount);
   const bars = spec.options.bars === '1';
-  const cellW = count > 26 ? Math.max(22, Math.floor(620 / count)) : bars ? 34 : CELL_W;
-  const gap = count > 26 ? 4 : GAP;
-  const width = PAD * 2 + count * (cellW + gap) - gap;
+  const cellW = renderCount > 26 ? Math.max(22, Math.floor(620 / renderCount)) : bars ? 34 : CELL_W;
+  const gap = renderCount > 26 ? 4 : GAP;
+  const width = PAD * 2 + renderCount * (cellW + gap) - gap;
   const height = bars ? 250 : CELL_H + 70;
   const scene: Scene = {
     width: Math.max(width, 240),
     height,
     nodes: [],
     edges: [],
-    caption: `${label} · ${count} 个元素`,
+    caption: `${label} · ${count} 个元素${cropped ? `（显示前 ${renderCount} 个）` : ''}`,
   };
 
-  const maxValue = bars ? Math.max(1, ...values.map((value) => numericOf(primitiveText(value)))) : 0;
+  const maxValue = bars ? Math.max(1, ...shown.map((value) => numericOf(primitiveText(value)))) : 0;
 
-  values.forEach((value, index) => {
+  shown.forEach((value, index) => {
     const text = formatValue(value);
     const focused = ctx.focus.cells.get(spec.id)?.has(index) ?? false;
     const state = focused ? (step.explain?.kind === 'compare' ? 'compare' : 'focus') : undefined;

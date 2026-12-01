@@ -26,6 +26,7 @@ const shared = {
 const entries = [
   { entryPoints: ['electron/main.ts'], outfile: 'dist/main/main.cjs' },
   { entryPoints: ['electron/preload.ts'], outfile: 'dist/main/preload.cjs' },
+  { entryPoints: ['electron/engine-host.ts'], outfile: 'dist/main/engine-host.cjs' },
 ];
 
 function makeRestartPlugin() {

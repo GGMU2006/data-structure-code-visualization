@@ -9,8 +9,9 @@ export interface CodeViewerProps {
   fontSize?: number;
   breakpoints?: number[];
   onToggleBreakpoint?: (line: number) => void;
+  readOnly?: boolean;
+  onChange?: (value: string) => void;
   className?: string;
-  /** 运行中高亮当前行时使用的装饰样式类 */
   activeClassName?: string;
 }
 
@@ -21,6 +22,8 @@ export function CodeViewer({
   fontSize = 13,
   breakpoints,
   onToggleBreakpoint,
+  readOnly = true,
+  onChange,
   className = '',
   activeClassName = 'cv-active-line',
 }: CodeViewerProps) {
@@ -28,7 +31,11 @@ export function CodeViewer({
   const editorRef = useRef<MonacoTypes.editor.IStandaloneCodeEditor | null>(null);
   const decorationsRef = useRef<MonacoTypes.editor.IEditorDecorationsCollection | null>(null);
   const breakDecorationsRef = useRef<MonacoTypes.editor.IEditorDecorationsCollection | null>(null);
+  const onChangeRef = useRef(onChange);
+  const readOnlyRef = useRef(readOnly);
   const [ready, setReady] = useState(false);
+  onChangeRef.current = onChange;
+  readOnlyRef.current = readOnly;
 
   useEffect(() => {
     const monaco = setupMonaco();
@@ -38,7 +45,8 @@ export function CodeViewer({
       value: source,
       language,
       theme: 'codeverse',
-      readOnly: true,
+      readOnly: readOnlyRef.current,
+      domReadOnly: readOnlyRef.current,
       automaticLayout: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
@@ -49,24 +57,27 @@ export function CodeViewer({
       padding: { top: 12, bottom: 16 },
       glyphMargin: true,
       folding: false,
-      contextmenu: false,
+      contextmenu: !readOnlyRef.current,
       occurrencesHighlight: 'off',
       scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false },
       smoothScrolling: true,
-      domReadOnly: true,
+      tabSize: 4,
     });
     editorRef.current = editor;
     decorationsRef.current = editor.createDecorationsCollection([]);
     breakDecorationsRef.current = editor.createDecorationsCollection([]);
+    const changeDisposable = editor.onDidChangeModelContent(() => {
+      if (!readOnlyRef.current) onChangeRef.current?.(editor.getValue());
+    });
     setReady(true);
 
     return () => {
+      changeDisposable.dispose();
       editor.dispose();
       editorRef.current = null;
       decorationsRef.current = null;
       breakDecorationsRef.current = null;
     };
-    // 编辑器只创建一次；后续变化通过 effects 更新
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -76,6 +87,11 @@ export function CodeViewer({
     if (!editor) return;
     if (editor.getValue() !== source) editor.setValue(source);
   }, [source, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    editorRef.current?.updateOptions({ readOnly, domReadOnly: readOnly });
+  }, [readOnly, ready]);
 
   useEffect(() => {
     if (!ready) return;

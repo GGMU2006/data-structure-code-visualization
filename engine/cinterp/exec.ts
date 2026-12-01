@@ -1,0 +1,1968 @@
+/**
+ * 树遍历执行器 + 轨迹录制。
+ *
+ * 录制策略（与 shared/trace.ts 契约一致）：
+ * - 语句执行前录一条 line 步；函数进入录 call、返回前录 return；
+ * - malloc/new 录 alloc、free/delete 录 free、printf 等录 io；
+ * - 每步只带自上一录制步以来 ver 变化的对象（dirty）与被销毁对象 id（removed）；
+ * - 预算（执行步/录制步/深度/对象数/输出字节/墙钟）触发时截断并写 meta。
+ */
+
+import type { CProgram, BlockStmt, CType, Expr, FuncDef, Stmt, StructDef, SwitchGroup, VarDecl } from './ast';
+import { arrayOf, ptrTo } from './ast';
+import { CError, fail, toErrorInfo } from './errors';
+import type { DirectiveMap } from '../../shared/directives';
+import { parseDirectives } from '../../shared/directives';
+import type {
+  Explain,
+  ExplainKind,
+  Frame,
+  FrameVar,
+  ObjId,
+  Step,
+  StepKind,
+  Trace,
+  TraceError,
+  TraceMeta,
+  Val,
+} from '../../shared/trace';
+import { computeStats } from '../../shared/trace';
+import type { HeapObject } from './heap';
+import { Heap } from './heap';
+import {
+  VOID_VALUE,
+  applyBinary,
+  applyUnary,
+  arrayElemType,
+  boolOf,
+  convertValue,
+  defaultValue,
+  fnValue,
+  intOf,
+  makePtr,
+  nullPtr,
+  num,
+  numOf,
+  objValue,
+  sizeofType,
+  toTraceVal,
+  typeName,
+  type CValue,
+  type PtrValue,
+} from './values';
+import { Rng, formatPrintf, scanInput, type ScanSpec } from './builtins';
+
+export interface EngineFile {
+  id: string;
+  path: string;
+  source: string;
+}
+
+export interface EngineLimits {
+  maxExecSteps: number;
+  maxTraceSteps: number;
+  maxDepth: number;
+  maxObjects: number;
+  maxOutputBytes: number;
+  timeMs: number;
+}
+
+export interface ExecOptions {
+  program: CProgram;
+  files: EngineFile[];
+  limits: EngineLimits;
+  stdin: string;
+  entryFile: string;
+  language: 'c' | 'cpp';
+}
+
+interface HeapLoc {
+  file: string;
+  line: number;
+}
+
+interface Cell {
+  name: string;
+  type: CType;
+  value: CValue;
+  scope: 'local' | 'param' | 'global';
+  objId?: ObjId;
+  /** 变量所属作用域：取地址生成的 scalar 对象随该作用域销毁 */
+  scopeRef?: Scope;
+  /** static 局部变量的对象不随栈帧销毁 */
+  staticCell?: boolean;
+}
+
+interface Scope {
+  vars: Map<string, Cell>;
+  objIds: ObjId[];
+}
+
+interface FrameState {
+  name: string;
+  depth: number;
+  scopes: Scope[];
+  order: string[];
+  file: string;
+  line: number;
+  retType: CType;
+  objIds: ObjId[];
+}
+
+type Flow =
+  | { t: 'normal' }
+  | { t: 'break' }
+  | { t: 'continue' }
+  | { t: 'return'; value: CValue };
+
+const NORMAL: Flow = { t: 'normal' };
+
+interface LValue {
+  type: CType;
+  assignable: boolean;
+  get(): CValue;
+  set(value: CValue): void;
+  address(): PtrValue;
+}
+
+class Halt extends Error {
+  readonly reason: string;
+
+  constructor(reason: string) {
+    super(`halt:${reason}`);
+    this.name = 'Halt';
+    this.reason = reason;
+  }
+}
+
+const BUILTIN_NAMES = new Set([
+  'printf',
+  'puts',
+  'putchar',
+  'scanf',
+  'strlen',
+  'strcmp',
+  'strcpy',
+  'strncpy',
+  'memset',
+  'srand',
+  'rand',
+  'abs',
+  'atoi',
+  'malloc',
+  'calloc',
+  'realloc',
+  'free',
+]);
+
+function isBuiltin(name: string): boolean {
+  return BUILTIN_NAMES.has(name);
+}
+
+function containsCompare(expr: Expr | null | undefined): boolean {
+  if (!expr) return false;
+  switch (expr.t) {
+    case 'binary':
+      if (['==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(expr.op)) return true;
+      return containsCompare(expr.left) || containsCompare(expr.right);
+    case 'unary':
+      return expr.op === '!' || containsCompare(expr.expr);
+    case 'cond':
+      return containsCompare(expr.cond) || containsCompare(expr.then) || containsCompare(expr.otherwise);
+    case 'comma':
+      return containsCompare(expr.left) || containsCompare(expr.right);
+    case 'assign':
+      return containsCompare(expr.value);
+    case 'cast':
+      return containsCompare(expr.expr);
+    default:
+      return false;
+  }
+}
+
+function containsWrite(expr: Expr | null | undefined): boolean {
+  if (!expr) return false;
+  switch (expr.t) {
+    case 'assign':
+      return true;
+    case 'postfix':
+      return true;
+    case 'unary':
+      return expr.op === 'pre++' || expr.op === 'pre--' || containsWrite(expr.expr);
+    case 'comma':
+      return containsWrite(expr.left) || containsWrite(expr.right);
+    case 'call':
+      return expr.args.some((arg) => containsWrite(arg));
+    case 'binary':
+      return containsWrite(expr.left) || containsWrite(expr.right);
+    default:
+      return false;
+  }
+}
+
+function isPointerLike(value: CValue): value is PtrValue {
+  return value.k === 'ptr';
+}
+
+export class Interp {
+  private readonly program: CProgram;
+
+  private readonly files: EngineFile[];
+
+  private readonly limits: EngineLimits;
+
+  private readonly stdinText: string;
+
+  private readonly entryFile: string;
+
+  private readonly language: 'c' | 'cpp';
+
+  private readonly heap: Heap;
+
+  private readonly functions = new Map<string, FuncDef>();
+
+  private readonly directives = new Map<string, DirectiveMap>();
+
+  private readonly globals = new Map<string, Cell>();
+
+  private readonly globalOrder: string[] = [];
+
+  private readonly frames: FrameState[] = [];
+
+  private readonly steps: Step[] = [];
+
+  private readonly exported = new Set<ObjId>();
+
+  private readonly stringCache = new WeakMap<Expr, PtrValue>();
+
+  private readonly staticCells = new Map<string, Cell>();
+
+  private readonly rng = new Rng();
+
+  private stdinPos = 0;
+
+  private outBuf = '';
+
+  private outputBytes = 0;
+
+  private execSteps = 0;
+
+  private readonly startedAt = Date.now();
+
+  private lastFile: string;
+
+  private lastLine = 1;
+
+  private truncated = false;
+
+  private limitsHit?: string;
+
+  private recording = true;
+
+  private error?: TraceError;
+
+  constructor(options: ExecOptions) {
+    this.program = options.program;
+    this.files = options.files;
+    this.limits = options.limits;
+    this.stdinText = options.stdin;
+    this.entryFile = options.entryFile;
+    this.language = options.language;
+    this.lastFile = options.entryFile;
+    this.heap = new Heap(this.limits.maxObjects, () => ({ file: this.lastFile, line: this.lastLine }));
+    for (const file of this.files) this.directives.set(file.id, parseDirectives(file.source));
+    for (const fn of this.program.functions) {
+      if (fn.body) this.functions.set(fn.name, fn);
+      else if (!this.functions.has(fn.name)) this.functions.set(fn.name, fn);
+    }
+  }
+
+  // =========================================================================
+  // 顶层
+  // =========================================================================
+
+  run(): Trace {
+    try {
+      this.initGlobals();
+      const main = this.functions.get('main');
+      if (!main || !main.body) {
+        throw new CError({
+          file: this.entryFile,
+          line: 1,
+          message: '找不到 main 函数',
+          hint: '请提供一个 int main() 入口函数。',
+        });
+      }
+      this.lastFile = main.file;
+      this.lastLine = main.line;
+      this.callFunction(main, [], { file: main.file, line: main.line });
+    } catch (err) {
+      this.handleError(err);
+    }
+    if (!this.error) {
+      try {
+        this.record('end', this.lastFile, Math.max(1, this.lastLine));
+      } catch {
+        // 结束步失败不应影响最终轨迹
+      }
+    }
+    return this.buildTrace();
+  }
+
+  private handleError(err: unknown): void {
+    if (err instanceof Halt) {
+      this.markTruncated(err.reason);
+      if (this.steps.length === 0) this.pushSyntheticEnd();
+      return;
+    }
+    const info =
+      err instanceof CError
+        ? err.info
+        : toErrorInfo(err, { file: this.lastFile, line: this.lastLine });
+    if (err instanceof CError && err.limit) this.markTruncated(err.limit);
+    this.error = info;
+    if (this.recording && this.steps.length < this.limits.maxTraceSteps) {
+      this.record('error', info.file, info.line, undefined, info.message);
+    } else if (this.steps.length === 0) {
+      this.pushSyntheticEnd();
+    }
+  }
+
+  private pushSyntheticEnd(): void {
+    this.frames.length = 0;
+    const step: Step = {
+      i: this.steps.length,
+      file: this.lastFile,
+      line: Math.max(1, this.lastLine),
+      kind: 'end',
+      frames: [],
+      dirty: [],
+      removed: [],
+    };
+    this.steps.push(step);
+  }
+
+  private buildTrace(): Trace {
+    const meta: TraceMeta = {
+      language: this.language,
+      files: this.files.map((file) => ({ id: file.id, path: file.path })),
+    };
+    if (this.truncated) {
+      meta.truncated = true;
+      if (this.limitsHit) meta.limitsHit = this.limitsHit;
+    }
+    const trace: Trace = { meta, steps: this.steps };
+    if (this.error) trace.error = this.error;
+    trace.stats = computeStats(this.steps, this.outputBytes);
+    return trace;
+  }
+
+  private initGlobals(): void {
+    for (const decl of this.program.globals) {
+      const cell = this.buildCell(decl, null, -1);
+      cell.scope = 'global';
+      this.globals.set(decl.name, cell);
+      this.globalOrder.push(decl.name);
+    }
+  }
+
+  // =========================================================================
+  // 预算 / 录制
+  // =========================================================================
+
+  private tick(): void {
+    this.execSteps += 1;
+    if (this.execSteps > this.limits.maxExecSteps) throw new Halt('steps');
+    if ((this.execSteps & 127) === 0 && Date.now() - this.startedAt > this.limits.timeMs) {
+      throw new Halt('time');
+    }
+  }
+
+  private markTruncated(reason: string): void {
+    this.truncated = true;
+    if (!this.limitsHit) this.limitsHit = reason;
+  }
+
+  private directiveFor(file: string, line: number): Explain | undefined {
+    const map = this.directives.get(file);
+    if (!map) return undefined;
+    const direct = map.get(line);
+    if (direct) {
+      return { kind: direct.kind, note: direct.note, focus: direct.focus ? [...direct.focus] : undefined };
+    }
+    const previous = map.get(line - 1);
+    if (previous) {
+      return { kind: previous.kind, note: previous.note, focus: previous.focus ? [...previous.focus] : undefined };
+    }
+    return undefined;
+  }
+
+  private record(kind: StepKind, file: string, line: number, inferred?: ExplainKind, noteOverride?: string): void {
+    if (!this.recording) return;
+    if (this.steps.length >= this.limits.maxTraceSteps) {
+      this.recording = false;
+      this.markTruncated('traceSteps');
+      return;
+    }
+    this.lastFile = file;
+    this.lastLine = Math.max(1, line);
+    const frames: Frame[] = this.frames.map((frame) => this.snapshotFrame(frame));
+    const dirtyObjects = this.heap.takeDirty().map((obj) => this.heap.exportObject(obj));
+    for (const obj of dirtyObjects) this.exported.add(obj.id);
+    const removed = this.heap.takeRemoved().filter((id) => this.exported.has(id));
+    for (const id of removed) this.exported.delete(id);
+    const out = this.outBuf;
+    this.outBuf = '';
+    const directive = this.directiveFor(file, line);
+    const explain: Explain = {};
+    const kind2 = directive?.kind ?? inferred;
+    if (kind2) explain.kind = kind2;
+    if (directive?.note) explain.note = directive.note;
+    if (directive?.focus && directive.focus.length > 0) explain.focus = directive.focus;
+    if (noteOverride) explain.note = noteOverride;
+    const step: Step = {
+      i: this.steps.length,
+      file,
+      line: Math.max(1, line),
+      kind,
+      frames,
+      dirty: dirtyObjects,
+      removed,
+    };
+    if (out) step.out = out;
+    if (explain.kind || explain.note || explain.focus?.length) step.explain = explain;
+    this.steps.push(step);
+  }
+
+  private snapshotFrame(frame: FrameState): Frame {
+    const vars: FrameVar[] = [];
+    if (frame.depth === 0) {
+      for (const name of this.globalOrder) {
+        const cell = this.globals.get(name);
+        if (!cell) continue;
+        vars.push({ name, val: this.cellTraceValue(cell), scope: 'global' });
+      }
+    }
+    for (const name of frame.order) {
+      const cell = this.lookupLocal(frame, name);
+      if (!cell) continue;
+      vars.push({ name, val: this.cellTraceValue(cell), scope: cell.scope === 'param' ? 'param' : 'local' });
+    }
+    return {
+      depth: frame.depth,
+      fn: frame.name,
+      line: Math.max(1, frame.line),
+      file: frame.file,
+      vars,
+    };
+  }
+
+  private cellTraceValue(cell: Cell): Val {
+    if (cell.objId !== undefined) {
+      const obj = this.heap.objects.get(cell.objId);
+      if (obj && obj.scalar) return toTraceVal(obj.scalar);
+    }
+    return toTraceVal(cell.value);
+  }
+
+  private emit(text: string): void {
+    if (!text) return;
+    let chunk = text;
+    const remaining = this.limits.maxOutputBytes - this.outputBytes;
+    if (chunk.length > remaining) {
+      chunk = remaining > 0 ? chunk.slice(0, remaining) : '';
+      this.markTruncated('output');
+      this.outputBytes = this.limits.maxOutputBytes;
+    } else {
+      this.outputBytes += chunk.length;
+    }
+    if (this.recording && chunk) this.outBuf += chunk;
+  }
+
+  // =========================================================================
+  // 作用域 / 变量
+  // =========================================================================
+
+  private pushScope(frame: FrameState): Scope {
+    const scope: Scope = { vars: new Map(), objIds: [] };
+    frame.scopes.push(scope);
+    return scope;
+  }
+
+  private popScope(frame: FrameState, destroy: boolean): void {
+    const scope = frame.scopes.pop();
+    if (!scope) return;
+    if (destroy) {
+      for (const id of scope.objIds) this.heap.destroyIfAlive(id);
+    }
+  }
+
+  private trackObject(id: ObjId, frame: FrameState | null): void {
+    if (!frame) return;
+    const scope = frame.scopes[frame.scopes.length - 1];
+    scope?.objIds.push(id);
+    frame.objIds.push(id);
+  }
+
+  private lookupLocal(frame: FrameState, name: string): Cell | undefined {
+    for (let i = frame.scopes.length - 1; i >= 0; i -= 1) {
+      const cell = frame.scopes[i].vars.get(name);
+      if (cell) return cell;
+    }
+    return undefined;
+  }
+
+  private lookupCell(name: string, frame: FrameState | null): Cell | undefined {
+    if (frame) {
+      const local = this.lookupLocal(frame, name);
+      if (local) return local;
+    }
+    return this.globals.get(name);
+  }
+
+  private readCell(cell: Cell): CValue {
+    if (cell.objId !== undefined) {
+      const obj = this.heap.objects.get(cell.objId);
+      if (obj && obj.scalar) return obj.scalar;
+    }
+    return cell.value;
+  }
+
+  private writeCell(cell: Cell, value: CValue): void {
+    cell.value = value;
+    if (cell.objId !== undefined) {
+      const obj = this.heap.objects.get(cell.objId);
+      if (obj && obj.scalar) this.heap.writeScalar(obj, value, { file: this.lastFile, line: this.lastLine });
+    }
+  }
+
+  private addressOfCell(cell: Cell, frame: FrameState | null): PtrValue {
+    const value = this.readCell(cell);
+    if (cell.type.kind === 'array' || cell.type.kind === 'struct') {
+      if (value.k !== 'obj') fail(this.lastFile, this.lastLine, '变量缺少对象', '这通常是解释器内部错误。');
+      return makePtr(value.id, 0, cell.type);
+    }
+    if (cell.objId !== undefined) return makePtr(cell.objId, 0, cell.type);
+    const frameDepth = cell.scope === 'global' || cell.staticCell ? -1 : (frame?.depth ?? -1);
+    const ref = this.heap.createScalar(cell.type, value, {
+      frameDepth,
+      isHeap: false,
+      loc: { file: this.lastFile, line: this.lastLine },
+    });
+    if (ref.k !== 'obj') fail(this.lastFile, this.lastLine, '创建标量对象失败', '这通常是解释器内部错误。');
+    cell.objId = ref.id;
+    if (!cell.staticCell && cell.scope !== 'global') {
+      if (cell.scopeRef) cell.scopeRef.objIds.push(ref.id);
+      if (frame) frame.objIds.push(ref.id);
+    }
+    return makePtr(ref.id, 0, cell.type);
+  }
+
+  private buildCell(decl: VarDecl, frame: FrameState | null, frameDepth: number): Cell {
+    const type = decl.type;
+    const loc = { file: decl.file, line: decl.line };
+    if (type.kind === 'array' || type.kind === 'struct') {
+      const value = this.heap.allocateVariable(type, {
+        frameDepth,
+        isHeap: false,
+        loc,
+      });
+      if (value.k !== 'obj') fail(decl.file, decl.line, '聚合类型初始化失败', '请检查声明。');
+      if (decl.init) this.initializeAggregate(value.id, type, decl.init, frame);
+      const cell: Cell = { name: decl.name, type, value, scope: 'local' };
+      if (frame && frameDepth >= 0) this.trackObject(value.id, frame);
+      return cell;
+    }
+    let value = defaultValue(type);
+    if (decl.init) {
+      value = convertValue(this.evalExpr(decl.init, frame), type, decl.file, decl.line);
+    }
+    const cell: Cell = { name: decl.name, type, value, scope: 'local' };
+    if (decl.storage === 'static') cell.scope = 'local';
+    return cell;
+  }
+
+  private declareVariable(decl: VarDecl, frame: FrameState): void {
+    const top = frame.scopes[frame.scopes.length - 1];
+    if (!top) fail(decl.file, decl.line, '当前没有可用作用域', '这通常是解释器内部错误。');
+    if (decl.storage === 'static') {
+      const key = `${frame.name}#${decl.name}`;
+      let cell = this.staticCells.get(key);
+      if (!cell) {
+        cell = this.buildCell(decl, frame, -1);
+        cell.scope = 'local';
+        cell.staticCell = true;
+        this.staticCells.set(key, cell);
+      }
+      top.vars.set(decl.name, cell);
+      if (!frame.order.includes(decl.name)) frame.order.push(decl.name);
+      return;
+    }
+    const cell = this.buildCell(decl, frame, frame.depth);
+    cell.scope = 'local';
+    cell.scopeRef = top;
+    top.vars.set(decl.name, cell);
+    if (!frame.order.includes(decl.name)) frame.order.push(decl.name);
+  }
+
+  private initializeAggregate(objId: ObjId, type: CType, init: Expr, frame: FrameState | null): void {
+    if (type.kind === 'array') this.fillArray(objId, type, init, frame);
+    else if (type.kind === 'struct') this.fillStruct(objId, type, init, frame);
+  }
+
+  private flattenInit(expr: Expr): Expr[] {
+    if (expr.t === 'initList') {
+      const result: Expr[] = [];
+      for (const item of expr.items) result.push(...this.flattenInit(item));
+      return result;
+    }
+    return [expr];
+  }
+
+  private fillArray(objId: ObjId, type: CType, init: Expr, frame: FrameState | null): void {
+    const obj = this.heap.get(objId);
+    const base = type.base ?? { kind: 'int' as const };
+    const loc = { file: this.lastFile, line: this.lastLine };
+    if (init.t === 'str' && base.kind === 'char') {
+      const text = init.value;
+      const count = obj.elems?.length ?? 0;
+      for (let i = 0; i < count; i += 1) {
+        if (obj.elems) obj.elems[i] = num(i < text.length ? text.charCodeAt(i) & 0xff : 0, { kind: 'char' });
+      }
+      obj.kind = 'string';
+      this.heap.touch(obj);
+      return;
+    }
+    if (init.t === 'initList') {
+      const dims = type.dims ?? [];
+      if (base.kind === 'char' && dims.length === 2 && init.items.length > 0 && init.items.every((item) => item.t === 'str')) {
+        const rowLen = Math.max(0, dims[dims.length - 1]);
+        for (let row = 0; row < init.items.length && row < dims[0]; row += 1) {
+          const item = init.items[row];
+          const text = item.t === 'str' ? item.value : '';
+          for (let col = 0; col < rowLen; col += 1) {
+            const index = row * rowLen + col;
+            if (obj.elems && index < obj.elems.length) {
+              obj.elems[index] = num(col < text.length ? text.charCodeAt(col) & 0xff : 0, { kind: 'char' });
+            }
+          }
+        }
+        this.heap.touch(obj);
+        return;
+      }
+      if (base.kind === 'struct' && (type.dims?.length ?? 1) === 1) {
+        const items = init.items;
+        for (let i = 0; i < items.length && obj.elems && i < obj.elems.length; i += 1) {
+          const element = obj.elems[i];
+          if (element.k !== 'obj') continue;
+          const item = items[i];
+          if (item.t === 'initList') this.fillStruct(element.id, base, item, frame);
+          else {
+            const source = this.evalExpr(item, frame);
+            if (source.k !== 'obj') fail(item.file, item.line, '结构体数组初始化需要结构体值', '请使用嵌套的 { ... }。');
+            this.heap.copyStructInto(this.heap.get(element.id), this.heap.get(source.id), loc);
+          }
+        }
+        this.heap.touch(obj);
+        return;
+      }
+      const flat = this.flattenInit(init);
+      for (let i = 0; i < flat.length && obj.elems && i < obj.elems.length; i += 1) {
+        const item = flat[i];
+        if (item.t === 'initList') {
+          fail(item.file, item.line, '数组初始化嵌套层数过多', '请检查 { } 的层数与数组维度是否一致。');
+        }
+        const value = convertValue(this.evalExpr(item, frame), base, item.file, item.line);
+        if (obj.elems) obj.elems[i] = value;
+      }
+      this.heap.touch(obj);
+      return;
+    }
+    const value = this.evalExpr(init, frame);
+    if (value.k === 'obj') {
+      const source = this.heap.get(value.id);
+      this.heap.copyStructInto(obj, source, loc);
+      return;
+    }
+    fail(init.file, init.line, '数组不能用单个值初始化', '请使用 { ... } 列表或字符串字面量。');
+  }
+
+  private fillStruct(objId: ObjId, type: CType, init: Expr, frame: FrameState | null): void {
+    const obj = this.heap.get(objId);
+    const def = type.struct;
+    if (!def) return;
+    const loc = { file: this.lastFile, line: this.lastLine };
+    if (init.t !== 'initList') {
+      const value = this.evalExpr(init, frame);
+      if (value.k !== 'obj') fail(init.file, init.line, '结构体初始化需要同类型的结构体值', '请检查赋值两侧类型。');
+      this.heap.copyStructInto(obj, this.heap.get(value.id), loc);
+      return;
+    }
+    for (let i = 0; i < def.fields.length; i += 1) {
+      const field = def.fields[i];
+      const item = init.items[i];
+      if (!item) break;
+      const current = obj.fields?.get(field.name);
+      if (!current) continue;
+      if (field.type.kind === 'struct') {
+        if (current.k !== 'obj') continue;
+        if (item.t === 'initList') this.fillStruct(current.id, field.type, item, frame);
+        else {
+          const value = this.evalExpr(item, frame);
+          if (value.k !== 'obj') fail(item.file, item.line, '结构体字段初始化类型不符', '请使用嵌套的 { ... }。');
+          this.heap.copyStructInto(this.heap.get(current.id), this.heap.get(value.id), loc);
+        }
+        continue;
+      }
+      if (field.type.kind === 'array') {
+        if (current.k !== 'obj') continue;
+        if (item.t === 'initList' || item.t === 'str') this.fillArray(current.id, field.type, item, frame);
+        else fail(item.file, item.line, '数组成员初始化需要用 { ... } 或字符串', '请检查结构体初始化列表。');
+        continue;
+      }
+      const value = convertValue(this.evalExpr(item, frame), field.type, item.file, item.line);
+      obj.fields?.set(field.name, value);
+    }
+    this.heap.touch(obj);
+  }
+
+  // =========================================================================
+  // 语句
+  // =========================================================================
+
+  private execBlock(block: BlockStmt, frame: FrameState, keepScope = false): Flow {
+    const scope = this.pushScope(frame);
+    try {
+      for (const item of block.items) {
+        const flow = this.execStmt(item, frame);
+        if (flow.t !== 'normal') return flow;
+      }
+      return NORMAL;
+    } finally {
+      if (!keepScope) this.popScope(frame, true);
+    }
+  }
+
+  private execStmt(stmt: Stmt, frame: FrameState): Flow {
+    if (stmt.t === 'empty') return NORMAL;
+    if (stmt.t === 'block') return this.execBlock(stmt, frame);
+    frame.line = stmt.line;
+    frame.file = stmt.file;
+    this.lastFile = stmt.file;
+    this.lastLine = stmt.line;
+    this.tick();
+    switch (stmt.t) {
+      case 'decl':
+        this.record('line', stmt.file, stmt.line);
+        for (const decl of stmt.decls) this.declareVariable(decl, frame);
+        return NORMAL;
+      case 'expr': {
+        this.record('line', stmt.file, stmt.line, containsWrite(stmt.expr) ? 'write' : containsCompare(stmt.expr) ? 'compare' : undefined);
+        if (stmt.expr) this.evalExpr(stmt.expr, frame);
+        return NORMAL;
+      }
+      case 'if': {
+        this.record('line', stmt.file, stmt.line, containsCompare(stmt.cond) ? 'compare' : undefined);
+        const cond = boolOf(this.evalExpr(stmt.cond, frame), stmt.file, stmt.line);
+        if (cond) return this.execStmt(stmt.then, frame);
+        if (stmt.otherwise) return this.execStmt(stmt.otherwise, frame);
+        return NORMAL;
+      }
+      case 'while':
+        return this.execWhile(stmt, frame);
+      case 'do':
+        return this.execDoWhile(stmt, frame);
+      case 'for':
+        return this.execFor(stmt, frame);
+      case 'switch':
+        return this.execSwitch(stmt, frame);
+      case 'break':
+        this.record('line', stmt.file, stmt.line);
+        return { t: 'break' };
+      case 'continue':
+        this.record('line', stmt.file, stmt.line);
+        return { t: 'continue' };
+      case 'return': {
+        this.record('line', stmt.file, stmt.line);
+        if (!stmt.expr) return { t: 'return', value: VOID_VALUE };
+        const value = this.evalExpr(stmt.expr, frame);
+        return { t: 'return', value };
+      }
+      default:
+        return NORMAL;
+    }
+  }
+
+  private execWhile(stmt: Extract<Stmt, { t: 'while' }>, frame: FrameState): Flow {
+    const inferred = containsCompare(stmt.cond) ? ('compare' as const) : undefined;
+    for (;;) {
+      this.tick();
+      frame.line = stmt.line;
+      frame.file = stmt.file;
+      this.lastFile = stmt.file;
+      this.lastLine = stmt.line;
+      this.record('line', stmt.file, stmt.line, inferred);
+      const cond = boolOf(this.evalExpr(stmt.cond, frame), stmt.file, stmt.line);
+      if (!cond) return NORMAL;
+      const flow = this.execStmt(stmt.body, frame);
+      if (flow.t === 'break') return NORMAL;
+      if (flow.t === 'return') return flow;
+      // continue 继续下一轮
+    }
+  }
+
+  private execDoWhile(stmt: Extract<Stmt, { t: 'do' }>, frame: FrameState): Flow {
+    const inferred = containsCompare(stmt.cond) ? ('compare' as const) : undefined;
+    for (;;) {
+      this.tick();
+      frame.line = stmt.line;
+      frame.file = stmt.file;
+      this.lastFile = stmt.file;
+      this.lastLine = stmt.line;
+      this.record('line', stmt.file, stmt.line, inferred);
+      const flow = this.execStmt(stmt.body, frame);
+      if (flow.t === 'return') return flow;
+      if (flow.t === 'break') return NORMAL;
+      frame.line = stmt.line;
+      frame.file = stmt.file;
+      const cond = boolOf(this.evalExpr(stmt.cond, frame), stmt.file, stmt.line);
+      if (!cond) return NORMAL;
+    }
+  }
+
+  private execFor(stmt: Extract<Stmt, { t: 'for' }>, frame: FrameState): Flow {
+    const inferred = containsCompare(stmt.cond) ? ('compare' as const) : undefined;
+    this.pushScope(frame);
+    try {
+      frame.line = stmt.line;
+      frame.file = stmt.file;
+      if (stmt.init) {
+        if (stmt.init.t === 'decl') {
+          for (const decl of stmt.init.decls) this.declareVariable(decl, frame);
+        } else if (stmt.init.t === 'expr' && stmt.init.expr) {
+          this.evalExpr(stmt.init.expr, frame);
+        }
+      }
+      for (;;) {
+        this.tick();
+        frame.line = stmt.line;
+        frame.file = stmt.file;
+        this.lastFile = stmt.file;
+        this.lastLine = stmt.line;
+        this.record('line', stmt.file, stmt.line, inferred);
+        if (stmt.cond && !boolOf(this.evalExpr(stmt.cond, frame), stmt.file, stmt.line)) return NORMAL;
+        const flow = this.execStmt(stmt.body, frame);
+        if (flow.t === 'break') return NORMAL;
+        if (flow.t === 'return') return flow;
+        if (stmt.step) {
+          frame.line = stmt.line;
+          frame.file = stmt.file;
+          this.evalExpr(stmt.step, frame);
+        }
+      }
+    } finally {
+      this.popScope(frame, true);
+    }
+  }
+
+  private execSwitch(stmt: Extract<Stmt, { t: 'switch' }>, frame: FrameState): Flow {
+    this.record('line', stmt.file, stmt.line);
+    const disc = intOf(this.evalExpr(stmt.disc, frame), stmt.file, stmt.line);
+    let start = -1;
+    let defaultIndex = -1;
+    for (let i = 0; i < stmt.groups.length; i += 1) {
+      const group = stmt.groups[i];
+      if (group.value === undefined) defaultIndex = i;
+      else if (group.value === disc && start < 0) start = i;
+    }
+    if (start < 0) start = defaultIndex;
+    if (start < 0) return NORMAL;
+    this.pushScope(frame);
+    try {
+      for (let i = start; i < stmt.groups.length; i += 1) {
+        for (const inner of stmt.groups[i].stmts) {
+          if (inner.t === 'break') {
+            frame.line = inner.line;
+            frame.file = inner.file;
+            this.record('line', inner.file, inner.line);
+            return NORMAL;
+          }
+          const flow = this.execStmt(inner, frame);
+          if (flow.t === 'break') return NORMAL;
+          if (flow.t === 'return' || flow.t === 'continue') return flow;
+        }
+      }
+      return NORMAL;
+    } finally {
+      this.popScope(frame, true);
+    }
+  }
+
+  // =========================================================================
+  // 函数调用
+  // =========================================================================
+
+  private callFunction(fn: FuncDef, args: CValue[], callLoc: HeapLoc): CValue {
+    if (this.frames.length >= this.limits.maxDepth) {
+      this.markTruncated('depth');
+      throw new CError(
+        {
+          file: callLoc.file,
+          line: callLoc.line,
+          message: `调用深度超过上限（${this.limits.maxDepth}）`,
+          hint: '请检查递归终止条件，或提高 limits.maxDepth。',
+        },
+        'depth',
+      );
+    }
+    this.tick();
+    const frame: FrameState = {
+      name: fn.name,
+      depth: this.frames.length,
+      scopes: [],
+      order: [],
+      file: fn.file,
+      line: fn.line,
+      retType: fn.retType,
+      objIds: [],
+    };
+    frame.scopes.push({ vars: new Map(), objIds: [] });
+    this.frames.push(frame);
+    const loc = { file: callLoc.file, line: callLoc.line };
+    for (let i = 0; i < fn.params.length; i += 1) {
+      const param = fn.params[i];
+      const raw = args[i] ?? defaultValue(param.type);
+      let value: CValue;
+      if (param.type.kind === 'struct') {
+        if (raw.k !== 'obj') fail(loc.file, loc.line, `参数 ${param.name} 需要结构体值`, '请检查函数调用。');
+        value = this.heap.cloneObjectTree(raw, frame.depth, loc);
+        if (value.k === 'obj') this.trackObject(value.id, frame);
+      } else {
+        value = convertValue(raw, param.type, loc.file, loc.line);
+      }
+      const cell: Cell = { name: param.name, type: param.type, value, scope: 'param', scopeRef: frame.scopes[0] };
+      frame.scopes[0].vars.set(param.name, cell);
+      frame.order.push(param.name);
+    }
+    frame.line = fn.line;
+    frame.file = fn.file;
+    this.record('call', fn.file, fn.line);
+    let flow: Flow;
+    if (fn.body && fn.body.t === 'block') flow = this.execBlock(fn.body, frame, true);
+    else if (fn.body) flow = this.execStmt(fn.body, frame);
+    else flow = NORMAL;
+    let rawReturn: CValue;
+    if (flow.t === 'return') {
+      rawReturn = flow.value;
+    } else if (fn.retType.kind === 'void') {
+      rawReturn = VOID_VALUE;
+    } else if (fn.retType.kind === 'struct') {
+      // C 允许非 void 函数走到末尾（值未定义）；这里返回零初始化的结构体，
+      // 避免教学代码里漏写 return 时直接报错。
+      rawReturn = this.heap.allocateVariable(fn.retType, {
+        frameDepth: frame.depth,
+        isHeap: false,
+        loc,
+      });
+      if (rawReturn.k === 'obj') this.trackObject(rawReturn.id, frame);
+    } else {
+      rawReturn = defaultValue(fn.retType);
+    }
+    const result = this.convertReturnValue(rawReturn, fn.retType, frame, loc);
+    frame.line = Math.max(1, frame.line);
+    this.record('return', frame.file, frame.line);
+    for (const id of frame.objIds) this.heap.destroyIfAlive(id);
+    this.frames.pop();
+    return result;
+  }
+
+  private convertReturnValue(value: CValue, retType: CType, frame: FrameState, loc: HeapLoc): CValue {
+    if (retType.kind === 'void') return VOID_VALUE;
+    if (retType.kind === 'struct') {
+      if (value.k !== 'obj') fail(loc.file, loc.line, '函数返回结构体时缺少值', '请检查 return 语句。');
+      const callerDepth = Math.max(0, this.frames.length - 2);
+      return this.heap.cloneObjectTree(value, callerDepth, loc);
+    }
+    return convertValue(value, retType, loc.file, loc.line);
+  }
+
+  // =========================================================================
+  // 表达式
+  // =========================================================================
+
+  private evalExpr(expr: Expr, frame: FrameState | null): CValue {
+    this.lastFile = expr.file;
+    this.lastLine = expr.line;
+    const exprFile = expr.file;
+    const exprLine = expr.line;
+    switch (expr.t) {
+      case 'num':
+        return num(expr.value, expr.ctype);
+      case 'str': {
+        const cached = this.stringCache.get(expr);
+        if (cached) return cached;
+        const value = this.heap.createStringLiteral(expr.value);
+        if (value.k === 'ptr') this.stringCache.set(expr, value);
+        return value;
+      }
+      case 'ident': {
+        const cell = this.lookupCell(expr.name, frame);
+        if (cell) return this.readCell(cell);
+        const fn = this.functions.get(expr.name);
+        if (fn) return fnValue(expr.name);
+        if (isBuiltin(expr.name)) return fnValue(expr.name);
+        fail(expr.file, expr.line, `使用了未定义的标识符 ${expr.name}`, '请检查变量是否已声明、拼写是否正确。');
+        break;
+      }
+      case 'unary':
+        return this.evalUnary(expr, frame);
+      case 'postfix':
+        return this.evalPostfix(expr, frame);
+      case 'binary':
+        return this.evalBinary(expr, frame);
+      case 'assign':
+        return this.evalAssign(expr, frame);
+      case 'cond': {
+        const cond = boolOf(this.evalExpr(expr.cond, frame), expr.file, expr.line);
+        return cond ? this.evalExpr(expr.then, frame) : this.evalExpr(expr.otherwise, frame);
+      }
+      case 'comma':
+        this.evalExpr(expr.left, frame);
+        return this.evalExpr(expr.right, frame);
+      case 'call':
+        return this.evalCall(expr, frame);
+      case 'index': {
+        const lv = this.resolveLValue(expr, frame);
+        return this.readLValue(lv);
+      }
+      case 'member': {
+        const lv = this.resolveLValue(expr, frame);
+        return this.readLValue(lv);
+      }
+      case 'sizeofType':
+        return num(sizeofType(expr.type), { kind: 'long', unsigned: true });
+      case 'sizeofExpr':
+        return num(sizeofType(this.staticType(expr.expr, frame)), { kind: 'long', unsigned: true });
+      case 'cast':
+        return this.castTo(this.evalExpr(expr.expr, frame), expr.type, expr.file, expr.line);
+      case 'new':
+        return this.evalNew(expr, frame);
+      case 'delete':
+        return this.evalDelete(expr, frame);
+      case 'initList':
+        fail(expr.file, expr.line, '初始化列表只能出现在变量声明中', '请把 { ... } 赋给字符串或数组。');
+        break;
+      default:
+        break;
+    }
+    fail(exprFile, exprLine, '无法求值的表达式', '请检查语法。');
+  }
+
+  private readLValue(lv: LValue): CValue {
+    return lv.get();
+  }
+
+  private evalUnary(expr: Extract<Expr, { t: 'unary' }>, frame: FrameState | null): CValue {
+    if (expr.op === '&') {
+      return this.resolveLValue(expr.expr, frame).address();
+    }
+    if (expr.op === '*') {
+      const pointer = this.asPointer(this.evalExpr(expr.expr, frame), expr.file, expr.line);
+      if (pointer.id === null) fail(expr.file, expr.line, '空指针解引用', '请先让指针指向有效对象，或检查 malloc 是否成功。');
+      const obj = this.heap.get(pointer.id, { file: expr.file, line: expr.line });
+      if (pointer.field) return this.heap.readField(obj, pointer.field, { file: expr.file, line: expr.line });
+      if (pointer.elem.kind === 'array') {
+        const elem = arrayElemType(pointer.elem) ?? pointer.elem;
+        return makePtr(pointer.id, pointer.off, elem);
+      }
+      if (pointer.elem.kind === 'struct') {
+        const target = this.resolveStructObject(pointer, expr.file, expr.line);
+        return objValue(target.id, pointer.elem);
+      }
+      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line);
+      return this.readLValue(lv);
+    }
+    if (expr.op === 'pre++' || expr.op === 'pre--') {
+      const lv = this.resolveLValue(expr.expr, frame);
+      const current = this.readLValue(lv);
+      const delta = expr.op === 'pre++' ? 1 : -1;
+      const next = this.addToValue(current, delta, expr.file, expr.line);
+      const converted = this.castTo(next, lv.type, expr.file, expr.line);
+      lv.set(converted);
+      return lv.get();
+    }
+    const value = this.evalExpr(expr.expr, frame);
+    return applyUnary(expr.op, value, expr.file, expr.line);
+  }
+
+  private evalPostfix(expr: Extract<Expr, { t: 'postfix' }>, frame: FrameState | null): CValue {
+    const lv = this.resolveLValue(expr.expr, frame);
+    const current = this.readLValue(lv);
+    const delta = expr.op === '++' ? 1 : -1;
+    const next = this.addToValue(current, delta, expr.file, expr.line);
+    lv.set(this.castTo(next, lv.type, expr.file, expr.line));
+    return current;
+  }
+
+  private addToValue(value: CValue, delta: number, file: string, line: number): CValue {
+    const one = num(delta, { kind: 'int' });
+    return applyBinary('+', value, one, file, line);
+  }
+
+  private evalBinary(expr: Extract<Expr, { t: 'binary' }>, frame: FrameState | null): CValue {
+    if (expr.op === '&&') {
+      const left = boolOf(this.evalExpr(expr.left, frame), expr.file, expr.line);
+      if (!left) return num(0, { kind: 'int' });
+      return num(boolOf(this.evalExpr(expr.right, frame), expr.file, expr.line) ? 1 : 0, { kind: 'int' });
+    }
+    if (expr.op === '||') {
+      const left = boolOf(this.evalExpr(expr.left, frame), expr.file, expr.line);
+      if (left) return num(1, { kind: 'int' });
+      return num(boolOf(this.evalExpr(expr.right, frame), expr.file, expr.line) ? 1 : 0, { kind: 'int' });
+    }
+    const left = this.decayValue(this.evalExpr(expr.left, frame));
+    const right = this.decayValue(this.evalExpr(expr.right, frame));
+    return applyBinary(expr.op, left, right, expr.file, expr.line);
+  }
+
+  private evalAssign(expr: Extract<Expr, { t: 'assign' }>, frame: FrameState | null): CValue {
+    const lv = this.resolveLValue(expr.target, frame);
+    if (!lv.assignable || lv.type.kind === 'array') {
+      fail(expr.file, expr.line, '该表达式不能被赋值', '请检查赋值左侧是否是可修改的变量或数组元素。');
+    }
+    if (expr.op === '=') {
+      const raw = this.evalExpr(expr.value, frame);
+      if (lv.type.kind === 'struct') {
+        const target = lv.get();
+        if (target.k !== 'obj' || raw.k !== 'obj') {
+          fail(expr.file, expr.line, '结构体赋值需要同类型结构体值', '请检查赋值两侧。');
+        }
+        this.heap.copyStructInto(this.heap.get(target.id), this.heap.get(raw.id), { file: expr.file, line: expr.line });
+        return lv.get();
+      }
+      const value = this.castTo(raw, lv.type, expr.file, expr.line);
+      lv.set(value);
+      return value;
+    }
+    const op = expr.op.slice(0, -1) as import('./ast').BinaryOp;
+    const current = this.readLValue(lv);
+    const raw = this.evalExpr(expr.value, frame);
+    const right = this.decayValue(raw);
+    const computed = applyBinary(op, current, right, expr.file, expr.line);
+    const converted = this.castTo(computed, lv.type, expr.file, expr.line);
+    lv.set(converted);
+    return converted;
+  }
+
+  private evalCall(expr: Extract<Expr, { t: 'call' }>, frame: FrameState | null): CValue {
+    if (expr.callee.t !== 'ident') {
+      fail(expr.callee.file, expr.callee.line, '暂不支持函数指针调用', '请直接调用具名函数。');
+    }
+    const name = expr.callee.name;
+    const fn = this.functions.get(name);
+    if (fn && fn.body) {
+      if (expr.args.length !== fn.params.length) {
+        fail(
+          expr.file,
+          expr.line,
+          `函数 ${name} 需要 ${fn.params.length} 个参数，实际传入 ${expr.args.length} 个`,
+          '请检查调用处的参数个数。',
+        );
+      }
+      const args = expr.args.map((arg) => this.evalExpr(arg, frame));
+      return this.callFunction(fn, args, { file: expr.file, line: expr.line });
+    }
+    if (isBuiltin(name)) {
+      const args = expr.args.map((arg) => this.evalExpr(arg, frame));
+      return this.callBuiltin(name, args, expr.file, expr.line);
+    }
+    if (fn && !fn.body) fail(expr.file, expr.line, `函数 ${name} 只有声明没有定义`, '请补上函数体。');
+    fail(expr.file, expr.line, `调用了未定义的函数 ${name}`, '请检查函数名拼写或是否忘记声明/定义。');
+  }
+
+  private evalNew(expr: Extract<Expr, { t: 'new' }>, frame: FrameState | null): CValue {
+    const loc = { file: expr.file, line: expr.line };
+    const frameDepth = frame?.depth ?? -1;
+    if (expr.count) {
+      const count = intOf(this.evalExpr(expr.count, frame), expr.file, expr.line);
+      if (count <= 0) fail(expr.file, expr.line, 'new[] 的元素个数必须大于 0', '请检查数组大小。');
+      const arrayType: CType = { kind: 'array', base: expr.type, dims: [count] };
+      const value = this.heap.allocateArray(arrayType, { frameDepth, isHeap: true, origin: 'new', loc });
+      if (value.k !== 'obj') fail(expr.file, expr.line, 'new[] 分配失败', '请检查数组大小。');
+      this.record('alloc', expr.file, expr.line);
+      return makePtr(value.id, 0, expr.type);
+    }
+    const value = this.heap.allocateNew(expr.type, { frameDepth, isHeap: true, loc });
+    if (expr.args.length > 0) {
+      if (expr.type.kind !== 'struct' && expr.type.kind !== 'array') {
+        const pointer = this.asPointer(value, expr.file, expr.line);
+        const first = this.evalExpr(expr.args[0], frame);
+        const converted = convertValue(first, expr.type, expr.file, expr.line);
+        this.storeThroughPointer(pointer, expr.type, converted, expr.file, expr.line);
+      } else if (expr.args.length > 0) {
+        fail(expr.file, expr.line, '暂不支持 C++ 结构体构造参数', '请使用 new T 后再给字段赋值。');
+      }
+    }
+    this.record('alloc', expr.file, expr.line);
+    return value;
+  }
+
+  private evalDelete(expr: Extract<Expr, { t: 'delete' }>, frame: FrameState | null): CValue {
+    const pointer = this.asPointer(this.evalExpr(expr.operand, frame), expr.file, expr.line);
+    if (pointer.id === null) return VOID_VALUE;
+    const obj = this.heap.objects.get(pointer.id);
+    if (!obj) fail(expr.file, expr.line, '释放了不存在的对象', '这通常是解释器内部错误。');
+    if (!obj.alive) {
+      fail(expr.file, expr.line, '重复释放已经 free/delete 的内存', '请检查是否对同一指针释放了两次。');
+    }
+    if (obj.origin !== 'new') {
+      fail(expr.file, expr.line, 'delete 了非 new 分配的内存', 'delete 只能释放 new/new[] 分配的对象；malloc 请用 free。');
+    }
+    this.heap.destroy(pointer.id, { file: expr.file, line: expr.line });
+    this.record('free', expr.file, expr.line);
+    return VOID_VALUE;
+  }
+
+  // =========================================================================
+  // 左值
+  // =========================================================================
+
+  private resolveLValue(expr: Expr, frame: FrameState | null): LValue {
+    this.lastFile = expr.file;
+    this.lastLine = expr.line;
+    if (expr.t === 'ident') {
+      const cell = this.lookupCell(expr.name, frame);
+      if (!cell) fail(expr.file, expr.line, `未定义的变量 ${expr.name}`, '请检查变量是否已声明。');
+      return this.cellLValue(cell, frame);
+    }
+    if (expr.t === 'index') {
+      const baseValue = this.evalExpr(expr.base, frame);
+      const index = intOf(this.evalExpr(expr.index, frame), expr.file, expr.line);
+      return this.indexLValue(baseValue, index, expr.file, expr.line);
+    }
+    if (expr.t === 'member') {
+      return this.memberLValue(expr, frame);
+    }
+    if (expr.t === 'unary' && expr.op === '*') {
+      const pointer = this.asPointer(this.evalExpr(expr.expr, frame), expr.file, expr.line);
+      return this.lvalueFromPointer(pointer, expr.file, expr.line);
+    }
+    fail(expr.file, expr.line, '该表达式不能作为左值', '只能对变量、数组元素、结构体字段或 *指针 赋值/取地址。');
+  }
+
+  private cellLValue(cell: Cell, frame: FrameState | null): LValue {
+    return {
+      type: cell.type,
+      assignable: true,
+      get: () => this.readCell(cell),
+      set: (value: CValue) => this.writeCell(cell, value),
+      address: () => this.addressOfCell(cell, frame),
+    };
+  }
+
+  private indexLValue(baseValue: CValue, index: number, file: string, line: number): LValue {
+    const loc = { file, line };
+    if (baseValue.k === 'obj' && baseValue.t.kind === 'array') {
+      const obj = this.heap.get(baseValue.id, loc);
+      const dims = baseValue.t.dims ?? [];
+      const base = baseValue.t.base ?? { kind: 'int' as const };
+      if (dims.length <= 1) {
+        if (base.kind === 'struct') {
+          const element = this.heap.readElement(obj, index, loc);
+          if (element.k !== 'obj') fail(file, line, '结构体数组元素损坏', '这通常是解释器内部错误。');
+          return this.structObjectLValue(element.id, base, loc);
+        }
+        if (base.kind === 'array') {
+          const element = this.heap.readElement(obj, index, loc);
+          if (element.k !== 'obj') fail(file, line, '数组元素损坏', '这通常是解释器内部错误。');
+          return {
+            type: base,
+            assignable: false,
+            get: () => element,
+            set: () => fail(file, line, '数组不能整体赋值', '请使用循环或 memcpy。'),
+            address: () => makePtr(element.id, 0, base),
+          };
+        }
+        return this.elementLValue(obj.id, index, base, loc);
+      }
+      const elementType = arrayElemType(baseValue.t) ?? base;
+      const off = index * sizeofType(elementType);
+      const decayed = arrayElemType(elementType) ?? elementType;
+      const pointer = makePtr(obj.id, off, decayed);
+      return this.arrayViewLValue(pointer, elementType, loc);
+    }
+    let pointer: PtrValue;
+    if (baseValue.k === 'ptr') pointer = baseValue;
+    else if (baseValue.k === 'num' && baseValue.n === 0) {
+      fail(file, line, '空指针不能下标访问', '请先让指针指向有效对象。');
+    } else {
+      fail(file, line, '只能对数组或指针使用下标', '请检查下标表达式左侧的类型。');
+    }
+    if (pointer.id === null) fail(file, line, '空指针不能下标访问', '请先让指针指向有效对象。');
+    const elem = pointer.elem;
+    if (elem.kind === 'array') {
+      const off = pointer.off + index * sizeofType(elem);
+      const decayed = arrayElemType(elem) ?? elem;
+      return this.arrayViewLValue(makePtr(pointer.id, off, decayed), elem, loc);
+    }
+    if (elem.kind === 'struct') {
+      const off = pointer.off + index * sizeofType(elem);
+      const target = this.resolveStructObject(makePtr(pointer.id, off, elem), file, line);
+      return this.structObjectLValue(target.id, elem, loc);
+    }
+    const off = pointer.off + index * sizeofType(elem);
+    return this.pointerElementLValue(pointer.id, off, elem, file, line);
+  }
+
+  private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc): LValue {
+    return {
+      type,
+      assignable: true,
+      get: () => this.heap.readElement(this.heap.get(objId, loc), index, loc),
+      set: (value: CValue) => this.heap.writeElement(this.heap.get(objId, loc), index, value, loc),
+      address: () => makePtr(objId, index * sizeofType(type), type),
+    };
+  }
+
+  private arrayViewLValue(pointer: PtrValue, fullType: CType, loc: HeapLoc): LValue {
+    return {
+      type: fullType,
+      assignable: false,
+      get: () => pointer,
+      set: () => fail(loc.file, loc.line, '数组不能整体赋值', '请使用循环逐个赋值。'),
+      address: () => makePtr(pointer.id as ObjId, pointer.off, fullType),
+    };
+  }
+
+  private structObjectLValue(objId: ObjId, type: CType, loc: HeapLoc): LValue {
+    return {
+      type,
+      assignable: true,
+      get: () => objValue(objId, type),
+      set: (value: CValue) => {
+        if (value.k !== 'obj') fail(loc.file, loc.line, '结构体赋值需要结构体值', '请检查赋值右侧。');
+        this.heap.copyStructInto(this.heap.get(objId, loc), this.heap.get(value.id, loc), loc);
+      },
+      address: () => makePtr(objId, 0, type),
+    };
+  }
+
+  private pointerElementLValue(objId: ObjId, off: number, type: CType, file: string, line: number): LValue {
+    const loc = { file, line };
+    const obj = this.heap.get(objId, loc);
+    if (obj.kind === 'heapobj') {
+      this.heap.ensureArray(obj, type, loc);
+    }
+    if (obj.scalar) {
+      if (off !== 0) fail(file, line, '标量指针的偏移超出范围', '请检查指针算术。');
+      return {
+        type,
+        assignable: true,
+        get: () => this.heap.readScalar(obj, loc),
+        set: (value: CValue) => this.heap.writeScalar(obj, value, loc),
+        address: () => makePtr(objId, 0, type),
+      };
+    }
+    const elemSize = Math.max(1, sizeofType(obj.elemType ?? type));
+    if (off % elemSize !== 0) {
+      fail(file, line, '指针偏移没有对齐到元素边界', '请检查指针强制转换或指针算术。');
+    }
+    const index = off / elemSize;
+    const elemType = obj.elemType ?? type;
+    return {
+      type,
+      assignable: true,
+      get: () => {
+        const value = this.heap.readElement(obj, index, loc);
+        return convertValue(value, type, file, line);
+      },
+      set: (value: CValue) => this.heap.writeElement(obj, index, convertValue(value, elemType, file, line), loc),
+      address: () => makePtr(objId, off, type),
+    };
+  }
+
+  private lvalueFromPointer(pointer: PtrValue, file: string, line: number): LValue {
+    if (pointer.id === null) fail(file, line, '空指针解引用', '请先让指针指向有效对象。');
+    const loc = { file, line };
+    const obj = this.heap.get(pointer.id, loc);
+    if (pointer.field) {
+      const fieldType = this.fieldType(obj, pointer.field, file, line);
+      return this.memberFieldLValue(obj, pointer.field, fieldType, file, line);
+    }
+    if (pointer.elem.kind === 'array') {
+      return this.arrayViewLValue(pointer, pointer.elem, loc);
+    }
+    if (pointer.elem.kind === 'struct') {
+      const target = this.resolveStructObject(pointer, file, line);
+      return this.structObjectLValue(target.id, pointer.elem, loc);
+    }
+    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line);
+  }
+
+  private resolveStructObject(pointer: PtrValue, file: string, line: number): HeapObject {
+    const loc = { file, line };
+    if (pointer.id === null) fail(file, line, '空指针访问结构体', '请先分配或指向有效结点。');
+    const root = this.heap.get(pointer.id, loc);
+    if (pointer.field) {
+      const value = this.heap.readField(root, pointer.field, loc);
+      if (value.k !== 'obj') fail(file, line, '该字段不是结构体', '请检查成员类型。');
+      return this.heap.get(value.id, loc);
+    }
+    if (root.kind === 'heapobj') {
+      const elemSize = Math.max(1, sizeofType(pointer.elem));
+      const bytes = root.byteSize ?? 0;
+      if (bytes > elemSize) this.heap.ensureArray(root, pointer.elem, loc);
+      else this.heap.ensureStruct(root, pointer.elem, loc);
+    }
+    if (root.fields) {
+      if (pointer.off !== 0) {
+        fail(file, line, '暂不支持对结构体内部的字节偏移访问', '请通过结构体字段访问。');
+      }
+      return root;
+    }
+    if (root.elems) {
+      const index = pointer.off / Math.max(1, sizeofType(pointer.elem));
+      const value = this.heap.readElement(root, index, loc);
+      if (value.k !== 'obj') fail(file, line, '该数组元素不是结构体', '请检查数组类型。');
+      return this.heap.get(value.id, loc);
+    }
+    fail(file, line, '该指针不指向结构体', '请检查指针类型。');
+  }
+
+  private memberLValue(expr: Extract<Expr, { t: 'member' }>, frame: FrameState | null): LValue {
+    let obj: HeapObject;
+    if (expr.arrow) {
+      const pointer = this.asPointer(this.evalExpr(expr.base, frame), expr.file, expr.line);
+      obj = this.resolveStructObject(pointer, expr.file, expr.line);
+    } else {
+      const base = this.evalExpr(expr.base, frame);
+      if (base.k !== 'obj') {
+        fail(expr.file, expr.line, '只有结构体可以使用 . 访问字段', '请检查左侧是否为结构体变量。');
+      }
+      obj = this.heap.get(base.id, { file: expr.file, line: expr.line });
+    }
+    const fieldType = this.fieldType(obj, expr.name, expr.file, expr.line);
+    return this.memberFieldLValue(obj, expr.name, fieldType, expr.file, expr.line);
+  }
+
+  private fieldType(obj: HeapObject, name: string, file: string, line: number): CType {
+    const def = obj.structDef;
+    if (!def) fail(file, line, '该对象不是结构体', '请检查 . 或 -> 的左侧。');
+    const field = def.fields.find((item) => item.name === name);
+    if (!field) {
+      fail(file, line, `结构体 ${def.name} 没有字段 ${name}`, `可用字段：${def.fields.map((item) => item.name).join(', ') || '无'}。`);
+    }
+    return field.type;
+  }
+
+  private memberFieldLValue(obj: HeapObject, name: string, fieldType: CType, file: string, line: number): LValue {
+    const loc = { file, line };
+    return {
+      type: fieldType,
+      assignable: true,
+      get: () => this.heap.readField(obj, name, loc),
+      set: (value: CValue) => {
+        if (fieldType.kind === 'struct') {
+          const target = this.heap.readField(obj, name, loc);
+          if (target.k !== 'obj' || value.k !== 'obj') fail(file, line, '结构体字段赋值类型不符', '请检查赋值两侧。');
+          this.heap.copyStructInto(this.heap.get(target.id, loc), this.heap.get(value.id, loc), loc);
+          return;
+        }
+        if (fieldType.kind === 'array') fail(file, line, '数组字段不能整体赋值', '请逐元素赋值。');
+        this.heap.writeField(obj, name, this.castTo(value, fieldType, file, line), loc);
+      },
+      address: () => {
+        const value = this.heap.readField(obj, name, loc);
+        if (value.k === 'obj') return makePtr(value.id, 0, fieldType);
+        return makePtr(obj.id, 0, fieldType, name);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 指针 / 结构体辅助
+  // =========================================================================
+
+  private decayValue(value: CValue): CValue {
+    if (value.k === 'obj' && value.t.kind === 'array') {
+      const dims = value.t.dims ?? [];
+      const base = value.t.base ?? { kind: 'int' as const };
+      const elem = dims.length > 1 ? arrayOf(base, dims.slice(1)) : base;
+      return makePtr(value.id, 0, elem);
+    }
+    return value;
+  }
+
+  private asPointer(value: CValue, file: string, line: number): PtrValue {
+    const decayed = this.decayValue(value);
+    if (decayed.k === 'ptr') return decayed;
+    if (decayed.k === 'num' && decayed.n === 0) return nullPtr();
+    fail(file, line, '这里需要指针', '请检查参数或赋值是否为指针类型。');
+  }
+
+  private castTo(value: CValue, target: CType, file: string, line: number): CValue {
+    if (target.kind === 'void') return VOID_VALUE;
+    if (target.kind === 'ptr') {
+      if (value.k === 'ptr') {
+        if (value.id === null) return nullPtr(target.base ?? { kind: 'void' });
+        return makePtr(value.id, value.off, target.base ?? { kind: 'void' }, value.field);
+      }
+      if (value.k === 'obj') return makePtr(value.id, 0, target.base ?? { kind: 'void' });
+      if (value.k === 'num') {
+        if (value.n === 0) return nullPtr(target.base ?? { kind: 'void' });
+        fail(file, line, '非零整数不能强制转换为指针', '本引擎用符号化指针，不能把真实地址转成指针。');
+      }
+      fail(file, line, `不能把${typeName(valueTypeOf(value))}转换为指针`, '请检查强制转换。');
+    }
+    if (target.kind === 'struct') {
+      if (value.k !== 'obj') fail(file, line, '强制转换为结构体需要结构体值', '请检查转换表达式。');
+      return value;
+    }
+    if (target.kind === 'array') {
+      fail(file, line, '不能强制转换为数组类型', '请使用指针类型。');
+    }
+    if (target.kind === 'bool') {
+      return num(boolOf(value, file, line) ? 1 : 0, { kind: 'bool' });
+    }
+    if (target.kind === 'enum') return num(intOf(value, file, line), { ...target });
+    if (isFloatType(target)) {
+      if (value.k !== 'num') fail(file, line, '浮点转换需要数值', '请检查表达式。');
+      return num(value.n, target);
+    }
+    if (isIntegerType(target)) {
+      if (value.k === 'ptr') {
+        if (value.id === null) return num(0, target);
+        fail(file, line, '指针不能转换为整数', '如需打印地址请使用 printf("%p", p)。');
+      }
+      if (value.k === 'obj') fail(file, line, '数组/结构体不能转换为整数', '请检查表达式。');
+      return num(intOf(value, file, line), target);
+    }
+    fail(file, line, `不支持强制转换为 ${typeName(target)}`, '请检查转换目标类型。');
+  }
+
+  private storeThroughPointer(pointer: PtrValue, type: CType, value: CValue, file: string, line: number): void {
+    if (pointer.id === null) fail(file, line, '空指针赋值', '请先让指针指向有效对象。');
+    const loc = { file, line };
+    const obj = this.heap.get(pointer.id, loc);
+    if (pointer.field) {
+      this.heap.writeField(obj, pointer.field, this.castTo(value, type, file, line), loc);
+      return;
+    }
+    if (obj.kind === 'heapobj') {
+      const elem = pointer.elem.kind === 'void' ? type : pointer.elem;
+      this.heap.ensureArray(obj, elem, loc);
+    }
+    if (obj.scalar) {
+      if (pointer.off !== 0) fail(file, line, '标量指针的偏移超出范围', '请检查指针算术。');
+      this.heap.writeScalar(obj, this.castTo(value, type, file, line), loc);
+      return;
+    }
+    const elem = obj.elemType ?? (pointer.elem.kind === 'void' ? type : pointer.elem);
+    const elemSize = Math.max(1, sizeofType(elem));
+    if (pointer.off % elemSize !== 0) fail(file, line, '指针偏移没有对齐到元素边界', '请检查指针算术。');
+    const index = pointer.off / elemSize;
+    this.heap.writeElement(obj, index, this.castTo(value, type, file, line), loc);
+  }
+
+  private readStringValue(value: CValue, file: string, line: number): string {
+    const pointer = this.asPointer(value, file, line);
+    return this.heap.readCString(pointer, { file, line });
+  }
+
+  private writeStringThroughPointer(pointer: PtrValue, text: string, file: string, line: number): void {
+    if (pointer.id === null) fail(file, line, '空指针不能写入字符串', '请先分配缓冲区。');
+    const loc = { file, line };
+    const obj = this.heap.get(pointer.id, loc);
+    if (obj.kind === 'heapobj') this.heap.ensureArray(obj, { kind: 'char' }, loc);
+    if (!obj.scalar && !obj.elems) fail(file, line, '目标不是可写字符缓冲区', '请使用字符数组或 malloc。');
+    for (let i = 0; i < text.length; i += 1) {
+      this.heap.writeCharAt(obj, pointer.off + i, text.charCodeAt(i) & 0xff, loc);
+    }
+    this.heap.writeCharAt(obj, pointer.off + text.length, 0, loc);
+  }
+
+  // =========================================================================
+  // 内建函数
+  // =========================================================================
+
+  private callBuiltin(name: string, args: CValue[], file: string, line: number): CValue {
+    const loc = { file, line };
+    switch (name) {
+      case 'printf': {
+        this.requireArgs(name, args, 1, file, line);
+        const format = this.readStringValue(args[0], file, line);
+        const text = formatPrintf(
+          format,
+          args.slice(1),
+          {
+            asInt: (value) => intOf(value, file, line),
+            asFloat: (value) => numOf(value, file, line),
+            asString: (value) => this.readStringValue(value, file, line),
+            asPointer: (value) => {
+              const pointer = this.asPointer(value, file, line);
+              if (pointer.id === null) return 'nullptr';
+              const obj = this.heap.get(pointer.id, loc);
+              return pointer.off === 0 ? obj.addr : `${obj.addr}+${pointer.off}`;
+            },
+          },
+          file,
+          line,
+        );
+        this.emit(text);
+        this.record('io', file, line);
+        return num(text.length, { kind: 'int' });
+      }
+      case 'puts': {
+        this.requireArgs(name, args, 1, file, line);
+        const text = this.readStringValue(args[0], file, line);
+        this.emit(`${text}\n`);
+        this.record('io', file, line);
+        return num(text.length + 1, { kind: 'int' });
+      }
+      case 'putchar': {
+        this.requireArgs(name, args, 1, file, line);
+        const code = intOf(args[0], file, line) & 0xff;
+        this.emit(String.fromCharCode(code));
+        this.record('io', file, line);
+        return num(code, { kind: 'int' });
+      }
+      case 'scanf': {
+        this.requireArgs(name, args, 1, file, line);
+        const format = this.readStringValue(args[0], file, line);
+        const targets = args.slice(1).map((value) => this.asPointer(value, file, line));
+        let cursor = 0;
+        const result = scanInput(format, this.stdinText, this.stdinPos, (spec, text) => {
+          if (cursor >= targets.length) {
+            fail(file, line, 'scanf 的参数数量不足', '请检查格式串与变量地址是否一一对应。');
+          }
+          const target = targets[cursor];
+          cursor += 1;
+          this.writeScanValue(target, spec, text, file, line);
+        });
+        this.stdinPos = result.next;
+        return num(result.count, { kind: 'int' });
+      }
+      case 'strlen': {
+        this.requireArgs(name, args, 1, file, line);
+        const text = this.readStringValue(args[0], file, line);
+        return num(text.length, { kind: 'int' });
+      }
+      case 'strcmp': {
+        this.requireArgs(name, args, 2, file, line);
+        const a = this.readStringValue(args[0], file, line);
+        const b = this.readStringValue(args[1], file, line);
+        if (a === b) return num(0, { kind: 'int' });
+        return num(a < b ? -1 : 1, { kind: 'int' });
+      }
+      case 'strcpy': {
+        this.requireArgs(name, args, 2, file, line);
+        const dest = this.asPointer(args[0], file, line);
+        const source = this.readStringValue(args[1], file, line);
+        this.writeStringThroughPointer(dest, source, file, line);
+        return dest;
+      }
+      case 'strncpy': {
+        this.requireArgs(name, args, 3, file, line);
+        const dest = this.asPointer(args[0], file, line);
+        const source = this.readStringValue(args[1], file, line);
+        const n = intOf(args[2], file, line);
+        if (dest.id === null) fail(file, line, '空指针不能写入字符串', '请先分配缓冲区。');
+        const obj = this.heap.get(dest.id, loc);
+        if (obj.kind === 'heapobj') this.heap.ensureArray(obj, { kind: 'char' }, loc);
+        for (let i = 0; i < n; i += 1) {
+          const code = i < source.length ? source.charCodeAt(i) & 0xff : 0;
+          this.heap.writeCharAt(obj, dest.off + i, code, loc);
+        }
+        return dest;
+      }
+      case 'memset': {
+        this.requireArgs(name, args, 3, file, line);
+        const dest = this.asPointer(args[0], file, line);
+        const byte = intOf(args[1], file, line);
+        const count = intOf(args[2], file, line);
+        this.heap.memsetBytes(dest, byte, count, loc);
+        return dest;
+      }
+      case 'srand': {
+        this.requireArgs(name, args, 1, file, line);
+        this.rng.srand(intOf(args[0], file, line));
+        return VOID_VALUE;
+      }
+      case 'rand': {
+        this.requireArgs(name, args, 0, file, line);
+        return num(this.rng.rand(), { kind: 'int' });
+      }
+      case 'abs': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.abs(intOf(args[0], file, line)), { kind: 'int' });
+      }
+      case 'atoi': {
+        this.requireArgs(name, args, 1, file, line);
+        const text = this.readStringValue(args[0], file, line);
+        const match = /^[\s]*([+-]?\d+)/.exec(text);
+        return num(match ? Number(match[1]) : 0, { kind: 'int' });
+      }
+      case 'malloc': {
+        this.requireArgs(name, args, 1, file, line);
+        const size = intOf(args[0], file, line);
+        if (size <= 0) fail(file, line, 'malloc 的字节数必须大于 0', '请检查申请大小。');
+        const pointer = this.heap.allocateHeapBytes(size, {
+          frameDepth: this.frames.length > 0 ? this.frames[this.frames.length - 1].depth : -1,
+          loc,
+        });
+        this.record('alloc', file, line);
+        return pointer;
+      }
+      case 'calloc': {
+        this.requireArgs(name, args, 2, file, line);
+        const count = intOf(args[0], file, line);
+        const size = intOf(args[1], file, line);
+        if (count <= 0 || size <= 0) fail(file, line, 'calloc 的元素个数与大小必须大于 0', '请检查申请大小。');
+        const pointer = this.heap.allocateHeapBytes(count * size, {
+          frameDepth: this.frames.length > 0 ? this.frames[this.frames.length - 1].depth : -1,
+          loc,
+        });
+        this.record('alloc', file, line);
+        return pointer;
+      }
+      case 'realloc': {
+        this.requireArgs(name, args, 2, file, line);
+        const pointer = this.asPointer(args[0], file, line);
+        const size = intOf(args[1], file, line);
+        if (pointer.id === null) {
+          return this.callBuiltin('malloc', [num(Math.max(1, size), { kind: 'long', unsigned: true })], file, line);
+        }
+        const obj = this.heap.get(pointer.id, loc);
+        if (!obj.isHeap) fail(file, line, 'realloc 了非堆内存', '请只对 malloc/calloc/realloc 返回的指针使用。');
+        if (size <= 0) {
+          this.heap.destroy(pointer.id, loc);
+          this.record('free', file, line);
+          return nullPtr();
+        }
+        obj.byteSize = size;
+        if (obj.elems) {
+          const elemType = obj.elemType ?? pointer.elem;
+          const nextCount = Math.max(1, Math.floor(size / Math.max(1, sizeofType(elemType))));
+          while (obj.elems.length < nextCount) {
+            if (elemType.kind === 'array' || elemType.kind === 'struct') {
+              const child = this.heap.allocateVariable(elemType, {
+                frameDepth: obj.frameDepth,
+                isHeap: true,
+                loc,
+              });
+              if (child.k === 'obj') {
+                obj.ownedIds = obj.ownedIds ?? [];
+                obj.ownedIds.push(child.id);
+              }
+              obj.elems.push(child);
+            } else {
+              obj.elems.push(defaultValue(elemType));
+            }
+          }
+          while (obj.elems.length > nextCount) {
+            const removedValue = obj.elems.pop();
+            if (removedValue && removedValue.k === 'obj') this.heap.destroyIfAlive(removedValue.id);
+          }
+          obj.cap = nextCount;
+          obj.dims = [nextCount];
+          obj.type = typeName({ kind: 'array', base: elemType, dims: [nextCount] });
+        }
+        this.heap.touch(obj);
+        this.record('alloc', file, line);
+        return pointer;
+      }
+      case 'free': {
+        this.requireArgs(name, args, 1, file, line);
+        const pointer = this.asPointer(args[0], file, line);
+        if (pointer.id === null) return VOID_VALUE;
+        const obj = this.heap.objects.get(pointer.id);
+        if (!obj) fail(file, line, '释放了不存在的对象', '这通常是解释器内部错误。');
+        if (!obj.alive) {
+          fail(file, line, '重复释放已经 free/delete 的内存', '请检查是否对同一指针调用了两次 free，或存在两个指向同一块的指针。');
+        }
+        if (!obj.isHeap) fail(file, line, 'free 了非堆内存', 'free 只能释放 malloc/calloc/realloc 分配的内存；new 请用 delete。');
+        if (obj.origin === 'new') fail(file, line, 'free 了 new 分配的内存', 'new 分配的对象请使用 delete 释放。');
+        this.heap.destroy(pointer.id, loc);
+        this.record('free', file, line);
+        return VOID_VALUE;
+      }
+      default:
+        fail(file, line, `未实现的内建函数 ${name}`, '请检查函数名。');
+    }
+  }
+
+  private requireArgs(name: string, args: CValue[], min: number, file: string, line: number): void {
+    if (args.length < min) {
+      fail(file, line, `${name} 需要至少 ${min} 个参数，实际传入 ${args.length} 个`, '请检查调用。');
+    }
+  }
+
+  private writeScanValue(pointer: PtrValue, spec: ScanSpec, text: string, file: string, line: number): void {
+    const loc = { file, line };
+    switch (spec.conv) {
+      case 'd':
+      case 'i':
+      case 'u':
+      case 'x':
+      case 'X': {
+        let value: number;
+        if (spec.conv === 'x' || spec.conv === 'X') {
+          value = /^0[xX]/.test(text) ? parseInt(text.replace(/^[+-]?0[xX]/, ''), 16) : parseInt(text, 10);
+          if (text.startsWith('-')) value = -value;
+        } else {
+          value = parseInt(text, 10);
+        }
+        const type: CType =
+          spec.length === 'll'
+            ? { kind: 'llong', unsigned: spec.conv === 'u' }
+            : spec.length === 'l'
+              ? { kind: 'long', unsigned: spec.conv === 'u' }
+              : spec.length === 'h'
+                ? { kind: 'short', unsigned: spec.conv === 'u' }
+                : { kind: 'int', unsigned: spec.conv === 'u' };
+        this.storeThroughPointer(pointer, type, num(value, type), file, line);
+        return;
+      }
+      case 'f':
+      case 'e':
+      case 'g':
+      case 'E':
+      case 'G': {
+        const type: CType = spec.length === 'l' ? { kind: 'double' } : { kind: 'float' };
+        this.storeThroughPointer(pointer, type, num(parseFloat(text), type), file, line);
+        return;
+      }
+      case 'c': {
+        this.storeThroughPointer(pointer, { kind: 'char' }, num(text.charCodeAt(0) & 0xff, { kind: 'char' }), file, line);
+        return;
+      }
+      case 's': {
+        this.writeStringThroughPointer(pointer, text, file, line);
+        return;
+      }
+      default:
+        fail(file, line, `scanf 暂不支持 %${spec.conv} 格式`, '支持 %d %ld %lld %u %f %lf %c %s %x。');
+    }
+  }
+
+  // =========================================================================
+  // 静态类型推导（用于 sizeof）
+  // =========================================================================
+
+  private staticType(expr: Expr, frame: FrameState | null): CType {
+    switch (expr.t) {
+      case 'num':
+        return expr.ctype;
+      case 'str':
+        return expr.ctype;
+      case 'ident': {
+        const cell = this.lookupCell(expr.name, frame);
+        if (cell) return cell.type;
+        return { kind: 'func' };
+      }
+      case 'unary': {
+        if (expr.op === '&') return ptrTo(this.staticType(expr.expr, frame));
+        if (expr.op === '*') {
+          const inner = this.staticType(expr.expr, frame);
+          if (inner.kind === 'ptr') return inner.base ?? { kind: 'void' };
+          return { kind: 'int' };
+        }
+        if (expr.op === 'pre++' || expr.op === 'pre--') return this.staticType(expr.expr, frame);
+        return { kind: 'int' };
+      }
+      case 'postfix':
+        return this.staticType(expr.expr, frame);
+      case 'binary': {
+        if (['==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(expr.op)) return { kind: 'int' };
+        const left = this.staticType(expr.left, frame);
+        const right = this.staticType(expr.right, frame);
+        if (left.kind === 'ptr') return left;
+        if (right.kind === 'ptr') return right;
+        if (left.kind === 'double' || right.kind === 'double') return { kind: 'double' };
+        if (left.kind === 'float' || right.kind === 'float') return { kind: 'float' };
+        return { kind: 'int' };
+      }
+      case 'assign':
+        return this.staticType(expr.target, frame);
+      case 'cond':
+        return this.staticType(expr.then, frame);
+      case 'comma':
+        return this.staticType(expr.right, frame);
+      case 'cast':
+        return expr.type;
+      case 'sizeofType':
+      case 'sizeofExpr':
+        return { kind: 'long', unsigned: true };
+      case 'index': {
+        const base = this.staticType(expr.base, frame);
+        if (base.kind === 'array') return arrayElemType(base) ?? { kind: 'int' };
+        if (base.kind === 'ptr') return base.base ?? { kind: 'int' };
+        return { kind: 'int' };
+      }
+      case 'member': {
+        const base = this.staticType(expr.base, frame);
+        let structType: CType | null = null;
+        if (expr.arrow && base.kind === 'ptr') structType = base.base ?? null;
+        else structType = base;
+        const def = structType?.struct;
+        const field = def?.fields.find((item) => item.name === expr.name);
+        if (field) return field.type;
+        return { kind: 'int' };
+      }
+      case 'call': {
+        if (expr.callee.t === 'ident') {
+          const fn = this.functions.get(expr.callee.name);
+          if (fn) return fn.retType;
+          if (expr.callee.name === 'malloc' || expr.callee.name === 'calloc') return ptrTo({ kind: 'void' });
+          if (expr.callee.name === 'strcpy') return ptrTo({ kind: 'char' });
+        }
+        return { kind: 'int' };
+      }
+      case 'new':
+        return expr.type.kind === 'array' ? ptrTo(expr.type.base ?? { kind: 'int' }) : ptrTo(expr.type);
+      case 'delete':
+        return { kind: 'void' };
+      case 'initList':
+        return { kind: 'void' };
+      default:
+        return { kind: 'int' };
+    }
+  }
+}
+
+/** 对外的“计算某个值的显示类型”，内部使用 */
+function valueTypeOf(value: CValue): CType {
+  switch (value.k) {
+    case 'num':
+      return value.t;
+    case 'ptr':
+      return { kind: 'ptr', base: value.elem };
+    case 'obj':
+      return value.t;
+    case 'fn':
+      return { kind: 'func' };
+    default:
+      return { kind: 'void' };
+  }
+}
+
+function isFloatType(type: CType): boolean {
+  return type.kind === 'float' || type.kind === 'double';
+}
+
+function isIntegerType(type: CType): boolean {
+  return (
+    type.kind === 'char' ||
+    type.kind === 'short' ||
+    type.kind === 'int' ||
+    type.kind === 'long' ||
+    type.kind === 'llong' ||
+    type.kind === 'bool' ||
+    type.kind === 'enum'
+  );
+}
+
+/** 执行程序并返回轨迹；不抛异常（顶层 runC 仍会再兜底） */
+export function executeProgram(options: ExecOptions): Trace {
+  return new Interp(options).run();
+}

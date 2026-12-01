@@ -17,6 +17,13 @@ function resolveIndex(step: Step, token: string | undefined): number | undefined
   if (!token) return undefined;
   const trimmed = token.trim();
   if (/^-?\d+$/.test(trimmed)) return Number(trimmed);
+  const arithmetic = /^([A-Za-z_]\w*)\s*([+-])\s*(\d+)$/.exec(trimmed);
+  if (arithmetic) {
+    const base = numericValue(findVar(step, arithmetic[1])?.val);
+    if (base === undefined) return undefined;
+    const delta = Number(arithmetic[3]);
+    return arithmetic[2] === '+' ? base + delta : base - delta;
+  }
   const variable = findVar(step, trimmed);
   return numericValue(variable?.val);
 }
@@ -34,8 +41,8 @@ export function buildFocus(step: Step): FocusInfo {
       continue;
     }
     const [, panelId, first, second] = match;
-    const row = resolveIndex(step, second === undefined ? undefined : first);
-    const col = resolveIndex(step, second);
+    const row = resolveIndex(step, first);
+    const col = second === undefined ? undefined : resolveIndex(step, second);
     if (second === undefined) {
       if (row === undefined) continue;
       const set = cells.get(panelId) ?? new Set<number>();

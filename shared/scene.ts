@@ -80,5 +80,21 @@ export interface Scene {
 }
 
 export function emptyScene(width = 320, height = 160): Scene {
-  return { width, height, nodes: [], edges: [] };
+  return {
+    width,
+    height,
+    nodes: [
+      {
+        id: 'empty-placeholder',
+        shape: 'label',
+        x: 12,
+        y: Math.max(20, height / 2 - 8),
+        w: width - 24,
+        h: 16,
+        label: '· 暂无数据 ·',
+        tone: 'slate',
+      },
+    ],
+    edges: [],
+  };
 }

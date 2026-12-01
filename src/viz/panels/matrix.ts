@@ -3,6 +3,7 @@
 import type { Scene, SceneNode } from '@shared/scene';
 import { formatValue, primitiveText } from '../data';
 import type { PanelContext } from '../types';
+import { pendingScene } from './shared';
 
 const PAD = 22;
 const ROW_HEAD = 26;
@@ -18,7 +19,7 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
     .find((item) => item.name === spec.id);
 
   if (!variable) {
-    return { width: 320, height: 90, nodes: [], edges: [], caption: `${label} · 尚未声明` };
+    return pendingScene(label, `${label} · 尚未声明`, 320, 90);
   }
   if (variable.val.k === 'prim') {
     return {
@@ -43,10 +44,23 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
 
   const obj = ctx.objects.get(variable.val.id);
   if (!obj?.rows || obj.rows.length === 0) {
-    return { width: 320, height: 90, nodes: [], edges: [], caption: `${label} · 尚未分配` };
+    return pendingScene(label, `${label} · 尚未分配`, 320, 90);
   }
 
-  const rows = obj.rows;
+  let rows = obj.rows;
+  if (spec.options.trim === '1') {
+    let maxRow = 0;
+    let maxCol = 0;
+    rows.forEach((row, rowIndex) => {
+      row.forEach((value, colIndex) => {
+        if (primitiveText(value) !== '0') {
+          maxRow = Math.max(maxRow, rowIndex);
+          maxCol = Math.max(maxCol, colIndex);
+        }
+      });
+    });
+    rows = rows.slice(0, Math.max(2, maxRow + 1)).map((row) => row.slice(0, Math.max(2, maxCol + 1)));
+  }
   const rowCount = rows.length;
   const colCount = Math.max(...rows.map((row) => row.length));
   const cellW = Math.max(24, Math.min(46, Math.floor(680 / Math.max(1, colCount + 1))));
