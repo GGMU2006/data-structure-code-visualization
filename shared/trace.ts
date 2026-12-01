@@ -43,6 +43,7 @@ export interface Frame {
 }
 
 export type ObjKind =
+  | 'scalar'
   | 'array'
   | 'matrix'
   | 'struct'

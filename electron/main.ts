@@ -112,7 +112,9 @@ function createWindow(): void {
     void win.loadURL(DEV_URL);
     if (process.env.CV_DEVTOOLS === '1') win.webContents.openDevTools({ mode: 'detach' });
   } else {
-    void win.loadURL('app://bundle/index.html');
+    const queryArg = process.argv.find((a) => a.startsWith('--smoke-query='));
+    const query = queryArg ? queryArg.slice('--smoke-query='.length) : '';
+    void win.loadURL(`app://bundle/index.html${query ? `?${query}` : ''}`);
   }
 
   win.webContents.once('did-finish-load', () => {

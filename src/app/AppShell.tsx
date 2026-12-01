@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react';
+import { routeKey, useRouter, routeTitle, type Route } from '@/app/router';
+import { TitleBar } from '@/components/TitleBar';
+import { NavRail } from '@/components/NavRail';
+import { Starfield } from '@/components/Starfield';
+import { CommandPalette } from '@/components/CommandPalette';
+import { useSettings } from '@/state/settings';
+import { ALGORITHMS } from '@content/catalog/registry';
+import { PROBLEMS } from '@content/problems/index';
+import type { AppInfo } from '@/types/global';
+import { HomePage } from '@/pages/HomePage';
+import { CatalogPage } from '@/pages/CatalogPage';
+import { AlgorithmPage } from '@/pages/AlgorithmPage';
+import { EditorPage } from '@/pages/EditorPage';
+import { ProblemsPage } from '@/pages/ProblemsPage';
+import { HandbookPage } from '@/pages/HandbookPage';
+import { SettingsPage } from '@/pages/SettingsPage';
+import { AboutPage } from '@/pages/AboutPage';
+
+function Page({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'home':
+      return <HomePage />;
+    case 'catalog':
+      return <CatalogPage category={route.category} />;
+    case 'algorithm':
+      return <AlgorithmPage id={route.id} />;
+    case 'editor':
+      return <EditorPage />;
+    case 'problems':
+      return <ProblemsPage />;
+    case 'handbook':
+      return <HandbookPage slug={route.slug} />;
+    case 'settings':
+      return <SettingsPage />;
+    case 'about':
+      return <AboutPage />;
+    default:
+      return <HomePage />;
+  }
+}
+
+function StatusBar({ info }: { info: AppInfo | null }) {
+  const { route } = useRouter();
+  return (
+    <footer className="statusbar">
+      <span className="statusbar__item">
+        <span className="dot dot--warn" /> 引擎接入中
+      </span>
+      <span className="statusbar__item">算法 {ALGORITHMS.length} 条</span>
+      <span className="statusbar__item">题库 {PROBLEMS.length} 题</span>
+      <span className="statusbar__item statusbar__item--hide">C/C++ · Python</span>
+      <span className="statusbar__spacer" />
+      <span className="statusbar__item statusbar__item--hide">{routeTitle(route)}</span>
+      <span className="statusbar__item">Ctrl K 命令面板</span>
+      <span className="statusbar__item">v{info?.version ?? '0.1.0'} · MIT</span>
+    </footer>
+  );
+}
+
+export function AppShell() {
+  const { route } = useRouter();
+  const theme = useSettings((state) => state.theme);
+  const reducedMotion = useSettings((state) => state.reducedMotion);
+  const fontSize = useSettings((state) => state.fontSize);
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [info, setInfo] = useState<AppInfo | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ui-font-size', `${fontSize}px`);
+  }, [fontSize]);
+
+  useEffect(() => {
+    let alive = true;
+    window.codeverse?.appInfo().then((value) => {
+      if (alive) setInfo(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(true);
+      } else if (event.key === 'Escape') {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <div className={`shell${reducedMotion ? ' is-reduced' : ''}`}>
+      <Starfield />
+      <div className="grid-floor" aria-hidden />
+      <TitleBar onOpenPalette={() => setPaletteOpen(true)} />
+      <div className="shell__body">
+        <NavRail />
+        <main className="shell__main" key={routeKey(route)}>
+          <Page route={route} />
+        </main>
+      </div>
+      <StatusBar info={info} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    </div>
+  );
+}

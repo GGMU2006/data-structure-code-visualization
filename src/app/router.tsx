@@ -1,0 +1,109 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import type { CategoryId } from '@content/catalog/types';
+import { CATEGORY_MAP } from '@content/catalog/categories';
+import { ALGORITHM_MAP } from '@content/catalog/registry';
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'catalog'; category?: CategoryId }
+  | { name: 'algorithm'; id: string }
+  | { name: 'editor' }
+  | { name: 'problems'; tag?: string }
+  | { name: 'handbook'; slug?: string }
+  | { name: 'settings' }
+  | { name: 'about' };
+
+interface RouterValue {
+  route: Route;
+  navigate: (route: Route) => void;
+  back: () => void;
+  canBack: boolean;
+}
+
+const RouterContext = createContext<RouterValue | null>(null);
+
+/** 支持通过 URL 查询参数深链（截图脚本与后续分享都会用到）：?route=catalog&category=sort */
+function initialRoute(): Route {
+  if (typeof window === 'undefined') return { name: 'home' };
+  const params = new URLSearchParams(window.location.search);
+  const route = params.get('route');
+  switch (route) {
+    case 'catalog':
+      return { name: 'catalog', category: (params.get('category') as CategoryId | null) ?? undefined };
+    case 'editor':
+      return { name: 'editor' };
+    case 'problems':
+      return { name: 'problems', tag: params.get('tag') ?? undefined };
+    case 'handbook':
+      return { name: 'handbook', slug: params.get('slug') ?? undefined };
+    case 'settings':
+      return { name: 'settings' };
+    case 'about':
+      return { name: 'about' };
+    default:
+      return { name: 'home' };
+  }
+}
+
+export function RouterProvider({ children }: { children: ReactNode }) {
+  const [stack, setStack] = useState<Route[]>(() => [initialRoute()]);
+
+  const navigate = useCallback((next: Route) => {
+    setStack((current) => [...current.slice(-40), next]);
+  }, []);
+
+  const back = useCallback(() => {
+    setStack((current) => (current.length > 1 ? current.slice(0, -1) : current));
+  }, []);
+
+  const value = useMemo<RouterValue>(
+    () => ({ route: stack[stack.length - 1], navigate, back, canBack: stack.length > 1 }),
+    [stack, navigate, back],
+  );
+
+  return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
+}
+
+export function useRouter(): RouterValue {
+  const value = useContext(RouterContext);
+  if (!value) throw new Error('useRouter 必须在 RouterProvider 内使用');
+  return value;
+}
+
+export function routeKey(route: Route): string {
+  switch (route.name) {
+    case 'catalog':
+      return `catalog:${route.category ?? 'all'}`;
+    case 'algorithm':
+      return `algorithm:${route.id}`;
+    case 'problems':
+      return `problems:${route.tag ?? 'all'}`;
+    case 'handbook':
+      return `handbook:${route.slug ?? 'index'}`;
+    default:
+      return route.name;
+  }
+}
+
+export function routeTitle(route: Route): string {
+  switch (route.name) {
+    case 'home':
+      return '总览';
+    case 'catalog':
+      return route.category ? (CATEGORY_MAP.get(route.category)?.name ?? '算法库') : '算法库';
+    case 'algorithm':
+      return ALGORITHM_MAP.get(route.id)?.title ?? '算法';
+    case 'editor':
+      return '代码转动画';
+    case 'problems':
+      return 'OJ 题库';
+    case 'handbook':
+      return '学习手册';
+    case 'settings':
+      return '设置';
+    case 'about':
+      return '关于';
+    default:
+      return '星码';
+  }
+}
