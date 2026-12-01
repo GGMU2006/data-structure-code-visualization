@@ -1,0 +1,33 @@
+appId: cn.starcode.codeverse
+productName: 星码 CodeVerse
+copyright: Copyright © 2026 GGMU2006
+asar: true
+directories:
+  output: release
+  buildResources: resources
+files:
+  - dist/**
+  - package.json
+extraResources:
+  - from: vendor/python
+    to: python
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  requestedExecutionLevel: asInvoker
+  artifactName: CodeVerse-${version}-${arch}-${target}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 星码 CodeVerse
+  artifactName: CodeVerse-Setup-${version}.${ext}
+portable:
+  artifactName: CodeVerse-${version}-portable.${ext}

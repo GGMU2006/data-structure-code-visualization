@@ -1,0 +1,30 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+export interface AppInfo {
+  version: string;
+  electron: string;
+  chrome: string;
+  node: string;
+  platform: string;
+  pythonReady: boolean;
+  packaged: boolean;
+}
+
+const api = {
+  platform: process.platform as string,
+  minimize: (): void => ipcRenderer.send('win:minimize'),
+  toggleMaximize: (): void => ipcRenderer.send('win:maximize-toggle'),
+  close: (): void => ipcRenderer.send('win:close'),
+  isMaximized: (): Promise<boolean> => ipcRenderer.invoke('win:is-maximized'),
+  onMaximizedChange: (callback: (maximized: boolean) => void): (() => void) => {
+    const handler = (_event: unknown, maximized: boolean) => callback(maximized);
+    ipcRenderer.on('win:maximized-change', handler);
+    return () => ipcRenderer.removeListener('win:maximized-change', handler);
+  },
+  openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:open-external', url),
+  appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
+};
+
+contextBridge.exposeInMainWorld('codeverse', api);
+
+export type CodeverseApi = typeof api;

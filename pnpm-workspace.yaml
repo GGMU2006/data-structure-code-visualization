@@ -1,0 +1,6 @@
+allowBuilds:
+  electron: true
+  esbuild: true
+  electron-winstaller: true
+minimumReleaseAgeExclude:
+  - marked@18.4.0

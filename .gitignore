@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+vendor/python/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

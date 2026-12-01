@@ -1,0 +1,80 @@
+/**
+ * 场景（Scene）模型 —— 所有可视化面板最终都归一成「节点 + 边 + 标签」的 SVG 场景。
+ * 布局函数只负责算坐标，渲染组件只负责画，二者解耦，方便无头测试。
+ */
+
+export type PanelKind =
+  | 'array'
+  | 'matrix'
+  | 'list'
+  | 'tree'
+  | 'treeArray'
+  | 'graphMatrix'
+  | 'graphEdges'
+  | 'stackQueue'
+  | 'hashChaining'
+  | 'interval'
+  | 'forest';
+
+export interface PanelSpec {
+  id: string;
+  kind: PanelKind;
+  label?: string;
+  /** 声明面板时附带的选项：field=next、left=lchild、deps=up,left、directed、weight=w 等 */
+  options: Record<string, string>;
+}
+
+export type SceneState =
+  | 'idle'
+  | 'active'
+  | 'visited'
+  | 'done'
+  | 'compare'
+  | 'focus'
+  | 'new'
+  | 'dead'
+  | 'selected';
+
+export type NodeShape = 'cell' | 'node' | 'frame' | 'label' | 'bar' | 'chip';
+
+export interface SceneNode {
+  id: string;
+  shape: NodeShape;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 主文本（单元格值 / 节点值 / 帧名） */
+  label: string;
+  /** 次级文本（下标 / 类型 / 变量名） */
+  sub?: string;
+  state?: SceneState;
+  /** 节点内部的分段标签（邻接矩阵表头等） */
+  tone?: 'default' | 'accent' | 'violet' | 'amber' | 'green' | 'rose' | 'slate';
+}
+
+export type EdgeShape = 'pointer' | 'edge' | 'thread' | 'dash' | 'arrow';
+
+export interface SceneEdge {
+  id: string;
+  shape: EdgeShape;
+  from: string;
+  to: string;
+  label?: string;
+  state?: SceneState;
+  /** 若给定，则走折线路径（相对坐标） */
+  via?: Array<[number, number]>;
+}
+
+export interface Scene {
+  width: number;
+  height: number;
+  nodes: SceneNode[];
+  edges: SceneEdge[];
+  /** 面板标题外附加的提示，如「堆顶」「当前栈顶」 */
+  caption?: string;
+}
+
+export function emptyScene(width = 320, height = 160): Scene {
+  return { width, height, nodes: [], edges: [] };
+}
