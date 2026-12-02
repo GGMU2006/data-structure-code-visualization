@@ -13,7 +13,7 @@
 
 ## 本次修复
 
-- **理论图解开盒即看**：点击“打开理论图解”后自动滚动到图解位置，不再因为图解在页面最底部而看起来“没有反应”。
+- **理论图解开盒即看**：点击“打开理论图解”后直接弹出全屏图解层，不再因为图解在页面最底部而看起来“没有反应”；点遮罩或“关闭图解”退出。
 - **数据结构课程补齐显式主题图解**：
   - Prim 最小生成树 → `mst` 图解；
   - Dijkstra → `shortest-path` 图解；
@@ -28,7 +28,7 @@
 
 - `pnpm typecheck` 通过。
 - **42 个测试文件、1062 个测试全部通过**。
-- smoke 验证 `route=knowledge&lecture=ds-prim&theory=1`：页面自动滚动到 Prim 图解，显示“已在树里 A、C / 跨割边取最小”，并只关联 Prim/Kruskal 动画。
+- smoke 验证 `route=knowledge&lecture=ds-prim&theory=1`：页面直接弹出 Prim 图解弹层，显示“已在树里 A、C / 跨割边取最小”，并只关联 Prim/Kruskal 动画。
 
 ## 已知限制
 

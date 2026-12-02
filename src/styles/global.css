@@ -2823,6 +2823,63 @@ body.is-resizing {
   flex-wrap: wrap;
 }
 
+.theory-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3vh 3vw;
+  background: rgba(0, 3, 8, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.theory-modal__panel {
+  width: min(1180px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 12px;
+  background: var(--bg-1);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.theory-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.theory-modal__head > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.theory-modal__head strong {
+  font-size: 14px;
+  color: var(--text-1);
+}
+
+.theory-modal .knowledge-theory-stage {
+  height: auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px 12px;
+}
+
+.theory-modal .concept-stage-v2 {
+  min-height: 620px;
+}
+
 .operation-banner {
   display: flex;
   align-items: center;

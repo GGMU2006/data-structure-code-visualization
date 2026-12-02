@@ -101,7 +101,6 @@ export function KnowledgeGraphPage() {
   const [showTheory, setShowTheory] = useState(route.name === 'knowledge' && route.theory === true);
   const [keyOnly, setKeyOnly] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
-  const theoryRef = useRef<HTMLDivElement>(null);
   const lecture = list.find((item) => item.id === selectedId) ?? list[0];
   const indexInList = lecture ? list.findIndex((item) => item.id === lecture.id) : -1;
   const prev = indexInList > 0 ? list[indexInList - 1] : undefined;
@@ -160,12 +159,6 @@ export function KnowledgeGraphPage() {
     const timer = window.setTimeout(() => detailRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 160);
     return () => window.clearTimeout(timer);
   }, [route, lecture?.id]);
-
-  useEffect(() => {
-    if (!showTheory) return;
-    const timer = window.setTimeout(() => theoryRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
-    return () => window.clearTimeout(timer);
-  }, [showTheory, theorySceneId]);
   const totalPoints = useMemo(() => LECTURES.reduce((sum, item) => sum + item.points.length, 0), []);
   const totalExamples = useMemo(() => LECTURES.reduce((sum, item) => sum + item.examples.length, 0), []);
 
@@ -458,12 +451,21 @@ export function KnowledgeGraphPage() {
       </div>
 
       {showTheory && theoryScene && (
-        <div ref={theoryRef}>
-          <Panel title="理论图解" subtitle="不执行代码，只用分镜讲清概念">
+        <div className="theory-modal" role="dialog" aria-modal="true" aria-label="理论图解" onMouseDown={() => setShowTheory(false)}>
+          <div className="theory-modal__panel" onMouseDown={(event) => event.stopPropagation()}>
+            <header className="theory-modal__head">
+              <div>
+                <span className="kicker">THEORY / 理论图解</span>
+                <strong>{lecture?.title}</strong>
+              </div>
+              <button type="button" className="mini-btn" onClick={() => setShowTheory(false)}>
+                关闭图解
+              </button>
+            </header>
             <div className="knowledge-theory-stage">
               <ConceptStage scene={theoryScene} />
             </div>
-          </Panel>
+          </div>
         </div>
       )}
     </div>
