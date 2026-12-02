@@ -115,7 +115,8 @@ export function routeKey(route: Route): string {
     case 'algorithm':
       return `algorithm:${route.id}`;
     case 'editor':
-      return `editor:${route.algo ?? ''}:${route.template ?? ''}`;
+      // 编辑器实例不应因 algo/template 参数被消费而重挂载，否则 stdin/工程状态会被重建。
+      return 'editor';
     case 'problems':
       return `problems:${route.tag ?? 'all'}:${route.focus ?? ''}`;
     case 'concepts':

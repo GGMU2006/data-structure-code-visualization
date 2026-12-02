@@ -8,7 +8,7 @@
 
 ```text
 pnpm typecheck       通过
-pnpm test            57 个测试文件、1101 个测试通过
+pnpm test            58 个测试文件、1102 个测试通过
 pnpm build           通过
 ```
 
@@ -33,8 +33,8 @@ pnpm build           通过
 | C05 | 部分修复，超范围明确降级 | `cppstl.ts`、`cppSupport.ts` | `string b=a` 后修改；`for(int &x:v)`；`string` 传值函数 | `ab zb`；`11 12`；`string` 传值函数返回 `needsRealCompiler=true`，不再用指针别名冒充 |
 | C06 | 已修复基础容器槽位 | `cppstl.ts`、`exec.ts` | `map[1]=7; erase(1); m[2]`；`vector resize(1)→resize(2)` | 均输出 `0`；map 新 key 写入默认 value；vector 扩展区间写默认 0 |
 | C07 | 已修复边界拒绝 | `exec.ts`、`cppstl.ts` | 63/64/65 字节 key、vector<string> push | 63 字节可用；64/65 字节在修改前返回“最多 63 字节”，不污染相邻槽 |
-| C08 | 已修复并实测 | `src/pages/EditorPage.tsx` | LCS 算法页 → 编辑器 → 打开输入 | Electron/CDP 实测 textarea 为 `ABCBDA BDCABA`；stdin 写入 sessionStorage，路由重挂载后恢复 |
-| C09 | 已修复判断与提示 | `src/editor/cppSupport.ts`、`EditorPage.tsx`、`ProblemCodeAnimation.tsx` | `unordered_set`、`deque`、`map<int,string>`、`vector<vector>` | 均判定需要真实编译器；徽章显示“真实 g++ · 无动画”；题库代码动画也走同一判断 |
+| C08 | 已修复并实测 | `src/pages/EditorPage.tsx`、`src/app/router.tsx` | LCS 算法页 → 编辑器 → 打开输入 | Electron/CDP 实测 textarea 为 `ABCBDA BDCABA`；stdin 写入 sessionStorage；`editor` routeKey 固定，不再因消费 algo/template 参数重挂载 |
+| C09 | 已修复判断与提示 | `src/editor/cppCapability.ts`、`cppSupport.ts`、`EditorPage.tsx`、`ProblemCodeAnimation.tsx` | `unordered_set`、`deque`、`map<int,string>`、`vector<vector>` | 统一 `analyzeCppSource`；徽章标题、运行去向、题库代码动画共用同一个 capability/reason |
 | C10 | 已修复 | `engine/pytracer/index.ts`、`TraceStatus.tsx` | Python 100 轮 + `print("DONE")`，`maxTraceSteps=20` | 无 DONE，`meta.truncated=true`、`meta.completed=false`；UI 不再显示完整执行结束 |
 | C11 | 已改为例题独立映射 | `content/lectures/types.ts`、`prog.ts`、`KnowledgeGraphPage.tsx` | 牛顿、switch、二分例题 | 牛顿/switch 不再继承 `search/binary-search`，显示待补全；二分例题显式映射 `search/binary-search` |
 | C12 | 已修复标签阶段 | `src/viz/panels/houses.ts`、`house-robber/main.cpp` | 5 / 2 7 9 3 1 的比较帧与写入帧 | 比较帧显示“当前 dp=…/尚未提交”，写入帧显示“dp=…/本次已写入 max”；13 间房仍全部绘制 |
@@ -49,8 +49,8 @@ pnpm build           通过
 2. **C04** 是词法层保护，不是完整 C++ 作用域/类型分析；同名变量和复杂宏仍可能被正则误判。当前已覆盖字符串、字符、行/块注释和常见引用 range-for。
 3. **C05** 只支持 `string` 复制、引用 range-for 和常见函数；`string` 传值函数参数会明确走真实编译器，不生成动画。
 4. **C06/C07** 使用固定教学容量（约 128 项、字符串槽 64 字节）；超限明确报错，不做动态容器。
-5. **C08** 修复了 stdin 生命周期并实测 LCS 带入；未逐一跑完所有算法/模板/深链/后退组合，未跑安装包 IPC。
-6. **C09** 能力判断仍以源码特征为主，没有独立 AST 能力分析器；UI、运行路径和题库动画已共享同一判断函数。
+5. **C08** 已修 routeKey 与 stdin 生命周期，并实测 LCS；未逐一跑完所有算法/模板/深链/后退组合，未跑安装包 IPC。
+6. **C09** 能力判断仍以源码特征为主，没有独立 AST 能力分析器；但 UI、运行路径、题库动画已共享 `analyzeCppSource`。
 7. **C11** 只给二分例题建立了显式映射；其余未建映射的例题现在会显示“待补全”，不再冒充分已覆盖。
 8. **C12** 通过面板 directive 的 `compareLine/writeLine` 标记阶段；如果算法源码行号改动，需要同步更新这两个选项。
 9. 本轮没有重新打包、没有替换安装版、没有发布；浏览器验证使用开发构建和隔离的 Electron 会话。

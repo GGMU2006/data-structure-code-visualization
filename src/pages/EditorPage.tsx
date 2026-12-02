@@ -17,7 +17,7 @@ import { projectFromTemplate, useProject, type Project } from '@/state/project';
 import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
-import { CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
+import { analyzeCppSource, CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
 import { copyText } from '@/utils/clipboard';
 import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
@@ -665,7 +665,8 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
 
   const activeLine = trace && !stale && step && step.file === activeFile?.id ? step.line : undefined;
   const note = debugNote ?? step?.explain?.note;
-  const usesRealCompiler = project.language === 'cpp' && needsRealCompiler(runFile?.source ?? '');
+  const capability = project.language === 'cpp' ? analyzeCppSource(runFile?.source ?? '') : { mode: 'animate' as const, features: [] };
+  const usesRealCompiler = capability.mode === 'real';
   const dismissEditorGuide = () => {
     setShowEditorGuide(false);
     try {
@@ -700,7 +701,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
               tone={usesRealCompiler ? (cxxReady ? 'amber' : 'rose') : 'cyan'}
               title={
                 usesRealCompiler
-                  ? '这段代码使用 STL/string/class/template，动画子集无法生成轨迹；运行时会切换真实 g++。'
+                  ? capability.reason ?? '这段代码需要真实 g++ 编译。'
                   : '当前代码在动画子集内，运行时生成逐行轨迹。'
               }
             >
