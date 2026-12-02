@@ -28,7 +28,7 @@ horse 与 ros。dp[1][1]：h 对 r 不同，min(0,1,1) + 1 = 1；dp[3][1]：r �
 
 ## 代码是怎么跑的
 
-第 4 行 @panel dp kind=matrix label=dp 表 trim=1。第 14–17 行铺第 0 列、第 18–21 行铺第 0 行，动画里两条边先被写满。第 28 行判断相同后第 31 行直接继承左上（第 29 行 @kind write）；不同时第 34–40 行用 best 依次比上、左两格，第 41 行 @kind write 后第 44 行写入 best + 1。第 48 行 @kind answer 标在 printf 前。第 13 行的 @note 写状态定义，第 33 行说明三种操作对应哪三格。
+第 4 行 @panel dp kind=matrix label=dp 表 trim=1。第 14–17 行铺第 0 列、第 18–21 行铺第 0 行，动画里两条边先被写满。第 28 行判断相同后第 31 行直接继承左上（第 29 行 @kind write）；不同时第 34–40 行用 best 依次比上、左两格，第 41 行 @kind write 后第 44 行写入 best + 1。第 48 行 @kind answer 标在 cout 前。第 13 行的 @note 写状态定义，第 33 行说明三种操作对应哪三格。
 
 ## 为什么这样不会错
 

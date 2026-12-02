@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '把前驱的 next 指向待删结点的后继，再把结点 free 掉。',
   difficulty: 2,
   tags: ['链表', '指针', 'free'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数，第三行删除位置 pos（1 基）',
     presets: [

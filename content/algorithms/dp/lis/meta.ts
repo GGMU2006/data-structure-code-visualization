@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '以每个元素结尾回顾前面所有元素，把比自己小的最优长度接上来。',
   difficulty: 2,
   tags: ['DP', '子序列', 'LeetCode 300'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数',
     presets: [

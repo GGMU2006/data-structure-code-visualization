@@ -11,7 +11,7 @@ export type Route =
   | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'concepts' }
   | { name: 'concept'; id: string }
-  | { name: 'knowledge' }
+  | { name: 'knowledge'; lecture?: string; theory?: boolean }
   | { name: 'handbook'; slug?: string }
   | { name: 'settings' }
   | { name: 'about' }
@@ -50,7 +50,7 @@ function initialRoute(): Route {
       return id ? { name: 'concept', id } : { name: 'concepts' };
     }
     case 'knowledge':
-      return { name: 'knowledge' };
+      return { name: 'knowledge', lecture: params.get('lecture') ?? undefined, theory: params.get('theory') === '1' };
     case 'handbook':
       return { name: 'handbook', slug: params.get('slug') ?? undefined };
     case 'settings':
@@ -104,7 +104,7 @@ export function routeKey(route: Route): string {
     case 'concept':
       return `concept:${route.id}`;
     case 'knowledge':
-      return 'knowledge';
+      return `knowledge:${route.lecture ?? ''}:${route.theory ? '1' : '0'}`;
     case 'handbook':
       return `handbook:${route.slug ?? 'index'}`;
     default:

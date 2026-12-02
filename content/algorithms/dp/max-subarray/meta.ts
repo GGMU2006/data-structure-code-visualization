@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '以每个位置结尾考虑：前面的和是负资产就丢掉，只保留正贡献。',
   difficulty: 1,
   tags: ['DP', '线性递推', 'LeetCode 53'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数（可含负数）',
     presets: [

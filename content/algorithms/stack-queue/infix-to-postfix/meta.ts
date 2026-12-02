@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '操作数直接输出、运算符在栈里比优先级，把中缀式改写成后缀式。',
   difficulty: 3,
   tags: ['栈', '表达式', '优先级'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行中缀表达式（操作数为单个小写字母，可含 + - * / 与括号，不含空格）',
     presets: [

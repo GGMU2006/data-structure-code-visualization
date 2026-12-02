@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '只存下三角，上三角元素通过 A[i][j]=A[j][i] 反查。',
   difficulty: 2,
   tags: ['矩阵', '压缩存储', '下三角'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行阶数 n，接下来 n 行每行 n 个整数（对称矩阵）',
     presets: [

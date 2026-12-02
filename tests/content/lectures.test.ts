@@ -4,6 +4,7 @@ import { PLANNED } from '@content/catalog/plan';
 import { CONCEPTS } from '@content/concepts/index';
 import { LECTURES } from '@content/lectures/index';
 import { linksForLecture } from '@/lectures/link';
+import { theorySceneForLecture } from '@/lectures/scenes';
 
 describe('讲义知识图谱数据', () => {
   it('数据结构 9 份、算法 27 份，顺序连续', () => {
@@ -38,6 +39,34 @@ describe('讲义知识图谱数据', () => {
     }
     const linkCount = LECTURES.filter((lecture) => linksForLecture(lecture).algorithms.length > 0).length;
     expect(linkCount).toBeGreaterThanOrEqual(28);
+  });
+
+  it('算法设计讲义能关联到动画或理论图解', () => {
+    const covered = LECTURES.filter((lecture) => {
+      const links = linksForLecture(lecture);
+      return links.algorithms.length > 0 || Boolean(theorySceneForLecture(lecture));
+    });
+    expect(covered.length).toBeGreaterThanOrEqual(33);
+    for (const lecture of LECTURES) {
+      const links = linksForLecture(lecture);
+      const specific = links.missing.filter((label) => label !== '该讲义的动画尚未覆盖');
+      if (specific.length > 0) {
+        expect(theorySceneForLecture(lecture), `${lecture.id} 缺少待补全项的理论图解`).toBeTruthy();
+      }
+    }
+    const lp = LECTURES.find((lecture) => /线性规划/.test(lecture.title));
+    const np = LECTURES.find((lecture) => /NP/.test(lecture.title));
+    const svm = LECTURES.find((lecture) => /SVM|支持向量机/.test(lecture.title));
+    expect(lp && theorySceneForLecture(lp)).toBe('lp');
+    expect(np && theorySceneForLecture(np)).toBe('np');
+    expect(svm && theorySceneForLecture(svm)).toBe('svm');
+  });
+
+  it('每份讲义至少有算法动画或理论图解', () => {
+    for (const lecture of LECTURES) {
+      const links = linksForLecture(lecture);
+      expect(links.algorithms.length > 0 || Boolean(theorySceneForLecture(lecture)), `${lecture.id} 没有可视化入口`).toBe(true);
+    }
   });
 
   it('计划清单与已上线算法数量一致，新增算法已登记', () => {

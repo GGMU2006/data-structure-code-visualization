@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '面值从大到小贪心不一定最优，用 DP 最优值当场对照。',
   difficulty: 2,
   tags: ['贪心', '反例', '零钱兑换'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n 与金额 amount，第二行 n 种纸币面值',
     presets: [

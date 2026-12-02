@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '从一棵只有一个顶点的树开始，每次贪心挑一条连接树内外的最小边。',
   difficulty: 3,
   tags: ['最小生成树', '贪心', '无向图'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v w（无向带权边，顶点从 0 编号）',
     presets: [

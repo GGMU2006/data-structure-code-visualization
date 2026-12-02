@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '每个结点带 prev 与 next 两个指针，插入删除都要维护两个方向。',
   difficulty: 2,
   tags: ['链表', '双链表', '指针'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数，第三行插入位置 pos 与值 x，第四行删除位置 dpos',
     presets: [

@@ -14,7 +14,7 @@
 5. 依次输出 9、1、7、3，最后 `top` 变成 `NULL`，结果 `4 9 1 7 3`。
 
 ## 代码是怎么跑的
-第 14 行 `SNode *top = NULL;` 表示空栈。第 20–21 行申请结点并填值，第 25 行 `node->next = top` 先接上原栈顶，第 26 行 `top = node` 再改栈顶指针。第 30 行 `while (top != NULL)` 控制出栈，第 31 行用 `p` 记住原栈顶，第 35 行 `top = top->next` 后移，第 36 行 `free(p)` 释放。
+第 14 行 `SNode *top = nullptr;` 表示空栈。第 20–21 行申请结点并填值，第 25 行 `node->next = top` 先接上原栈顶，第 26 行 `top = node` 再改栈顶指针。第 30 行 `while (top != nullptr)` 控制出栈，第 31 行用 `p` 记住原栈顶，第 35 行 `top = top->next` 后移，第 36 行 `delete p` 释放。
 第 15 行的 `@note` 点明「链栈的栈顶就是单链表的表头」；第 24 行的 `@note` 说明入栈的两句顺序；第 28 行的 `@note` 说明出栈要读值、后移、释放三步。第 22 行的 `@kind write` 让动画在头插时高亮 `node->next` 与 `top`。
 
 ## 为什么这样不会错

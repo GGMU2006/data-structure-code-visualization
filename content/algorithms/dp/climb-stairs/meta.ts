@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '每次跨 1 阶或 2 阶，走到第 n 阶的方案数就是前两阶方案数之和。',
   difficulty: 1,
   tags: ['DP', '线性递推', 'LeetCode 70'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行一个整数 n（台阶数）',
     presets: [

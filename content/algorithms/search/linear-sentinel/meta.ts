@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '把关键字放进 0 号哨兵，从表尾往前找，循环无需判断越界。',
   difficulty: 1,
   tags: ['查找', '哨兵', '顺序表'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数，第三行待查关键字 key（0 号位置留给哨兵）',
     presets: [

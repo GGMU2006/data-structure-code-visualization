@@ -47,7 +47,7 @@ export function AlgorithmPage({ id }: { id: string }) {
         }
         const request: EngineRequest = {
           reqId,
-          language: 'c',
+          language: 'cpp',
           files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
           entry: meta.entry,
           stdin,

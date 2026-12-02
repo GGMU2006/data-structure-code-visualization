@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '把数组首尾相接，入队出队都靠取模后移，元素永远不用搬家。',
   difficulty: 2,
   tags: ['队列', '取模', '先进先出'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数入队，第三行出队个数 k，第四行 m，第五行 m 个整数再次入队',
     presets: [

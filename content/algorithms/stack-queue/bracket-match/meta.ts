@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '左括号入栈，右括号就和栈顶配对，最后栈空才算合法。',
   difficulty: 1,
   tags: ['栈', '字符串', '匹配'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行不含空格的括号串（只含 ( ) [ ] { }）',
     presets: [

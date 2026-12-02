@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '维护一个下标栈，新元素一来就把比它小的栈顶全部弹掉并记答案。',
   difficulty: 2,
   tags: ['栈', '单调栈', '下一个更大元素'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数（对每个元素求它右边第一个更大的数）',
     presets: [

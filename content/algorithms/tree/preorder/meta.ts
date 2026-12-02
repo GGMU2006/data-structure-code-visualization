@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '按“根-左-右”的顺序访问每个结点，用递归实现。',
   difficulty: 1,
   tags: ['二叉树', '递归', '先序'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行先序序列，-1 表示空子树（结点数不超过 8）',
     presets: [

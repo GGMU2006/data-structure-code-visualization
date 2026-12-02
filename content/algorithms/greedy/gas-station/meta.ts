@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '累计油量一旦为负就换起点，最后用总油量判断有解。',
   difficulty: 2,
   tags: ['贪心', '前缀和', 'LeetCode 134'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n；第二行 n 个 gas[i]；第三行 n 个 cost[i]',
     presets: [

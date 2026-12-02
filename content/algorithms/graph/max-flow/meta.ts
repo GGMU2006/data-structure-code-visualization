@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: 'BFS 每次找一条边数最少的增广路，沿残量网络推流直到走不通。',
   difficulty: 3,
   tags: ['最大流', 'BFS', '残量网络'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label:
       '输入格式：第一行 n m s t（顶点数、有向边数、源点、汇点），随后 m 行每行 u v cap（有向边 u→v 的容量，顶点从 0 编号）',

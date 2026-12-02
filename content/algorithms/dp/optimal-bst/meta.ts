@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '区间 DP 枚举根结点，让高频关键字的查找深度更浅，求最小的加权查找代价。',
   difficulty: 3,
   tags: ['区间 DP', '二叉搜索树', '期望查找代价'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n（关键字个数），第二行 n 个整数表示各关键字的查找频率（权值）',
     presets: [

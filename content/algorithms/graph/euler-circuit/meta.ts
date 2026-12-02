@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '一路走到死路再退回拼接，栈弹出顺序倒过来就是欧拉回路或路径。',
   difficulty: 3,
   tags: ['欧拉路', 'Hierholzer', '栈'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label:
       '输入格式：第一行 n m（顶点数、无向边数），随后 m 行每行 u v（一条无向边，顶点从 0 编号，两点间允许重边）',

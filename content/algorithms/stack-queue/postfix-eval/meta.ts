@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '操作数入栈，遇到运算符就弹出两个数算完再压回去，最后只剩答案。',
   difficulty: 2,
   tags: ['栈', '表达式', '求值'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 token 个数 k，第二行 k 个以空格分隔的 token（整数或 + - * /）',
     presets: [

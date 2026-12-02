@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '右指针扩张、左指针跳过重复，窗口始终无重复字符。',
   difficulty: 2,
   tags: ['滑动窗口', '哈希', 'LeetCode 3'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行不含空格的小写字符串（长度 <= 10）',
     presets: [

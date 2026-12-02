@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '预处理 next 数组，失配时模式串跳转、主串指针不回退。',
   difficulty: 3,
   tags: ['字符串', 'next 数组', 'KMP'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行主串 S，第二行模式串 T（均不含空格，长度不超过 10）',
     presets: [

@@ -72,7 +72,7 @@ export function CatalogPage({ category }: { category?: CategoryId }) {
         description={
           selected
             ? selected.description
-            : `${plannedTotal} 条算法的交互动画：真实 C 代码、逐行讲解、可编辑输入与 OJ 关联。`
+            : `${plannedTotal} 条算法的交互动画：真实 C++ 代码、逐行讲解、可编辑输入与 OJ 关联。`
         }
         actions={
           <>

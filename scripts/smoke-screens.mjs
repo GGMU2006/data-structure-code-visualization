@@ -41,6 +41,9 @@ const SHOTS = [
   { file: '27-knowledge.png', query: 'route=knowledge', wait: 1800 },
   { file: '28-editor-compile.png', query: 'route=editor&template=cpp-sort&autorun=1&compile=1', wait: 8500 },
   { file: '29-editor-huffman.png', query: 'route=editor&algo=tree/huffman&autorun=1', wait: 5200 },
+  { file: '30-concept-stack.png', query: 'route=concept&id=stack', wait: 2600 },
+  { file: '31-concept-dp.png', query: 'route=concept&id=dp', wait: 2600 },
+  { file: '32-knowledge-theory.png', query: 'route=knowledge&lecture=algo-p13-linear-programming&theory=1', wait: 2200 },
 ];
 
 let failed = 0;

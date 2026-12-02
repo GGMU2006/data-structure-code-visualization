@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '对速度二分：判定函数单调，找最小的可行速度。',
   difficulty: 3,
   tags: ['二分答案', '单调性', 'LeetCode 875'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n 与限时 h，第二行 n 堆香蕉的数量',
     presets: [

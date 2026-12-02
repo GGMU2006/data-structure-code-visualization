@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '反复摘掉入度为 0 的顶点，得到的线性序列满足所有前驱都在前。',
   difficulty: 2,
   tags: ['有向图', '入度', 'AOV'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、活动数），随后 m 行每行 u v（有向边 u→v，顶点从 0 编号）',
     presets: [

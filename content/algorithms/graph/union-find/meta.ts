@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '用一棵树表示一个集合，查根判断归属，挂根完成合并。',
   difficulty: 2,
   tags: ['并查集', '路径压缩', '集合'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（元素个数、合并次数），随后 m 行每行 a b（把 a 与 b 所在集合合并）',
     presets: [

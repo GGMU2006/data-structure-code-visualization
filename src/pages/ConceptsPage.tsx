@@ -4,6 +4,8 @@ import type { Trace } from '@shared/trace';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import { useRouter } from '@/app/router';
 import { CONCEPTS, CONCEPT_MAP } from '@content/concepts/index';
+import { sceneFor } from '@content/concepts/scenes';
+import { ConceptStage } from '@/concepts/ConceptStage';
 import { getAlgorithm } from '@content/catalog/registry';
 import { problemsForAlgorithm } from '@content/problems/links';
 import { PlayerView } from '@/player/PlayerView';
@@ -28,6 +30,7 @@ export function ConceptsPage() {
       <div className="concept-grid">
         {CONCEPTS.map((topic, index) => {
           const meta = getAlgorithm(topic.algorithmId);
+          const scene = sceneFor(topic.id);
           return (
             <button key={topic.id} type="button" className="concept-card" onClick={() => navigate({ name: 'concept', id: topic.id })}>
               <span className="concept-card__index mono">{String(index + 1).padStart(2, '0')}</span>
@@ -36,7 +39,8 @@ export function ConceptsPage() {
                 <span className="concept-card__summary">{topic.summary}</span>
                 <span className="concept-card__meta">
                   <Chip tone="slate">{topic.points.length} 个要点</Chip>
-                  {meta && <Chip tone="cyan">{meta.title}</Chip>}
+                  {scene && <Chip tone="violet">{scene.frames.length} 帧图解</Chip>}
+                  {meta && <Chip tone="cyan">关联：{meta.title}</Chip>}
                 </span>
               </span>
               <span className="concept-card__arrow" aria-hidden>
@@ -54,6 +58,7 @@ export function ConceptPage({ id }: { id: string }) {
   const { navigate } = useRouter();
   const topic = CONCEPT_MAP.get(id);
   const meta = topic ? getAlgorithm(topic.algorithmId) : undefined;
+  const scene = sceneFor(id);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +69,7 @@ export function ConceptPage({ id }: { id: string }) {
   const next = CONCEPTS[index + 1];
 
   useEffect(() => {
-    if (!meta) return;
+    if (!meta || scene) return;
     let cancelled = false;
     const reqId = `concept-${Date.now().toString(36)}`;
     setRunning(true);
@@ -74,7 +79,7 @@ export function ConceptPage({ id }: { id: string }) {
     void window.codeverse
       ?.runEngine({
         reqId,
-        language: 'c',
+        language: 'cpp',
         files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
         entry: meta.entry,
         stdin,
@@ -95,7 +100,7 @@ export function ConceptPage({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [meta?.id]);
+  }, [meta?.id, scene]);
 
   const related = useMemo(() => (meta ? problemsForAlgorithm(meta) : []), [meta]);
 
@@ -116,7 +121,7 @@ export function ConceptPage({ id }: { id: string }) {
           <p className="page-desc">{topic.summary}</p>
           <div className="chip-row">
             {meta && <Chip tone="cyan">{meta.title}</Chip>}
-            <Chip tone="slate">无代码 · 只看动画</Chip>
+            <Chip tone={scene ? 'violet' : 'slate'}>{scene ? '独立图解分镜 · 无代码' : '无代码 · 只看动画'}</Chip>
           </div>
         </div>
         <div className="concept-header__actions">
@@ -168,7 +173,11 @@ export function ConceptPage({ id }: { id: string }) {
         </div>
       )}
 
-      {trace ? (
+      {scene ? (
+        <div className="concept-stage">
+          <ConceptStage scene={scene} />
+        </div>
+      ) : trace ? (
         <div className="concept-stage">
           <PlayerView
             trace={trace}

@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '行优先存储：前 i 行整行跳过，第 i 行再数 j 个元素。',
   difficulty: 1,
   tags: ['数组', '地址计算', '行优先'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行 6 个整数 m n base size i j（行数、列数、基址、元素字节数、目标行列）',
     presets: [

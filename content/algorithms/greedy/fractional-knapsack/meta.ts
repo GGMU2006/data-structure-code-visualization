@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '按单位重量价值从高到低装，最后一件可以切开。',
   difficulty: 2,
   tags: ['贪心', '背包', '排序'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n 与容量 cap，接下来 n 行每行重量 w 价值 v',
     presets: [

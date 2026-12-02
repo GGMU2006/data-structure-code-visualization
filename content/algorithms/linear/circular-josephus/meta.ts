@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: 'n 个人围成一圈报数，报到 m 的人出列，输出完整的出列顺序。',
   difficulty: 2,
   tags: ['循环链表', '指针', '约瑟夫环'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行两个整数 n（人数）与 m（报数上限）',
     presets: [

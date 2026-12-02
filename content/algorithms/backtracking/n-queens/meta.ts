@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '逐行放皇后，列与对角线冲突即剪枝，找到解就记表。',
   difficulty: 3,
   tags: ['回溯', '棋盘', '剪枝'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一个整数 N（N <= 6），输出解的个数与每种摆法',
     presets: [

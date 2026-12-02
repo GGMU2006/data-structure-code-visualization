@@ -28,7 +28,7 @@ dp[i][j] 是只看前 i 件物品、容量 j 时的最大价值；第 i 件不�
 
 ## 代码是怎么跑的
 
-第 3 行 @panel dp kind=matrix label=dp 表 trim=1 画出二维表，行是物品、列是容量。第 20 行先继承 dp[i-1][j]，第 21–22 行 @kind compare 的比较处用 @focus dp[i][j], dp[i-1][j] 让同一列上下对照，命中后第 24 行 @kind write 标在第 26 行赋值前，写入 dp[i-1][j-w[i]] + v[i]。第 30–31 行用 @note 与 @focus dp[n][cap] 标出答案，第 32 行 printf 输出。第 16 行的 @note 提示比较放与不放，第 25 行写“放”这一支的来源。
+第 3 行 @panel dp kind=matrix label=dp 表 trim=1 画出二维表，行是物品、列是容量。第 20 行先继承 dp[i-1][j]，第 21–22 行 @kind compare 的比较处用 @focus dp[i][j], dp[i-1][j] 让同一列上下对照，命中后第 24 行 @kind write 标在第 26 行赋值前，写入 dp[i-1][j-w[i]] + v[i]。第 30–31 行用 @note 与 @focus dp[n][cap] 标出答案，第 32 行 cout 输出。第 16 行的 @note 提示比较放与不放，第 25 行写“放”这一支的来源。
 
 ## 为什么这样不会错
 

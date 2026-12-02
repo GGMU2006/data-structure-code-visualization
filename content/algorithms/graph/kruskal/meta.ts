@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '边按权值从小到大排队，用并查集判断每条边会不会成环。',
   difficulty: 3,
   tags: ['最小生成树', '并查集', '贪心'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v w（无向带权边，顶点从 0 编号）',
     presets: [

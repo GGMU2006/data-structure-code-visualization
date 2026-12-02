@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '主串每个起点都逐个字符比对，失配就整体后移一位。',
   difficulty: 1,
   tags: ['字符串', '模式匹配', '暴力'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行主串 S，第二行模式串 T（均不含空格，长度不超过 10）',
     presets: [

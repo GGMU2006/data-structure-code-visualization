@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '依次给每个左点找右点，被占了就递归请旧搭档让位，直到配不上为止。',
   difficulty: 3,
   tags: ['二分图', '最大匹配', '增广路'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label:
       '输入格式：第一行 n m e（左部点数、右部点数、可匹配边数），随后 e 行每行 u v（左点 u 与右点 v 相连，左右都从 0 编号）',

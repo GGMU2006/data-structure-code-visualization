@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '一条路走到底，走不通再回溯，递归调用栈就是搜索路径。',
   difficulty: 2,
   tags: ['图', '递归', '遍历'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v（一条无向边，顶点从 0 编号）',
     presets: [

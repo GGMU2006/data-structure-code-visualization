@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '每个顶点挂一条弧结点链，只存真正存在的边，稀疏图省空间。',
   difficulty: 2,
   tags: ['图', '链表', '存储结构'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v w（顶点从 0 编号）',
     presets: [

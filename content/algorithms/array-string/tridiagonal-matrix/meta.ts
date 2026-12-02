@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '只有三条对角线非零，3n-2 个格子就够存。',
   difficulty: 3,
   tags: ['矩阵', '压缩存储', '三对角'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行阶数 n，接下来 n 行每行 n 个整数（三对角矩阵）',
     presets: [

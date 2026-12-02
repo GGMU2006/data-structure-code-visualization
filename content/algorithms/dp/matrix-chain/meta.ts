@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '按区间长度从小到大填表，枚举最后一处分隔，求矩阵连乘的最少标量乘法次数。',
   difficulty: 3,
   tags: ['区间 DP', '矩阵连乘', '最优括号方案'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n（矩阵个数），第二行 n+1 个整数 p0..pn；第 i 个矩阵的规模是 p[i-1] × p[i]',
     presets: [

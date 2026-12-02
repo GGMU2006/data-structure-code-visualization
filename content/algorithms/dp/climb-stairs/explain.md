@@ -28,7 +28,7 @@
 
 ## 代码是怎么跑的
 
-第 4 行 int dp[105] 对应 @panel dp kind=array label=dp 表 count=len，数组长度随输入 n 变化。第 17–22 行是填表循环，第 18 行 @kind write 标在第 21 行赋值之前，第 19 行 @focus dp[i], dp[i-1], dp[i-2] 让三格同时高亮、箭头也画得出来。第 23 行 @kind answer 落在第 25 行 printf 上，最后一步专门点亮 dp[n]。第 10 行的 @note 写状态定义，第 20 行的 @note 写转移方程。
+第 4 行 int dp[105] 对应 @panel dp kind=array label=dp 表 count=len，数组长度随输入 n 变化。第 17–22 行是填表循环，第 18 行 @kind write 标在第 21 行赋值之前，第 19 行 @focus dp[i], dp[i-1], dp[i-2] 让三格同时高亮、箭头也画得出来。第 23 行 @kind answer 落在第 25 行 cout 上，最后一步专门点亮 dp[n]。第 10 行的 @note 写状态定义，第 20 行的 @note 写转移方程。
 
 ## 为什么这样不会错
 

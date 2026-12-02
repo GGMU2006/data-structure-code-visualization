@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '每件物品只能取一次，在容量限制下让总价值最大。',
   difficulty: 2,
   tags: ['DP', '背包', '二维表'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n 与容量 cap，接下来 n 行每行 w[i] v[i]',
     presets: [

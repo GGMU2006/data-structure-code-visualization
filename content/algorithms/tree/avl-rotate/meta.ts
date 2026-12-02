@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: 'LL/RR 各一次单旋，LR/RL 需要两次旋转。',
   difficulty: 3,
   tags: ['AVL', '旋转', '平衡因子'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行 12 个整数，按顺序分成 4 组，每组 3 个依次插入',
     presets: [

@@ -729,7 +729,7 @@ describe('新增算法验证 · dp/matrix-chain（矩阵链乘）', () => {
 
   it('边界：单矩阵 / n=2 / 极端维度', () => {
     const boundary = [
-      { n: 1, dims: [7] },
+      { n: 1, dims: [7, 7] },
       { n: 2, dims: [1, 1, 1] },
       { n: 2, dims: [20, 20, 20] },
       { n: 6, dims: new Array<number>(7).fill(20) },

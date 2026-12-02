@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '相邻两间不能同时偷，每一间房都做“偷”与“不偷”的取舍。',
   difficulty: 1,
   tags: ['DP', '线性递推', 'LeetCode 198'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个非负整数表示每间房的金额',
     presets: [

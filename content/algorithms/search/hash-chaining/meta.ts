@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '冲突的关键字挂成一条链，桶数组只存每条链的头指针。',
   difficulty: 2,
   tags: ['哈希', '链表', '冲突处理'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n p q（关键字数、桶数、查询数），第二行 n 个关键字，第三行 q 个待查关键字',
     presets: [

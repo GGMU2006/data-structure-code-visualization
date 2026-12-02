@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '排序后按起点枚举，超过剩余金额就剪枝，允许重复选同一数。',
   difficulty: 2,
   tags: ['回溯', '组合', '剪枝'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n 与目标和 target，第二行 n 个互不相同的候选数',
     presets: [

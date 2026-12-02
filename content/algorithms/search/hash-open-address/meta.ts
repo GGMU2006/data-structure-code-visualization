@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '冲突了就按线性探测往后找空槽，所有元素都住在表内。',
   difficulty: 3,
   tags: ['哈希', '探测', '冲突处理'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n size q（关键字数、表长、查询数），第二行 n 个关键字，第三行 q 个待查关键字',
     presets: [

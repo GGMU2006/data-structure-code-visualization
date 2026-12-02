@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '队头队尾都能进出：front 前插、rear 后插，两端出队都不用搬元素。',
   difficulty: 2,
   tags: ['队列', '双端队列', '指针'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n，第二行 n 个整数（按下标奇偶交替从队头 / 队尾插入）',
     presets: [

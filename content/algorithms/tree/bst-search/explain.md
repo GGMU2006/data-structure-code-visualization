@@ -12,7 +12,7 @@
 查找路径面板显示 45 24 37，输出 `path: 45 24 37` 和 `found 37`；若查 50，会在 53 之后走向空指针，输出 `not found 50`。
 
 ## 代码是怎么跑的
-`search` 用 `while (p != NULL)` 迭代，每轮把 `p->data` 写进 `path[pcnt-1]`，再比较 `key == p->data`。`@kind write` 与 `@focus` 挂在记录路径处，路径数组面板逐个长出格子；`@kind compare` 标出比较动作。树面板高亮查找经过的结点，路径面板就是这条链。
+`search` 用 `while (p != nullptr)` 迭代，每轮把 `p->data` 写进 `path[pcnt-1]`，再比较 `key == p->data`。`@kind write` 与 `@focus` 挂在记录路径处，路径数组面板逐个长出格子；`@kind compare` 标出比较动作。树面板高亮查找经过的结点，路径面板就是这条链。
 
 ## 为什么这样不会错
 - 二叉排序树保证小的全在左、大的全在右，选错方向不可能找到目标。

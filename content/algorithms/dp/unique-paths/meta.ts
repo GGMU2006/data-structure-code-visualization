@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '只能向右或向下走，每个格子的路径数等于上方与左方之和。',
   difficulty: 2,
   tags: ['DP', '网格', 'LeetCode 62'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行两个整数 m 与 n（行数 列数）',
     presets: [

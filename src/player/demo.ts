@@ -4,8 +4,8 @@ import type { Obj, Step, Trace, Val } from '@shared/trace';
 import type { PanelSpec } from '@shared/scene';
 import { computeStats } from '@shared/trace';
 
-export const DEMO_SOURCE = `#include <stdio.h>
-
+export const DEMO_SOURCE = `#include <iostream>
+using namespace std;
 int main() {
     int A[5] = {5, 2, 9, 1, 7};
     int n = 5;
@@ -21,9 +21,9 @@ int main() {
             int t = A[i]; A[i] = A[min]; A[min] = t;
         }
     }
-    printf("排序结果: ");
-    for (int i = 0; i < n; i++) printf("%d ", A[i]);
-    printf("\\n");
+    cout << "排序结果: ";
+    for (int i = 0; i < n; i++) cout << A[i] << " ";
+    cout << endl;
     return 0;
 }`;
 

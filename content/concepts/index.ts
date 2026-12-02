@@ -198,6 +198,20 @@ export const CONCEPTS: ConceptTopic[] = [
     watch: ['看入度数组如何被减到 0', '栈/队列里同时有多个可选顶点时顺序如何'],
   },
   {
+    id: 'string-match',
+    title: '字符串匹配：KMP 的 next 与失配回退',
+    category: 'array-string',
+    algorithmId: 'array-string/kmp',
+    summary: '暴力匹配失配后主串要回头，KMP 用 next 数组记住“已经匹配的前缀”，只退模式串，主串指针一路向前。',
+    points: [
+      'next[j] 是模式串前 j 个字符的最长相等前后缀长度。',
+      '失配时 i 不动，j = next[j]，已经匹配的前缀不用再比。',
+      '匹配成功的起点是 i − m + 1；总复杂度 O(n + m)。',
+      'next 求错会导致漏匹配或死循环，手算时先写前缀表。',
+    ],
+    watch: ['看主串指针 i 是否回退', '看 j 失配后跳到 next 的哪一格'],
+  },
+  {
     id: 'dp',
     title: '动态规划：状态与转移',
     category: 'dp',

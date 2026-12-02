@@ -28,7 +28,7 @@
 
 ## 代码是怎么跑的
 
-第 3 行 @panel dp kind=matrix label=dp 表 trim=1。第 20 行继承 dp[i-1][j]，第 21–22 行 @kind compare 的 @focus dp[i][j], dp[i][j-w[i]], v[i] 会点亮同一行左边的格子——动画里这条“同行左看”的箭头，就是完全背包与 0/1 背包的分水岭。第 25 行 @kind write 标在第 28 行赋值前，第 32 行 @kind answer 落在 printf 前。第 18 行的 @note 说明先继承不拿，第 23 行点出“同一行”的关键。
+第 3 行 @panel dp kind=matrix label=dp 表 trim=1。第 20 行继承 dp[i-1][j]，第 21–22 行 @kind compare 的 @focus dp[i][j], dp[i][j-w[i]], v[i] 会点亮同一行左边的格子——动画里这条“同行左看”的箭头，就是完全背包与 0/1 背包的分水岭。第 25 行 @kind write 标在第 28 行赋值前，第 32 行 @kind answer 落在 cout 前。第 18 行的 @note 说明先继承不拿，第 23 行点出“同一行”的关键。
 
 ## 为什么这样不会错
 

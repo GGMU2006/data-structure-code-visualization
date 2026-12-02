@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '两个前缀的末尾相同就同时缩短并 +1，不同则舍弃一边取较大。',
   difficulty: 2,
   tags: ['DP', '双串', 'LeetCode 1143'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：一行两个不含空格的字符串',
     presets: [

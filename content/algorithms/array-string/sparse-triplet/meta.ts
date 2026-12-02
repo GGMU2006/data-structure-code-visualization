@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '只记非零元的（行、列、值），零元素全部省略。',
   difficulty: 2,
   tags: ['矩阵', '稀疏矩阵', '三元组'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 m n t（行数、列数、非零元个数），接下来 t 行每行 r c v',
     presets: [

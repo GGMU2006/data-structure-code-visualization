@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '下三角逐行存储，上三角的常量只占最后一个格子。',
   difficulty: 2,
   tags: ['矩阵', '压缩存储', '三角矩阵'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行阶数 n，接下来 n 行每行 n 个整数（下三角矩阵，上三角为同一常量）',
     presets: [

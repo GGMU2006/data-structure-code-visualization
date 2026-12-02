@@ -28,7 +28,7 @@
 
 ## 代码是怎么跑的
 
-第 3 行 @panel w kind=array label=物品重量 bars=1 count=n，柱子随排序交换而左右移动。第 18–33 行冒泡，第 20 行 @kind compare 标在第 22 行的交叉相乘判断前，第 25 行 @kind swap 标在交换处。第 40 行 if（第 38 行 @kind compare）比较 w[i] 与 remain，整件装入走第 44 行 @kind select，切开走第 47 行 @kind write。第 56 行用 %.2f 输出。第 17 行的 @note 点明排序键是 v/w，第 49 行说明按比例折算。
+第 4 行 @panel w kind=array label=物品重量 bars=1 count=n，柱子随排序交换而左右移动。第 19–34 行冒泡，第 21 行 @kind compare 标在第 23 行的交叉相乘判断前，第 26 行 @kind swap 标在交换处。第 41 行 if（第 39 行 @kind compare）比较 w[i] 与 remain，整件装入走第 45 行 @kind select，切开走第 48 行 @kind write。第 57 行用 %.2f 输出。第 18 行的 @note 点明排序键是 v/w，第 50 行说明按比例折算。
 
 ## 为什么这样不会错
 

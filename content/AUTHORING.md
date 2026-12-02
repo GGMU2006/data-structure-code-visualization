@@ -6,19 +6,19 @@
 
 ```
 content/algorithms/<分类>/<短名>/
-├─ main.c        # 入口源码（必须叫 main.c，可带指令注释）
+├─ main.cpp      # 入口源码（必须叫 main.cpp，可带指令注释）
 ├─ extra.h       # 可选：多文件示例（用 #include "extra.h" 引入）
 └─ meta.ts       # 元数据（下方模板）
 ```
 
-- 分类 id 与短名必须与 `content/catalog/plan.ts` 里的 90 条清单**完全一致**（如 `sort/bubble`、`dp/knapsack-01`）。
+- 分类 id 与短名必须与 `content/catalog/plan.ts` 里的 95 条清单**完全一致**（如 `sort/bubble`、`dp/knapsack-01`）。
 - `meta.ts` 必须 `export default defineAlgorithm({...})`。
-- 源码通过 `import source from './main.c?raw'` 注入到 `files`。
+- 源码通过 `import source from './main.cpp?raw'` 注入到 `files`。
 
 ## 2. meta.ts 模板
 
 ```ts
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -28,8 +28,8 @@ export default defineAlgorithm({
   subtitle: '一句话说明算法在做什么（不超过 40 字）',
   difficulty: 1,
   tags: ['交换排序', '稳定', '提前终止'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式说明（第一行 n，第二行 n 个整数）',
     presets: [
@@ -53,27 +53,27 @@ export default defineAlgorithm({
 
 要求：
 - `subtitle` ≤ 40 字；`difficulty` 1/2/3。
-- `input.presets` 至少 2 组，`defaultIndex` 指向第一组；第一行与代码里的 `scanf` 完全对应。
+- `input.presets` 至少 2 组，`defaultIndex` 指向第一组；第一行与代码里的 `cin/scanf` 完全对应。
 - `expectedOutput` 必须与样例输入下程序的 stdout **逐行一致**（测试会裁掉每行末尾空白与文件末尾空行后比较）。
 - `sections` 至少 2 段（算法思想 / 易错点），DP/贪心必须有“状态定义 / 转移方程”或“贪心策略 / 反例”。
 - `oj` 填 `content/problems/index.ts` 中存在的题目 id（Phase 6 注入），暂时可为空数组。
 - `related` 引用其它算法 id；`chapter` 对应 `content/handbook/index.ts` 的 slug。
 - 文字原创，不复制教材或 OJ 题面。
 
-## 3. C 代码规范（自研解释器子集）
+## 3. C++ 代码规范（自研解释器子集）
 
-- 面向 408/《数据结构》教学风格：`typedef struct`、`malloc`、`printf`、`scanf`、全局数组、函数递归。
+- 面向 408/《数据结构》教学风格：`typedef struct`、`new/delete`、`cin/cout`、全局数组、函数递归；保持 C++ 源文件 `main.cpp`。
 - 单文件 ≤ 120 行；样例规模小（数组 ≤ 12 个元素，表格 ≤ 6×8，树 ≤ 8 个结点，图 ≤ 7 个顶点）。
-- 禁止未初始化读取、数组越界、`goto`、函数指针、变长数组、C++ 类/模板/STL。
-- 支持：`#include`、`#define` 简单宏、`struct/typedef/enum`、多维数组、指针、`malloc/free`、`switch`、`do-while`、三目、`sizeof`；C++ 子集 `new/delete`、`bool`、`nullptr`。
-- 输入一律用 `scanf` 从测试输入读取；输出用 `printf`（格式支持 `%d %ld %lld %u %f %.2f %c %s %x`）。
+- 禁止未初始化读取、数组越界、`goto`、函数指针、变长数组、C++ 类/模板/STL/引用/lambda/range-for。
+- 支持：`#include`、`#define` 简单宏、`struct/typedef/enum`、多维数组、指针、`new/delete`、`switch`、`do-while`、三目、`sizeof`、`bool`、`nullptr`、`cin/cout`。
+- 输入用 `cin`（复杂格式可保留 `scanf`，并 `#include <cstdio>`）；输出用 `cout`；必须保持逐字符输出时可用 `printf`（如 `%.2f`、宽度/精度）。
 - 每个算法必须“能跑出正确答案”：测试会真实执行代码并比对 `expectedOutput`。
 
 ## 4. 指令注释（动画讲解）
 
 指令与代码同行或写在上一行（独占注释行会挂到**下一条代码行**）：
 
-```c
+```cpp
 // @panel A kind=array label=数组 A bars=1
 // @note 第 i 轮把未排序区的最小值换到 A[i]
 // @focus A[i], A[min], i

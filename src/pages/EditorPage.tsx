@@ -436,7 +436,7 @@ export function EditorPage() {
     if (!meta) return;
     loadProject({
       name: meta.title,
-      language: 'c',
+      language: 'cpp',
       entryId: meta.entry,
       files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
     });
@@ -596,7 +596,7 @@ export function EditorPage() {
           <span className="kicker">CODE → ANIMATION / 本地执行与调试</span>
           <div className="editor-toolbar__title">
             <strong>{project.name}</strong>
-            <span className="mono dim">{runFile?.path ?? 'main.c'}</span>
+            <span className="mono dim">{runFile?.path ?? 'main.cpp'}</span>
             <Chip
               tone={runTarget.fallbackReason ? 'amber' : 'slate'}
               title={runTarget.fallbackReason ?? '运行/调试会优先执行当前文件'}

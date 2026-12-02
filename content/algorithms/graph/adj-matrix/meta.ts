@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '用二维数组 G[i][j] 记下每对顶点之间的边，无向图沿对角线对称。',
   difficulty: 1,
   tags: ['图', '矩阵', '存储结构'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（顶点数、边数），随后 m 行每行 u v w（顶点从 0 编号）',
     presets: [

@@ -1,4 +1,4 @@
-import source from './main.c?raw';
+import source from './main.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -8,8 +8,8 @@ export default defineAlgorithm({
   subtitle: '正推最早开始、逆推最迟开始，两者相等的活动决定整个工期。',
   difficulty: 3,
   tags: ['AOE', '拓扑', '关键路径'],
-  entry: 'main.c',
-  files: { 'main.c': source },
+  entry: 'main.cpp',
+  files: { 'main.cpp': source },
   input: {
     label: '输入格式：第一行 n m（事件数、活动数），随后 m 行每行 u v w（活动从事件 u 指向 v，历时 w）',
     presets: [
