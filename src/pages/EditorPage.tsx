@@ -7,6 +7,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { VariableStrip } from '@/player/VariableStrip';
+import { describeOperation } from '@/player/operation';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
@@ -127,6 +128,7 @@ export function EditorPage() {
   playerRef.current = player;
   const step = player.step;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);
+  const operation = useMemo(() => (step ? describeOperation(step, objects) : undefined), [step, objects]);
   const previousObjects = useMemo(
     () => (view ? view.objectAt(Math.max(0, player.index - 1)) : new Map()),
     [view, player.index],
@@ -146,8 +148,7 @@ export function EditorPage() {
   const visibleSpecs = useMemo(
     () => (activePanel === 'all' ? specs : specs.filter((spec) => spec.id === activePanel)),
     [specs, activePanel],
-  );
-  useEffect(() => {
+  );  useEffect(() => {
     if (activePanel !== 'all' && !specs.some((spec) => spec.id === activePanel)) setActivePanel('all');
   }, [specs, activePanel]);
   const scenes = useMemo(() => {
@@ -828,6 +829,12 @@ export function EditorPage() {
             activePanel={activePanel}
             onPanelChange={setActivePanel}
           />
+          {operation && (
+            <div className={`operation-banner operation-banner--${operation.kind}`}>
+              <span className="operation-banner__kind">{operation.kind.toUpperCase()}</span>
+              <span>{operation.text}</span>
+            </div>
+          )}
           {step && <VariableStrip step={step} objects={objects} compact />}
           {debugActive && (
             <div className="debug-bar">

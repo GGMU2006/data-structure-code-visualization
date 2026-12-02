@@ -6,6 +6,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { VariableStrip } from './VariableStrip';
+import { describeOperation } from './operation';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
@@ -74,6 +75,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
   }, [visiblePanels, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => outputAt(trace.steps, player.index), [trace.steps, player.index]);
+  const operation = useMemo(() => (step ? describeOperation(step, objects) : undefined), [step, objects]);
   const keyframes = useMemo(() => buildKeyframes(trace.steps), [trace.steps]);
 
   const activeFile = useMemo(() => {
@@ -178,6 +180,12 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
           activePanel={activePanel}
           onPanelChange={setActivePanel}
         />
+        {operation && (
+          <div className={`operation-banner operation-banner--${operation.kind}`}>
+            <span className="operation-banner__kind">{operation.kind.toUpperCase()}</span>
+            <span>{operation.text}</span>
+          </div>
+        )}
         {step && <VariableStrip step={step} objects={objects} />}
         {trace.error && (
           <div className="player__error">

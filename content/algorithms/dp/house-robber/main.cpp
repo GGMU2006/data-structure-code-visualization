@@ -1,6 +1,6 @@
 #include <iostream>
 using namespace std;
-// @panel a kind=array label=房屋金额 a count=n
+// @panel a kind=houses label=街道 count=n
 // @panel dp kind=array label=dp 表 count=len
 int a[105];
 int dp[105];

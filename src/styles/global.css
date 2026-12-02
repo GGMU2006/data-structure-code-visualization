@@ -2762,9 +2762,47 @@ body.is-resizing {
   color: var(--text-3);
 }
 
-.var-strip {
+.operation-banner {
   display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-2));
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.operation-banner__kind {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 3px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.operation-banner--compare .operation-banner__kind {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.operation-banner--swap .operation-banner__kind,
+.operation-banner--write .operation-banner__kind {
+  color: var(--accent-3);
+  border-color: color-mix(in srgb, var(--accent-3) 44%, transparent);
+}
+
+.operation-banner--answer .operation-banner__kind {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 44%, transparent);
+}
+
+.var-strip {
+  display: flex;  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
   padding: 6px 10px;
