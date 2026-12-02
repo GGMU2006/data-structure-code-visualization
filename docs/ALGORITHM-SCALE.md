@@ -18,8 +18,8 @@
 | `dp/knapsack-full` | `n≤10`，`cap≤200` | `dp[12][205]` | 同上；轨迹约 3.5MB |
 | `dp/lcs` | 两串长度 `≤50` | `char[512]` + `dp[55][55]` | 先读入 512 缓冲，再检查长度；矩阵 `rows=n+1 cols=m+1` |
 | `dp/edit-distance` | 两串长度 `≤50` | `char[512]` + `dp[55][55]` | 同上 |
-| `dp/unique-paths` | `m,n∈1..50` | `dp[55][55]` | 矩阵 `rows=m+1 cols=n+1` |
-| `dp/climb-stairs` | `n≤100` | `dp[105]` | 台阶面板显示全部；超过 60 级用窗口并标注范围 |
+| `dp/unique-paths` | `m,n∈1..20`（64 位安全教学范围） | `long long dp[25][25]` | 矩阵 `rows=m+1 cols=n+1`；超出 guard |
+| `dp/climb-stairs` | `n≤45`（int 安全） | `dp[105]` | 台阶面板显示全部；超过 45 由 guard 拒绝 |
 | `dp/house-robber` | `n≤100` | `a[105]`、`dp[105]` | 房屋全部绘制；候选按当前 `i`/dp 写入映射 |
 | 其它算法 | 由各 `main.cpp` 的数组与 `meta.ts` 预设决定 | — | 新增大表前先测 `JSON.stringify(trace)` 大小 |
 

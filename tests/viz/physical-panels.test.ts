@@ -48,6 +48,34 @@ describe('物理分镜的规模与语义', () => {
     }
   });
 
+  it('房屋候选帧区分比较与写入', () => {
+    const meta = getAlgorithm('dp/house-robber')!;
+    const trace = runC({
+      files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+      entry: meta.entry,
+      stdin: '5\n2 7 9 3 1',
+      language: 'cpp',
+    });
+    const view = createTraceView(trace);
+    const panels = collectPanels(parseDirectives(meta.files[meta.entry] ?? ''));
+    const spec = panels.find((panel) => panel.id === 'a')!;
+    function sceneAtLine(line: number) {
+      const index = trace.steps.findIndex((step) => step.line === line && step.frames.length > 0);
+      expect(index, `line ${line}`).toBeGreaterThanOrEqual(0);
+      const step = trace.steps[index];
+      const objects = view.objectAt(index);
+      return buildPanel({ step, index, objects, spec, focus: buildFocus(step), changes: buildStepChanges(step, view.objectAt(index - 1), objects) });
+    }
+    const compare = sceneAtLine(32);
+    const compareWin = compare.nodes.find((node) => node.id === 'candidate-win')!;
+    expect(compareWin.label).toContain('当前 dp=');
+    expect(compareWin.sub).toBe('尚未提交');
+    const write = sceneAtLine(35);
+    const writeWin = write.nodes.find((node) => node.id === 'candidate-win')!;
+    expect(writeWin.label).toContain('dp=');
+    expect(writeWin.sub).toBe('本次已写入 max');
+  });
+
   it('打家劫舍 n=13 不会静默只画 12 间，并显示候选', () => {
     const meta = getAlgorithm('dp/house-robber')!;
     const trace = runC({

@@ -10,7 +10,7 @@ export function TraceStatus({
   onToggleFinal: () => void;
 }) {
   const truncated = trace.meta.truncated === true;
-  const completed = trace.meta.completed !== false;
+  const completed = trace.meta.completed === true;
   if (!truncated && completed) return null;
 
   const reasonKey = trace.meta.limitsHit ?? (trace.meta.outputTruncated ? 'output' : 'budget');

@@ -72,13 +72,30 @@ export function buildHousesPanel(ctx: PanelContext): Scene {
     const a = numericValue(obj.elems[houseIndex]) ?? 0;
     const skip = numericValue(dpObj.elems[houseIndex]) ?? 0;
     const take = (houseIndex > 0 ? numericValue(dpObj.elems[houseIndex - 1]) ?? 0 : 0) + a;
-    const win = numericValue(dpObj.elems[houseIndex + 1]) ?? Math.max(skip, take);
+    const current = numericValue(dpObj.elems[houseIndex + 1]);
+    const writeLine = Number(spec.options.writeLine ?? 0);
+    const compareLine = Number(spec.options.compareLine ?? 0);
+    const committed = Number.isFinite(writeLine) && writeLine > 0
+      ? step.line >= writeLine
+      : ctx.changes.writeCells.get(dpObj.id)?.has(String(houseIndex + 1)) ?? false;
+    void compareLine;
+    const win = current ?? Math.max(skip, take);
     const x = PAD + houseIndex * (houseW + gap);
     const y = 160;
     scene.nodes.push(
-      { id: 'candidate-skip', shape: 'chip', x, y, w: houseW * 1.3, h: 34, label: `不偷 ${skip}`, sub: 'dp[i-1]', tone: 'violet' },
+      { id: 'candidate-skip', shape: 'chip', x, y, w: houseW * 1.3, h: 34, label: `不偷 ${skip}`, sub: '旧 dp[i-1]', tone: 'violet' },
       { id: 'candidate-take', shape: 'chip', x: x + houseW * 1.45, y, w: houseW * 1.4, h: 34, label: `偷 ${take}`, sub: 'dp[i-2]+a[i-1]', tone: 'amber' },
-      { id: 'candidate-win', shape: 'chip', x: x + houseW * 3, y, w: houseW * 1.3, h: 34, label: `dp=${win}`, sub: '取较大者', tone: 'green' },
+      {
+        id: 'candidate-win',
+        shape: 'chip',
+        x: x + houseW * 3,
+        y,
+        w: houseW * 1.3,
+        h: 34,
+        label: committed ? `dp=${win}` : `当前 dp=${win}`,
+        sub: committed ? '本次已写入 max' : '尚未提交',
+        tone: committed ? 'green' : 'slate',
+      },
     );
   }
 

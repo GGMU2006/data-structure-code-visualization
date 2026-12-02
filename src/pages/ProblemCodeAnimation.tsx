@@ -6,6 +6,7 @@ import { collectPanels, parseDirectives } from '@shared/directives';
 import { PlayerView } from '@/player/PlayerView';
 import { inferPanels } from '@/viz/inferPanels';
 import type { ProblemSolution } from '@content/problems/types';
+import { needsRealCompiler } from '@/editor/cppSupport';
 
 function nextRequestId(): string {
   return `problem-code-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -24,6 +25,10 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
     setTrace(null);
     try {
       if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
+      if (needsRealCompiler(solution.code)) {
+        setMessage('这段代码包含复杂 STL/class/template 或 string 传值参数，动画子集无法等价转换；请用编辑器里的「编译运行」。');
+        return;
+      }
       const request: EngineRequest = {
         reqId: nextRequestId(),
         language: 'cpp',

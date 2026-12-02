@@ -5,6 +5,7 @@ import { LECTURES, lecturesOf, LECTURE_COURSES } from '@content/lectures/index';
 import type { Lecture, LectureCourse } from '@content/lectures/types';
 import { linksForLecture } from '@/lectures/link';
 import { theorySceneForLecture } from '@/lectures/scenes';
+import { getAlgorithm } from '@content/catalog/registry';
 import { detailFor } from '@content/lectures/details';
 import { sceneFor } from '@content/concepts/scenes';
 import { ConceptStage } from '@/concepts/ConceptStage';
@@ -59,23 +60,21 @@ function loadProgress(): Set<string> {
 }
 
 function exampleLinks(lecture: Lecture, example: Lecture['examples'][number]) {
-  return linksForLecture({
-    ...lecture,
-    title: example.title,
-    summary: example.description,
-    points: [],
-    examples: [],
-  });
+  if (!example.algorithm) {
+    return example.concept
+      ? { algorithms: [], problems: [], missing: [] }
+      : { algorithms: [], problems: [], missing: ['该例题动画待补全'] };
+  }
+  const algorithm = getAlgorithm(example.algorithm);
+  return {
+    algorithms: algorithm ? [algorithm] : [],
+    problems: [],
+    missing: algorithm ? [] : [example.algorithm],
+  };
 }
 
 function exampleTheory(lecture: Lecture, example: Lecture['examples'][number]): string | undefined {
-  return theorySceneForLecture({
-    ...lecture,
-    title: example.title,
-    summary: example.description,
-    points: [],
-    examples: [],
-  });
+  return example.concept ? example.concept : undefined;
 }
 
 export function KnowledgeGraphPage() {

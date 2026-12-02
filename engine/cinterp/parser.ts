@@ -138,6 +138,7 @@ class Parser {
   constructor(
     private readonly tokens: Token[],
     files: PpSourceFile[],
+    private readonly cpp = false,
   ) {
     this.files = files;
     for (const [name, type] of BUILDIN_TYPEDEFS) this.typedefs.set(name, type);
@@ -1231,7 +1232,14 @@ class Parser {
     if (token.k === 'char') {
       this.next();
       const value = token.num ?? 0;
-      return { t: 'num', value, isFloat: false, text: token.v, ctype: { kind: 'int' }, ...this.loc(token) };
+      return {
+        t: 'num',
+        value,
+        isFloat: false,
+        text: token.v,
+        ctype: this.cpp ? { kind: 'char' } : { kind: 'int' },
+        ...this.loc(token),
+      };
     }
     if (token.k === 'str') {
       this.next();
@@ -1453,12 +1461,12 @@ export interface ParseOutcome {
 }
 
 /** 单文件便捷解析（供测试） */
-export function parseSingleSource(source: string, fileId: string): ParseOutcome {
+export function parseSingleSource(source: string, fileId: string, cpp = false): ParseOutcome {
   const files: PpSourceFile[] = [{ id: fileId, path: fileId, source }];
   try {
     const pp: PreprocessResult = preprocess(files, fileId);
     const tokens = tokenize(pp, fileId);
-    const program = new Parser(tokens, files).parseProgram();
+    const program = new Parser(tokens, files, cpp).parseProgram();
     return { program };
   } catch (err) {
     if (err instanceof Error && 'info' in err) {
@@ -1469,11 +1477,11 @@ export function parseSingleSource(source: string, fileId: string): ParseOutcome 
 }
 
 /** 多文件解析：入口文件经预处理后得到单一 translation unit */
-export function parseFiles(files: PpSourceFile[], entryId: string): ParseOutcome {
+export function parseFiles(files: PpSourceFile[], entryId: string, cpp = false): ParseOutcome {
   try {
     const pp = preprocess(files, entryId);
     const tokens = tokenize(pp, entryId);
-    const program = new Parser(tokens, files).parseProgram();
+    const program = new Parser(tokens, files, cpp).parseProgram();
     return { program };
   } catch (err) {
     if (err instanceof Error && 'info' in err) {

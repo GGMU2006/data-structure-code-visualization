@@ -18,6 +18,13 @@ describe('C++ 编辑器能力边界', () => {
     expect(needsRealCompiler('int main() { int a[10]; for (int i=0;i<10;i++) a[i]=i; }')).toBe(false);
   });
 
+  it('复杂 STL 明确走真实编译器', () => {
+    expect(needsRealCompiler('unordered_set<int> x;')).toBe(true);
+    expect(needsRealCompiler('deque<int> q;')).toBe(true);
+    expect(needsRealCompiler('map<int,string> m;')).toBe(true);
+    expect(needsRealCompiler('vector<vector<int>> g;')).toBe(true);
+  });
+
   it('能力说明包含不支持项和替代路径', () => {
     expect(CXX_ANIMATION_SUPPORT).toContain('stack');
     expect(CXX_ANIMATION_SUPPORT).toContain('map');

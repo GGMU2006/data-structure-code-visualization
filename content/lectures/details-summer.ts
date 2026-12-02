@@ -20,7 +20,7 @@ export const SUMMER_DETAILS: Record<string, LectureDetail> = {
         title: 'cin/cout 与 scanf/printf',
         paragraphs: [
           'cin/cout 类型安全，不用写格式符，适合大多数题；scanf/printf 更快、格式控制更直接，但格式符与变量类型必须严格匹配，int 用 %d、long long 用 %lld、double 用 %lf 读入。',
-          '大量输入时，cin/cout 可能成为瓶颈。可以关闭同步 ios::sync_with_stdio(false)、cin.tie(nullptr)，或者改用 scanf。不要在同一程序里随意混用 cin 和 scanf 而不关闭同步，否则读入顺序可能出问题。',
+          '大量输入时，cin/cout 可能成为瓶颈。可以在确定全部用 C++ 流时关闭同步 ios::sync_with_stdio(false)，再用 cin.tie(nullptr) 解除 cin 与 cout 的绑定；如果还要混用 cin 和 scanf，默认同步反而更安全，关闭同步后 C 与 C++ 缓冲各自独立，混用可能读到旧数据或输出乱序。不要为了“混用更快”而关闭同步。',
         ],
         example: '读两个整数并输出和：cin >> a >> b; cout << a + b << "\\n"; 或 scanf("%d%d",&a,&b); printf("%d\\n",a+b);',
         tip: '输出提示语（如“请输入”）会被评测判错；只输出题目要求的字符。',

@@ -164,6 +164,9 @@ function scanNumberAt(
     value = Number(body);
   }
   if (!Number.isFinite(value)) fail(file, line, '数字字面量超出范围', '请使用更小的字面量。');
+  if (!isFloat && !Number.isSafeInteger(value)) {
+    fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
+  }
   return {
     token: {
       k: 'num',

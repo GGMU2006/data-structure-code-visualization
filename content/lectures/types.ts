@@ -10,6 +10,10 @@ export interface LecturePoint {
 export interface LectureExample {
   title: string;
   description: string;
+  /** 该例题自己的算法 demo；不设置表示尚未建立例题级覆盖。 */
+  algorithm?: string;
+  /** 该例题自己的知识点图解；不设置表示尚未建立例题级覆盖。 */
+  concept?: string;
 }
 
 /** 精读章节：不是一句话总结，而是可以独立阅读的讲义正文。 */

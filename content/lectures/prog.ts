@@ -60,7 +60,7 @@ export const PROG_LECTURES: Lecture[] = [
     ],
     examples: [
       { title: '牛顿迭代求平方根', description: 'x_{n+1}=(x_n+a/x_n)/2，从 x0=1 开始，每轮误差迅速减小；停止条件是 |x_{n+1}-x_n|<eps。' },
-      { title: '二分查找的区间', description: '在有序数组 [1,3,5,7,9,11] 中找 7：low=0, high=5, mid=2 得 5，low=3；mid=4 得 9，high=3；mid=3 得 7，命中。' },
+      { title: '二分查找的区间', description: '在有序数组 [1,3,5,7,9,11] 中找 7：low=0, high=5, mid=2 得 5，low=3；mid=4 得 9，high=3；mid=3 得 7，命中。', algorithm: 'search/binary-search' },
       { title: 'switch 穿透', description: 'case 1 后不写 break，会继续执行 case 2；若确实要合并多个 case，应显式写注释说明是故意的。' },
     ],
   },

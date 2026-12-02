@@ -679,13 +679,19 @@ export function applyBinary(op: BinaryOpLike, left: CValue, right: CValue, file:
   const t = usualArithmeticType(a.t, b.t);
   const x = toArithmeticNum(a, t, file, line);
   const y = toArithmeticNum(b, t, file, line);
+  const checked = (value: number) => {
+    if (!isFloatType(t) && !Number.isSafeInteger(value)) {
+      fail(file, line, '整数运算超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小数据范围。');
+    }
+    return value;
+  };
   switch (op) {
     case '+':
-      return num(x + y, t);
+      return num(checked(x + y), t);
     case '-':
-      return num(x - y, t);
+      return num(checked(x - y), t);
     case '*':
-      return num(x * y, t);
+      return num(checked(x * y), t);
     case '/':
       if (isFloatType(t)) {
         // IEEE754：浮点除以零产生 inf / nan，不按运行时错误处理

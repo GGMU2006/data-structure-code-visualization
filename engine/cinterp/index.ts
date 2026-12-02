@@ -186,7 +186,7 @@ export function runC(options: RunCOptions): Trace {
       const issue = checkCppUnsupported(workingFiles);
       if (issue) return errorTrace(files, issue, language, limits);
     }
-    const parsed = parseFiles(ppFiles, entryId);
+    const parsed = parseFiles(ppFiles, entryId, language === 'cpp');
     if (parsed.error) {
       return errorTrace(files, parsed.error, language, limits);
     }
@@ -286,7 +286,7 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
         ? transformedFiles.map((file) => ({ ...file, source: transformCppStreams(file.source) }))
         : files;
     const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
-    const parsed = parseFiles(ppFiles, entryId);
+    const parsed = parseFiles(ppFiles, entryId, language === 'cpp');
     if (parsed.error) {
       return [
         {

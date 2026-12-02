@@ -676,7 +676,7 @@ export const ALGO_DETAILS_A: Record<string, LectureDetail> = {
       {
         title: '主定理失效与 Akra-Bazzi 推广',
         paragraphs: [
-          '反例 1：T(n)=4T(n/2)+n²/lg n。m=n²，f 确实渐近小于 n²，但不是多项式地小——对任意 ε>0，n^ε 都比 lg n 增长快，三种情形都不适用。反例 2：T(n)=2T(n/2)+n lg n，f 只比 m 大一个 lg 因子，基本版主定理（Case 2 只写 f(n)=Θ(m)）套不上；若使用扩展版 Case 2（f(n)=Θ(m·lg^k n)，k≥0 且需先验证正则条件），取 k=1 得 Θ(n·lg² n)。教材有的只给基本版、有的给扩展版，做题前先确认版本和 k 的适用条件。',
+          '反例 1：T(n)=4T(n/2)+n²/lg n。m=n²，f 确实渐近小于 n²，但不是多项式地小——对任意 ε>0，n^ε 都比 lg n 增长快，三种情形都不适用。反例 2：T(n)=2T(n/2)+n lg n，f 只比 m 大一个 lg 因子，基本版主定理（Case 2 只写 f(n)=Θ(m)）套不上；使用扩展版 Case 2（f(n)=Θ(m·lg^k n)，k≥0）时不需要 Case 3 的正则条件，取 k=1 得 Θ(n·lg² n)。Case 3 才要求 a·f(n/b)≤c·f(n)（c<1）。教材有的只给基本版、有的给扩展版，做题前先确认版本和 k 的适用条件。',
           '更一般的形式用 Akra-Bazzi：T(n)=Σa_i·T(n/b_i)+f(n)，令 p 是 Σa_i·b_i^{−p}=1 的唯一实根，把主定理结论里的 n^{log_b a} 换成 n^p，其余不变。例 T(n)=T(n/4)+T(n/2)+n² 解出 p≈0.694，f=n² 远大于 n^{0.694}，故 T=Θ(n²)。',
         ],
         example:

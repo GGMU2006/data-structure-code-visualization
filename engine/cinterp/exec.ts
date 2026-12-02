@@ -188,6 +188,10 @@ const BUILTIN_NAMES = new Set([
   '__cv_set_count_str',
   '__cv_list_push_front',
   '__cv_list_pop_front',
+  '__cv_resize_int',
+  '__cv_resize_ll',
+  '__cv_resize_double',
+  '__cv_vec_push_str',
   '__cv_read_str',
   'malloc',
   'calloc',
@@ -1764,7 +1768,11 @@ export class Interp {
           } else if (type.kind === 'bool') {
             this.storeThroughPointer(target, type, num(token === 'true' || token === '1' ? 1 : 0, type), file, line);
           } else if (type.kind === 'int' || type.kind === 'long' || type.kind === 'llong' || type.kind === 'short') {
-            this.storeThroughPointer(target, type, num(Number.parseInt(token, 10), type), file, line);
+            const parsed = Number.parseInt(token, 10);
+            if (!Number.isSafeInteger(parsed)) {
+              fail(file, line, '输入整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
+            }
+            this.storeThroughPointer(target, type, num(parsed, type), file, line);
           } else {
             fail(file, line, `cin 暂不支持读取 ${typeName(type)} 类型`, '当前支持整数、浮点、char 与字符数组。');
           }
@@ -1959,6 +1967,9 @@ export class Interp {
         this.requireArgs(name, args, 1, file, line);
         const token = this.nextCppToken();
         if (token === null) fail(file, line, 'cin 没有更多输入', '请补足输入。');
+        if (utf8ByteLength(token) + 1 > 64) {
+          fail(file, line, '字符串超出动画槽容量（最多 63 字节）', '请改用真实编译器运行，或缩短字符串。');
+        }
         this.writeStringThroughPointer(this.asPointer(args[0], file, line), token, file, line);
         return VOID_VALUE;
       }
@@ -2076,32 +2087,38 @@ export class Interp {
         return num(0, { kind: 'int' });
       }
       case '__cv_map_index_int': {
-        this.requireArgs(name, args, 3, file, line);
+        this.requireArgs(name, args, 4, file, line);
         const keyPtr = this.asPointer(args[0], file, line);
-        const sizePtr = this.asPointer(args[1], file, line);
-        if (keyPtr.id === null || sizePtr.id === null) return num(0, { kind: 'int' });
+        const valuePtr = this.asPointer(args[1], file, line);
+        const sizePtr = this.asPointer(args[2], file, line);
+        if (keyPtr.id === null || valuePtr.id === null || sizePtr.id === null) return num(0, { kind: 'int' });
         const keys = this.heap.get(keyPtr.id, loc);
+        const values = this.heap.get(valuePtr.id, loc);
         let size = this.readIntPointer(sizePtr, file, line);
-        const target = intOf(args[2], file, line);
+        const target = intOf(args[3], file, line);
         for (let i = 0; i < size; i += 1) {
           if (intOf(this.heap.readElement(keys, keyPtr.off + i, loc), file, line) === target) return num(i, { kind: 'int' });
         }
         this.heap.writeElement(keys, keyPtr.off + size, num(target, { kind: 'int' }), loc);
+        this.heap.writeElement(values, valuePtr.off + size, num(0, { kind: 'int' }), loc);
         size += 1;
         this.writeIntPointer(sizePtr, size, file, line);
         return num(size - 1, { kind: 'int' });
       }
       case '__cv_map_index_str': {
-        this.requireArgs(name, args, 3, file, line);
+        this.requireArgs(name, args, 4, file, line);
         const keyPtr = this.asPointer(args[0], file, line);
-        const sizePtr = this.asPointer(args[1], file, line);
-        if (keyPtr.id === null || sizePtr.id === null) return num(0, { kind: 'int' });
+        const valuePtr = this.asPointer(args[1], file, line);
+        const sizePtr = this.asPointer(args[2], file, line);
+        if (keyPtr.id === null || valuePtr.id === null || sizePtr.id === null) return num(0, { kind: 'int' });
         let size = this.readIntPointer(sizePtr, file, line);
-        const target = this.readStringValue(args[2], file, line);
+        const target = this.readStringValue(args[3], file, line);
         for (let i = 0; i < size; i += 1) {
           if (this.readStringElement(keyPtr, i, file, line) === target) return num(i, { kind: 'int' });
         }
         this.writeStringElement(keyPtr, size, target, file, line);
+        const values = this.heap.get(valuePtr.id, loc);
+        this.heap.writeElement(values, valuePtr.off + size, num(0, { kind: 'int' }), loc);
         size += 1;
         this.writeIntPointer(sizePtr, size, file, line);
         return num(size - 1, { kind: 'int' });
@@ -2208,6 +2225,21 @@ export class Interp {
         this.writeIntPointer(sizePtr, Math.max(0, size - 1), file, line);
         return VOID_VALUE;
       }
+      case '__cv_resize_int':
+      case '__cv_resize_ll':
+      case '__cv_resize_double': {        this.requireArgs(name, args, 3, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        const sizePtr = this.asPointer(args[1], file, line);
+        if (arrayPtr.id === null || sizePtr.id === null) return VOID_VALUE;
+        const array = this.heap.get(arrayPtr.id, loc);
+        const oldSize = this.readIntPointer(sizePtr, file, line);
+        const nextSize = Math.max(0, intOf(args[2], file, line));
+        for (let i = oldSize; i < nextSize; i += 1) {
+          this.heap.writeElement(array, arrayPtr.off + i, num(0, { kind: name === '__cv_resize_double' ? 'double' : name === '__cv_resize_ll' ? 'llong' : 'int' }), loc);
+        }
+        this.writeIntPointer(sizePtr, nextSize, file, line);
+        return VOID_VALUE;
+      }
       case '__cv_sort_int':
       case '__cv_sort_ll':
       case '__cv_sort_double':
@@ -2227,6 +2259,20 @@ export class Interp {
           values.reverse();
         }
         for (let i = 0; i < count; i += 1) this.heap.writeElement(obj, ptr.off + i, values[i], loc);
+        return VOID_VALUE;
+      }
+      case '__cv_vec_push_str': {
+        this.requireArgs(name, args, 3, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        const sizePtr = this.asPointer(args[1], file, line);
+        if (arrayPtr.id === null || sizePtr.id === null) return VOID_VALUE;
+        const text = this.readStringValue(args[2], file, line);
+        if (utf8ByteLength(text) + 1 > 64) {
+          fail(file, line, '字符串超出动画槽容量（最多 63 字节）', '请改用真实编译器运行，或缩短字符串。');
+        }
+        const size = this.readIntPointer(sizePtr, file, line);
+        this.writeStringElement(arrayPtr, size, text, file, line);
+        this.writeIntPointer(sizePtr, size + 1, file, line);
         return VOID_VALUE;
       }
       case 'atoi': {
@@ -2338,6 +2384,9 @@ export class Interp {
 
   private writeStringElement(pointer: PtrValue, index: number, text: string, file: string, line: number): void {
     if (pointer.id === null) return;
+    if (utf8ByteLength(text) + 1 > 64) {
+      fail(file, line, '字符串超出动画槽容量（最多 63 字节）', '请改用真实编译器运行，或缩短字符串。');
+    }
     this.writeStringThroughPointer(makePtr(pointer.id, pointer.off + index * 64, { kind: 'char' }), text, file, line);
   }
 

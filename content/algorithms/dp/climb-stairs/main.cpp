@@ -6,8 +6,8 @@ int dp[105];
 int main() {
     int n;
     cin >> n;
-    if (n < 0 || n > 100) {
-        cout << "n must be 0..100" << endl;
+    if (n < 0 || n > 45) {
+        cout << "n must be 0..45 (int-safe teaching range)" << endl;
         return 0;
     }
     int len = n + 1;

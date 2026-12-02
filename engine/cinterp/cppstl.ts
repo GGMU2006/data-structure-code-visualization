@@ -28,9 +28,54 @@ function typeKind(type: string): 'int' | 'll' | 'double' | 'char' | 'str' {
   return 'int';
 }
 
+function protectLiterals(line: string, state: { block: boolean }, shared?: string[]): { text: string; restore: (value: string) => string } {
+  const segments = shared ?? [];
+  const mark = (value: string) => `\u0001${segments.push(value) - 1}\u0002`;
+  let out = '';
+  let i = 0;
+  while (i < line.length) {
+    if (state.block) {
+      const end = line.indexOf('*/', i);
+      if (end < 0) {
+        out += mark(line.slice(i));
+        i = line.length;
+      } else {
+        out += mark(line.slice(i, end + 2));
+        i = end + 2;
+        state.block = false;
+      }
+      continue;
+    }
+    if (line[i] === '/' && line[i + 1] === '/') {
+      out += mark(line.slice(i));
+      break;
+    }
+    if (line[i] === '/' && line[i + 1] === '*') {
+      state.block = true;
+      continue;
+    }
+    if (line[i] === '"' || line[i] === "'") {
+      const quote = line[i];
+      let j = i + 1;
+      while (j < line.length) {
+        if (line[j] === '\\') j += 2;
+        else if (line[j] === quote) { j += 1; break; }
+        else j += 1;
+      }
+      out += mark(line.slice(i, j));
+      i = j;
+      continue;
+    }
+    out += line[i];
+    i += 1;
+  }
+  return { text: out, restore: (value) => value.replace(/\u0001(\d+)\u0002/g, (_all, index: string) => segments[Number(index)] ?? '') };
+}
+
 export function transformCppStl(source: string): string {
-  // class / template 需要更完整的类型系统，交给真实 g++ 路径。
+  // class / template / string 传值参数需要完整 C++ 语义，交给真实 g++ 路径。
   if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source)) return source;
+  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(source)) return source;
   const stringVars = new Set<string>();
   for (const match of source.matchAll(/\bstring\s*(?:&\s*)?([A-Za-z_]\w*)/g)) stringVars.add(match[1]);
   for (const match of source.matchAll(/\bstring\s+([^;=()]+);/g)) {
@@ -83,9 +128,32 @@ export function transformCppStl(source: string): string {
   const stringSetNames = new Set(containers.filter((item) => item.kind === 'set' && item.type === 'string').map((item) => item.name));
 
   let rangeIndex = 0;
-  const lines = source.split(/\r?\n/);
+  let sortIndex = 0;
+  let workingSource = source;
+  // 先屏蔽字符串/注释，避免引用 range-for 的变量替换改动字面量。
+  const preSegments: string[] = [];
+  const preState = { block: false };
+  const maskedSource = source
+    .split(/\r?\n/)
+    .map((line) => protectLiterals(line, preState, preSegments).text)
+    .join('\n');
+  const maskedForRefs = maskedSource.replace(
+    /for\s*\(\s*(int|long long|double|float|char)\s*&\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{([\s\S]*?)\}/g,
+    (_all, type: string, variable: string, vector: string, body: string) => {
+      if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
+      rangeIndex += 1;
+      const index = `__cv_i_${rangeIndex}`;
+      const replaced = body.replace(new RegExp(`\\b${variable}\\b`, 'g'), `${vector}[${index}]`);
+      return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${replaced} }`;
+    },
+  );
+  workingSource = maskedForRefs.replace(/\u0001(\d+)\u0002/g, (_all, index: string) => preSegments[Number(index)] ?? '');
+
+  const commentState = { block: false };
+  const lines = workingSource.split(/\r?\n/);
   const output = lines.map((line) => {
-    let text = line;
+    const protectedLine = protectLiterals(line, commentState);
+    let text = protectedLine.text;
     if (/^\s*ios\s*::\s*sync_with_stdio\s*\(/.test(text)) return '';
     if (/^\s*cin\s*\.\s*tie\s*\(/.test(text)) return '';
 
@@ -107,7 +175,7 @@ export function transformCppStl(source: string): string {
         const indexFn = keyType === 'string' ? '__cv_map_index_str' : '__cv_map_index_int';
         const countFn = keyType === 'string' ? '__cv_map_count_str' : '__cv_map_count_int';
         const eraseFn = keyType === 'string' ? '__cv_map_erase_str' : '__cv_map_erase_int';
-        text = text.replace(new RegExp(`\\b${escaped}\\s*\\[([^\\]]+)\\]`, 'g'), `${name}_val[${indexFn}(${name}_key, &${name}_size, $1)]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\s*\\[([^\\]]+)\\]`, 'g'), `${name}_val[${indexFn}(${name}_key, ${name}_val, &${name}_size, $1)]`);
         text = text.replace(new RegExp(`\\b${escaped}\\.count\\s*\\(([^;]+)\\)`, 'g'), `${countFn}(${name}_key, ${name}_size, $1)`);
         text = text.replace(new RegExp(`\\b${escaped}\\.erase\\s*\\(([^;]+)\\)`, 'g'), `${eraseFn}(${name}_key, &${name}_size, $1, ${name}_val)`);
         text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
@@ -204,19 +272,40 @@ export function transformCppStl(source: string): string {
     for (const vector of vectors) {
       const n = vector.name;
       const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      text = text.replace(new RegExp(`${escaped}\\.push_back\\s*\\(([^;]+)\\)`, 'g'), `${n}[${n}_size++] = $1`);
+      const kind = typeKind(vector.type);
+      text = text.replace(
+        new RegExp(`${escaped}\\.push_back\\s*\\(([^;]+)\\)`, 'g'),
+        kind === 'str' ? `__cv_vec_push_str(${n}, &${n}_size, $1)` : `${n}[${n}_size++] = $1`,
+      );
       text = text.replace(new RegExp(`${escaped}\\.pop_back\\s*\\(\\s*\\)`, 'g'), `--${n}_size`);
       text = text.replace(new RegExp(`${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${n}_size`);
       text = text.replace(new RegExp(`${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${n}_size == 0)`);
       text = text.replace(new RegExp(`${escaped}\\.back\\s*\\(\\s*\\)`, 'g'), `${n}[${n}_size - 1]`);
       text = text.replace(new RegExp(`${escaped}\\.clear\\s*\\(\\s*\\)`, 'g'), `${n}_size = 0`);
-      text = text.replace(new RegExp(`${escaped}\\.resize\\s*\\(([^;]+)\\)`, 'g'), `${n}_size = $1`);
-      const kind = typeKind(vector.type);
       text = text.replace(
-        new RegExp(`sort\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)(?:\\s*,\\s*[A-Za-z_]\\w*)?\\s*\\)\\s*;`, 'g'),
-        kind === 'str'
-          ? `for (int __cv_s_i = 0; __cv_s_i < ${n}_size; ++__cv_s_i) { for (int __cv_s_j = 0; __cv_s_j + 1 < ${n}_size - __cv_s_i; ++__cv_s_j) { if (__cv_concat_gt(${n}[__cv_s_j], ${n}[__cv_s_j + 1])) { char __cv_tmp[64]; strcpy(__cv_tmp, ${n}[__cv_s_j]); strcpy(${n}[__cv_s_j], ${n}[__cv_s_j + 1]); strcpy(${n}[__cv_s_j + 1], __cv_tmp); } } }`
-          : `__cv_sort_${kind}(${n}, ${n}_size);`,
+        new RegExp(`${escaped}\\.resize\\s*\\(([^;]+)\\)`, 'g'),
+        kind === 'str' ? `${n}_size = $1` : `__cv_resize_${kind}(${n}, &${n}_size, $1)`,
+      );
+      text = text.replace(
+        new RegExp(`sort\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)(?:\\s*,\\s*([A-Za-z_]\\w*))?\\s*\\)\\s*;`, 'g'),
+        (_all, comparator: string | undefined) => {
+          if (kind === 'str') {
+            sortIndex += 1;
+            const i = `__cv_s_i_${sortIndex}`;
+            const j = `__cv_s_j_${sortIndex}`;
+            const condition = comparator
+              ? `${comparator}(${n}[${j} + 1], ${n}[${j}])`
+              : `strcmp(${n}[${j} + 1], ${n}[${j}]) < 0`;
+            return `for (int ${i} = 0; ${i} < ${n}_size; ++${i}) { for (int ${j} = 0; ${j} + 1 < ${n}_size - ${i}; ++${j}) { if (${condition}) { char __cv_tmp_${sortIndex}[64]; strcpy(__cv_tmp_${sortIndex}, ${n}[${j}]); strcpy(${n}[${j}], ${n}[${j} + 1]); strcpy(${n}[${j} + 1], __cv_tmp_${sortIndex}); } } }`;
+          }
+          if (comparator) {
+            sortIndex += 1;
+            const i = `__cv_s_i_${sortIndex}`;
+            const j = `__cv_s_j_${sortIndex}`;
+            return `for (int ${i} = 0; ${i} < ${n}_size; ++${i}) { for (int ${j} = 0; ${j} + 1 < ${n}_size - ${i}; ++${j}) { if (${comparator}(${n}[${j} + 1], ${n}[${j}])) { ${vector.type} __cv_tmp_${sortIndex} = ${n}[${j}]; ${n}[${j}] = ${n}[${j} + 1]; ${n}[${j} + 1] = __cv_tmp_${sortIndex}; } } }`;
+          }
+          return `__cv_sort_${kind}(${n}, ${n}_size);`;
+        },
       );
       text = text.replace(
         new RegExp(`reverse\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)\\s*\\)`, 'g'),
@@ -226,26 +315,34 @@ export function transformCppStl(source: string): string {
 
     // 简单 for (T x : vector) -> 带下标的循环
     text = text.replace(
-      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/g,
-      (_all, type: string, variable: string, vector: string) => {
+      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*(&?)\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/g,
+      (_all, type: string, ref: string, variable: string, vector: string) => {
         if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
-        const declarator = type === 'string' ? 'char*' : type;
         const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
-        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value};`;
+        const declaration = type === 'string'
+          ? ref
+            ? `char* ${variable} = ${value};`
+            : `char ${variable}[256]; strcpy(${variable}, ${value});`
+          : `${type} ${ref ? '&' : ''}${variable} = ${value};`;
+        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declaration}`;
       },
     );
     // 无花括号的范围 for：for (int x : s) cout << x;
     text = text.replace(
-      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/g,
-      (_all, type: string, variable: string, vector: string, body: string) => {
+      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*(&?)\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/g,
+      (_all, type: string, ref: string, variable: string, vector: string, body: string) => {
         if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
-        const declarator = type === 'string' ? 'char*' : type;
         const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
-        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value}; ${body} }`;
+        const declaration = type === 'string'
+          ? ref
+            ? `char* ${variable} = ${value};`
+            : `char ${variable}[256]; strcpy(${variable}, ${value});`
+          : `${type} ${ref ? '&' : ''}${variable} = ${value};`;
+        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declaration} ${body} }`;
       },
     );
 
@@ -257,9 +354,17 @@ export function transformCppStl(source: string): string {
       'char $1[256], $2[256];',
     );
     text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*;/g, 'char $1[256];');
-    text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*=/g, 'char* $1 =');
+    text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*=\s*([^;]+);/g, 'char $1[256]; strcpy($1, $2);');
     text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*\(/g, 'char* $1(');
     text = text.replace(/\bstring\b/g, 'char*');
+
+    // string b = a 已改为数组 + strcpy；再处理 b = a / b = expr。
+    for (const name of stringVars) {
+      if (arrayStrings.has(name)) {
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        text = text.replace(new RegExp(`\\b${escaped}\\s*=\\s*([^;]+);`, 'g'), `strcpy(${name}, $1);`);
+      }
+    }
 
     // 字符串成员函数
     for (const name of stringVars) {
@@ -272,7 +377,7 @@ export function transformCppStl(source: string): string {
       text = text.replace(new RegExp(`${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(strlen(${name}) == 0)`);
       text = text.replace(new RegExp(`\\bswap\\s*\\(\\s*${escaped}\\s*,\\s*([A-Za-z_]\\w*)\\s*\\)\\s*;?`, 'g'), (_all, other: string) => {
         if (!stringVars.has(other)) return _all;
-        return `{ char* __cv_tmp = ${name}; ${name} = ${other}; ${other} = __cv_tmp; }`;
+        return `{ char __cv_tmp[256]; strcpy(__cv_tmp, ${name}); strcpy(${name}, ${other}); strcpy(${other}, __cv_tmp); }`;
       });
     }
 
@@ -282,6 +387,10 @@ export function transformCppStl(source: string): string {
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       text = text.replace(new RegExp(`\\bcin\\s*>>\\s*${escaped}\\b`, 'g'), `__cv_read_str(${name})`);
     }
+
+    // 字符串拼接比较器：a+b > b+a 等价于 b+a < a+b。
+    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*>\s*\2\s*\+\s*\1\b/g, '__cv_concat_gt($2, $1)');
+    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*<\s*\2\s*\+\s*\1\b/g, '__cv_concat_gt($1, $2)');
 
     // 只有确认是字符串变量时才改比较 / 拼接
     const names = [...stringVars].filter((name) => name !== 'normalize');
@@ -298,7 +407,7 @@ export function transformCppStl(source: string): string {
       }
     }
 
-    return text;
+    return protectedLine.restore(text);
   });
   return output.join('\n');
 }

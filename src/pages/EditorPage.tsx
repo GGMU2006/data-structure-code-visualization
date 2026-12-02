@@ -101,7 +101,21 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
     }
   });
   const [stdinOpen, setStdinOpen] = useState(false);
-  const [stdin, setStdin] = useState('');
+  const [stdin, setStdinState] = useState(() => {
+    try {
+      return sessionStorage.getItem('codeverse:editor:stdin') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const setStdin = useCallback((value: string) => {
+    setStdinState(value);
+    try {
+      sessionStorage.setItem('codeverse:editor:stdin', value);
+    } catch {
+      // 隐私模式下仅保留内存状态
+    }
+  }, []);
   const [debugActive, setDebugActive] = useState(false);
   const [debugNote, setDebugNote] = useState<string | null>(null);
   const [pendingDebug, setPendingDebug] = useState<{ index: number; note: string } | null>(null);
@@ -203,10 +217,10 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
         setMarkers([]);
         setStale(false);
         if (!cxxReady) {
-          setError('这段代码使用 STL/string/class/template，动画子集不支持；请安装 g++ 后用「编译运行」。');
+          setError('这段代码包含动画子集无法等价转换的复杂 STL/class/template；请安装 g++ 后用「编译运行」。');
           return;
         }
-        setError(`这段代码使用 STL/string/class/template，${CXX_ANIMATION_SUPPORT} 已改用真实 g++ 编译运行。`);
+        setError(`这段代码包含复杂 STL/class/template，${CXX_ANIMATION_SUPPORT} 已改用真实 g++ 编译运行。`);
         await realCompileRef.current();
         return;
       }
@@ -798,9 +812,9 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
         <div className="editor-lang-note">
           <strong>C++ 子集 + 真实编译器</strong>
           {cxxReady
-            ? '语法红线与「编译运行」使用真实 g++（C++17）；动画运行仍走教学子集解释器，因此 STL/class/template 可以真实编译运行，但无法生成动画。'
+            ? '语法红线与「编译运行」使用真实 g++（C++17）；动画运行先尝试安全降级，常见的 string/vector/stack/queue/set/map/list 可生成轨迹，复杂 STL/class/template 会明确改用真实编译。'
             : '未检测到 g++：动画运行可用；安装 MinGW-w64 并把 g++ 加入 PATH 后，可用真实编译器做语法检查与「编译运行」。'}
-          动画子集支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>cin/cout</code>、<code>using namespace std</code>、C 风格结构体与指针；不支持动画的 STL 容器、<code>class</code>、<code>template</code> 会在动画运行时明确提示。
+          动画子集支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>cin/cout</code>、<code>using namespace std</code>、C 风格结构体与指针，以及常见的 <code>string</code> / <code>vector</code> / <code>stack</code> / <code>queue</code> / <code>priority_queue</code> / <code>set</code> / <code>map</code> / <code>list</code> 教学子集；<code>class</code>、<code>template</code>、<code>unordered_set</code>、<code>deque</code> 等会在动画运行时明确提示。
         </div>
       )}
 

@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：一行一个整数 n（台阶数）',
+    label: '输入格式：一行一个整数 n（台阶数，0..45；int 安全教学范围）',
     presets: [
       { name: '6 阶', text: '6' },
       { name: '5 阶', text: '5' },

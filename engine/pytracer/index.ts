@@ -258,7 +258,7 @@ function finalizeTrace(
   }
   if (steps.length === 0) steps.push(syntheticStep(fallbackFile, 1, 'end'));
 
-  const meta: Trace['meta'] = { language: 'python', files: fileInfos };
+  const meta: Trace['meta'] = { language: 'python', files: fileInfos, completed: !error && !truncated && !limitsHit };
   if (truncated) meta.truncated = true;
   if (limitsHit) meta.limitsHit = limitsHit;
 

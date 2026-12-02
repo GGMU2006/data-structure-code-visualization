@@ -1,13 +1,13 @@
 #include <iostream>
 using namespace std;
 // @panel dp kind=matrix label=dp 表 rows=m+1 cols=n+1
-int dp[55][55];
+long long dp[25][25];
 
 int main() {
     int m, n;
     cin >> m >> n;
-    if (m < 1 || n < 1 || m > 50 || n > 50) {
-        cout << "m, n must be 1..50" << endl;
+    if (m < 1 || n < 1 || m > 20 || n > 20) {
+        cout << "m, n must be 1..20 (64-bit-safe teaching range)" << endl;
         return 0;
     }
     // @note 状态定义：dp[i][j] 表示从左上角走到第 i 行第 j 列的不同路径条数
