@@ -5,6 +5,7 @@ import { TREE_GRAPH_SCENES } from './scenes-tree-graph';
 import { THEORY_SCENES } from './scenes-theory';
 import { DP_SCENES } from './scenes-dp';
 import { STRING_SCENES } from './scenes-string';
+import { PROG_SCENES } from './scenes-prog';
 
 export const CONCEPT_SCENES: Record<string, ConceptScene> = {
   ...LINEAR_SCENES,
@@ -12,6 +13,7 @@ export const CONCEPT_SCENES: Record<string, ConceptScene> = {
   ...TREE_GRAPH_SCENES,
   ...DP_SCENES,
   ...STRING_SCENES,
+  ...PROG_SCENES,
   ...THEORY_SCENES,
 };
 

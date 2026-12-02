@@ -33,7 +33,9 @@ function exampleLinks(lecture: Lecture, example: Lecture['examples'][number]) {
 export function KnowledgeGraphPage() {
   const { navigate, route } = useRouter();
   const initialLecture = route.name === 'knowledge' ? route.lecture : undefined;
-  const [course, setCourse] = useState<LectureCourse>(initialLecture?.startsWith('algo-') ? 'algo' : 'ds');
+  const [course, setCourse] = useState<LectureCourse>(
+    initialLecture?.startsWith('prog-') ? 'prog' : initialLecture?.startsWith('algo-') ? 'algo' : 'ds',
+  );
   const [query, setQuery] = useState('');
   const [done, setDone] = useState<Set<string>>(loadProgress);
   const all = useMemo(() => lecturesOf(course), [course]);
@@ -122,7 +124,7 @@ export function KnowledgeGraphPage() {
 
       <div className="knowledge-import-note">
         <strong>来源</strong>
-        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX。36 份讲义都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清，不再挂「待补全」。
+        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX；程序设计部分来自第 1–10 章 PDF。46 份讲义都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清，不再挂「待补全」。
       </div>
 
       <div className="knowledge-course-tabs">
@@ -182,7 +184,7 @@ export function KnowledgeGraphPage() {
           <div className="knowledge-detail__head">
             <div>
               <div className="kicker">
-                {course === 'ds' ? 'DATA STRUCTURES' : 'ALGORITHM DESIGN'} / {String(lecture.order).padStart(2, '0')}
+                {course === 'prog' ? 'PROGRAMMING' : course === 'ds' ? 'DATA STRUCTURES' : 'ALGORITHM DESIGN'} / {String(lecture.order).padStart(2, '0')}
               </div>
               <h2>{lecture.title}</h2>
               <p>{lecture.summary}</p>
