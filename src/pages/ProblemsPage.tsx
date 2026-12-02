@@ -38,21 +38,37 @@ const STATUSES: Array<{ key: 'all' | 'mastered' | 'unmastered'; label: string }>
 
 const TAG_OPTIONS = ['动态规划', '贪心', '回溯', '进阶', '图论', '树', '排序', '查找', '链表', '字符串'];
 
-export function ProblemsPage({ focus }: { focus?: string }) {
+const isPlatform = (value: unknown): value is Platform | 'all' =>
+  value === 'all' || value === 'leetcode' || value === 'luogu' || value === 'nowcoder';
+const isDifficulty = (value: unknown): value is 'all' | 1 | 2 | 3 => value === 'all' || value === 1 || value === 2 || value === 3;
+const isStatus = (value: unknown): value is 'all' | 'mastered' | 'unmastered' =>
+  value === 'all' || value === 'mastered' || value === 'unmastered';
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: string }) {
   const { navigate } = useRouter();
   const mastered = useLearning((state) => state.mastered);
   const toggleMastered = useLearning((state) => state.toggleMastered);
 
-  const [platform, setPlatform] = useStickyState<Platform | 'all'>('codeverse:problems:platform', 'all');
-  const [tag, setTag] = useStickyState('codeverse:problems:tag', '');
-  const [difficulty, setDifficulty] = useStickyState<'all' | 1 | 2 | 3>('codeverse:problems:difficulty', 'all');
-  const [status, setStatus] = useStickyState<'all' | 'mastered' | 'unmastered'>('codeverse:problems:status', 'all');
-  const [query, setQuery] = useStickyState('codeverse:problems:query', '');
+  const [platform, setPlatform] = useStickyState<Platform | 'all'>('codeverse:problems:platform', 'all', isPlatform);
+  const [tag, setTag] = useStickyState('codeverse:problems:tag', '', isString);
+  const [difficulty, setDifficulty] = useStickyState<'all' | 1 | 2 | 3>('codeverse:problems:difficulty', 'all', isDifficulty);
+  const [status, setStatus] = useStickyState<'all' | 'mastered' | 'unmastered'>('codeverse:problems:status', 'all', isStatus);
+  const [query, setQuery] = useStickyState('codeverse:problems:query', '', isString);
   const [openId, setOpenId] = useState<string | null>(focus ?? null);
 
   useEffect(() => {
     if (focus) setOpenId(focus);
   }, [focus]);
+
+  useEffect(() => {
+    if (routeTag) setTag(routeTag);
+  }, [routeTag, setTag]);
+
+  const closeDrawer = () => {
+    setOpenId(null);
+    if (focus) navigate({ name: 'problems', tag: routeTag || tag || undefined });
+  };
 
   const masteredCount = useMemo(
     () => PROBLEMS.filter((problem) => mastered[problem.id]).length,
@@ -90,7 +106,7 @@ export function ProblemsPage({ focus }: { focus?: string }) {
       <PageHeader
         kicker="OJ BOARD / 题目看板"
         title="OJ 题库"
-        description="每条动态规划 / 贪心 / 回溯动画都绑定经典原题，用题目的样例输入直接跑出动画。只保存原创摘要、样例与外链，题面版权归各平台所有。"
+        description="每条动态规划 / 贪心 / 回溯动画都绑定经典原题；原题样例与动画输入可能格式不同时，会单独给出经适配的动画输入。只保存原创摘要、样例与外链，题面版权归各平台所有。"
         actions={
           <>
             <Chip tone="green">
@@ -221,7 +237,7 @@ export function ProblemsPage({ focus }: { focus?: string }) {
 
       {openProblem &&
         createPortal(
-          <div className="drawer-backdrop" onMouseDown={() => setOpenId(null)}>
+          <div className="drawer-backdrop" onMouseDown={closeDrawer}>
             <aside className="problem-drawer" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
               <header className="problem-drawer__head">
                 <div>
@@ -229,7 +245,7 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                   <span className="mono dim"> {openProblem.pid}</span>
                   <h2>{openProblem.title}</h2>
                 </div>
-                <button type="button" className="drawer-close" aria-label="关闭" onClick={() => setOpenId(null)}>
+                <button type="button" className="drawer-close" aria-label="关闭" onClick={closeDrawer}>
                   ✕
                 </button>
               </header>
@@ -274,22 +290,47 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                 )}
 
                 {openProblem.samples.length > 0 && (
-                  <Panel title="样例（输入 / 输出）" subtitle="可复制到动画的输入框复现">
+                  <Panel title="样例（原题 / 动画输入）" subtitle="原题样例用于理解题意；动画输入是适配算法 stdin 后的版本">
                     {openProblem.samples.map((sample, index) => (
                       <div key={index} className="sample-block">
                         <div className="sample-block__label">样例 {index + 1}</div>
                         <div className="sample-block__grid">
                           <pre>
-                            <span className="mono dim">输入</span>
+                            <span className="mono dim">原题输入</span>
                             {'\n'}
                             {sample.input}
                           </pre>
                           <pre>
-                            <span className="mono dim">输出</span>
+                            <span className="mono dim">原题输出</span>
                             {'\n'}
                             {sample.output}
                           </pre>
                         </div>
+                        {sample.animationInput && (
+                          <div className="sample-animation">
+                            <pre>
+                              <span className="mono dim">动画输入</span>
+                              {'\n'}
+                              {sample.animationInput}
+                            </pre>
+                            <NeonButton
+                              variant="quiet"
+                              onClick={() => {
+                                const algoId = algorithmsForProblem(openProblem)[0];
+                                if (!algoId) return;
+                                try {
+                                  localStorage.setItem(`codeverse:algo-input:${algoId}`, sample.animationInput ?? '');
+                                } catch {
+                                  // 隐私模式下仍可跳转，只是不保存
+                                }
+                                setOpenId(null);
+                                navigate({ name: 'algorithm', id: algoId });
+                              }}
+                            >
+                              用此动画输入看动画
+                            </NeonButton>
+                          </div>
+                        )}
                         {sample.explain && <p className="dim sample-block__note">{sample.explain}</p>}
                       </div>
                     ))}

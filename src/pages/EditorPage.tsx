@@ -7,10 +7,12 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { VariableStrip } from '@/player/VariableStrip';
+import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
-import { projectFromTemplate, useProject } from '@/state/project';
+import { useRouter } from '@/app/router';
+import { projectFromTemplate, useProject, type Project } from '@/state/project';
 import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
@@ -50,8 +52,16 @@ function findBreakpointHit(trace: Trace, fromIndex: number, breakpoints: Set<str
   return -1;
 }
 
-export function EditorPage() {
+let pendingImportBackup: Project | null = null;
+
+export function EditorPage({ algo, template }: { algo?: string; template?: string }) {
+  const { replace } = useRouter();
   const project = useProject((state) => state.project);
+  const projectRef = useRef(project);
+  projectRef.current = project;
+  const [importBackup, setImportBackup] = useState<Project | null>(pendingImportBackup);
+  const consumedAlgoRef = useRef<string | null>(null);
+  const consumedTemplateRef = useRef<string | null>(null);
   const activeId = useProject((state) => state.activeId);
   const setActive = useProject((state) => state.setActive);
   const updateSource = useProject((state) => state.updateSource);
@@ -157,6 +167,9 @@ export function EditorPage() {
   }, [visibleSpecs, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
+  const [showFinalOutput, setShowFinalOutput] = useState(false);
+  useEffect(() => setShowFinalOutput(false), [trace]);
+  const displayOutput = showFinalOutput && trace?.output !== undefined ? trace.output : output;
   const keyframes = useMemo(() => (trace ? buildKeyframes(trace.steps) : []), [trace]);
 
   const breakpointSet = useMemo(() => new Set(breakpoints), [breakpoints]);
@@ -431,11 +444,13 @@ export function EditorPage() {
   const compileRef = useRef(realCompile);
   compileRef.current = realCompile;
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const algoId = params.get('algo');
-    if (!algoId) return;
-    const meta = getAlgorithm(algoId);
+    if (!algo) return;
+    if (consumedAlgoRef.current === algo) return;
+    consumedAlgoRef.current = algo;
+    const meta = getAlgorithm(algo);
     if (!meta) return;
+    setImportBackup(projectRef.current);
+    pendingImportBackup = projectRef.current;
     loadProject({
       name: meta.title,
       language: 'cpp',
@@ -452,16 +467,18 @@ export function EditorPage() {
     setError(null);
     setMarkers([]);
     setBreakpoints([]);
-  }, [loadProject]);
+    replace({ name: 'editor' });
+  }, [algo, loadProject, replace]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const templateId = params.get('template');
-    if (!templateId) return;
-    const template = TEMPLATES.find((item) => item.id === templateId);
-    if (!template) return;
-    loadProject(projectFromTemplate(template));
-    setStdin(template.stdin ?? '');
+    if (!template || consumedTemplateRef.current === template) return;
+    consumedTemplateRef.current = template;
+    const item = TEMPLATES.find((entry) => entry.id === template);
+    if (!item) return;
+    setImportBackup(projectRef.current);
+    pendingImportBackup = projectRef.current;
+    loadProject(projectFromTemplate(item));
+    setStdin(item.stdin ?? '');
     setTrace(null);
     setPanels([]);
     setDebugActive(false);
@@ -470,7 +487,23 @@ export function EditorPage() {
     setError(null);
     setMarkers([]);
     setBreakpoints([]);
-  }, [loadProject]);
+    replace({ name: 'editor' });
+  }, [template, loadProject, replace]);
+
+  const restoreImportBackup = () => {
+    if (!importBackup) return;
+    loadProject(importBackup);
+    setImportBackup(null);
+    pendingImportBackup = null;
+    setTrace(null);
+    setPanels([]);
+    setDebugActive(false);
+    setDebugNote(null);
+    setStale(false);
+    setError(null);
+    setMarkers([]);
+    setBreakpoints([]);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -622,6 +655,11 @@ export function EditorPage() {
           </div>
         </div>
         <div className="editor-toolbar__actions">
+          {importBackup && (
+            <button type="button" className="mini-btn" onClick={restoreImportBackup} title="恢复导入算法/模板前的工程">
+              恢复导入前工程
+            </button>
+          )}
           <select
             className="editor-select"
             value=""
@@ -806,7 +844,7 @@ export function EditorPage() {
           </div>
           <div className={`editor-console${compileOutput ? ' editor-console--compile' : ''}`}>
             <header>
-              <span>{compileOutput ? 'REAL C++ / g++' : 'OUTPUT'}</span>
+              <span>{compileOutput ? 'REAL C++ / g++' : showFinalOutput ? 'OUTPUT · 完整执行' : 'OUTPUT'}</span>
               {compileOutput && (
                 <button type="button" className="mini-btn" onClick={() => setCompileOutput(null)}>
                   返回动画输出
@@ -814,7 +852,7 @@ export function EditorPage() {
               )}
               {error && <span className="editor-console__error">{error}</span>}
             </header>
-            <pre>{compileOutput ?? output ?? (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>
+            <pre>{compileOutput ?? displayOutput ?? (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>
           </div>
         </section>
 
@@ -836,6 +874,7 @@ export function EditorPage() {
             </div>
           )}
           {step && <VariableStrip step={step} objects={objects} compact />}
+          {trace && <TraceStatus trace={trace} showFinal={showFinalOutput} onToggleFinal={() => setShowFinalOutput((value) => !value)} />}
           {debugActive && (
             <div className="debug-bar">
               <span className="debug-bar__state">

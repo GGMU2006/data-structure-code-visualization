@@ -1,9 +1,9 @@
 #include <iostream>
 #include <cstring>
 using namespace std;
-// @panel dp kind=matrix label=dp 表 trim=1
-char s1[55];
-char s2[55];
+// @panel dp kind=matrix label=dp 表 rows=n+1 cols=m+1
+char s1[512];
+char s2[512];
 int dp[55][55];
 
 int main() {

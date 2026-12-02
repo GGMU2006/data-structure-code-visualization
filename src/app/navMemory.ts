@@ -1,6 +1,11 @@
 import type { Route } from '@/app/router';
+import { ALGORITHM_MAP } from '@content/catalog/registry';
+import { CATEGORY_MAP } from '@content/catalog/categories';
+import { CONCEPT_MAP } from '@content/concepts/index';
+import { LECTURE_MAP } from '@content/lectures/index';
 
 const KEY = 'codeverse:nav-memory';
+const VALID_SECTIONS: Section[] = ['catalog', 'editor', 'problems', 'concepts', 'knowledge', 'handbook'];
 
 type Section = 'catalog' | 'editor' | 'problems' | 'concepts' | 'knowledge' | 'handbook';
 
@@ -29,11 +34,60 @@ function readMemory(): Partial<Record<Section, Route>> {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Partial<Record<Section, Route>>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const source = parsed as Record<string, unknown>;
+    const memory: Partial<Record<Section, Route>> = {};
+    for (const section of VALID_SECTIONS) {
+      const route = sanitizeRoute(section, source[section]);
+      if (route) memory[section] = route;
+    }
+    return memory;
   } catch {
     return {};
   }
+}
+
+function sanitizeRoute(section: Section, value: unknown): Route | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const route = value as Record<string, unknown>;
+  if (section === 'editor') return { name: 'editor' };
+  if (section === 'catalog') {
+    if (route.name === 'algorithm' && typeof route.id === 'string' && ALGORITHM_MAP.has(route.id)) {
+      return { name: 'algorithm', id: route.id };
+    }
+    if (route.name === 'catalog') {
+      const category = typeof route.category === 'string' && CATEGORY_MAP.has(route.category as never) ? (route.category as never) : undefined;
+      return { name: 'catalog', category };
+    }
+    return undefined;
+  }
+  if (section === 'problems' && route.name === 'problems') {
+    return {
+      name: 'problems',
+      tag: typeof route.tag === 'string' ? route.tag : undefined,
+      focus: typeof route.focus === 'string' ? route.focus : undefined,
+    };
+  }
+  if (section === 'concepts') {
+    if (route.name === 'concept' && typeof route.id === 'string' && CONCEPT_MAP.has(route.id)) {
+      return { name: 'concept', id: route.id };
+    }
+    if (route.name === 'concepts') return { name: 'concepts' };
+    return undefined;
+  }
+  if (section === 'knowledge' && route.name === 'knowledge') {
+    return {
+      name: 'knowledge',
+      lecture: typeof route.lecture === 'string' && LECTURE_MAP.has(route.lecture) ? route.lecture : undefined,
+      theory: route.theory === true,
+      read: route.read === true,
+    };
+  }
+  if (section === 'handbook' && route.name === 'handbook') {
+    return { name: 'handbook', slug: typeof route.slug === 'string' ? route.slug : undefined };
+  }
+  return undefined;
 }
 
 /** 记录每个功能区最后停留的具体页面（算法详情、题库筛选、讲义等）。 */

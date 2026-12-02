@@ -1,6 +1,6 @@
 #include <iostream>
 using namespace std;
-// @panel dp kind=matrix label=dp 表 trim=1
+// @panel dp kind=matrix label=dp 表 rows=m+1 cols=n+1
 int dp[55][55];
 
 int main() {

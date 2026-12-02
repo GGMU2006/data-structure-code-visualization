@@ -16,8 +16,8 @@ export const PROBLEMS: ProblemEntry[] = [
     url: 'https://leetcode.cn/problems/climbing-stairs/',
     summary: '每次只能迈一阶或两阶，问走到第 n 阶共有多少种走法。把最后一步拆成一阶或两阶，就能得到斐波那契式的递推关系。',
     samples: [
-      { input: 'n = 2', output: '2', explain: '1+1 或直接 2 阶' },
-      { input: 'n = 3', output: '3' },
+      { input: 'n = 2', output: '2', explain: '1+1 或直接 2 阶', animationInput: '2', animationOutput: '2' },
+      { input: 'n = 3', output: '3', animationInput: '3', animationOutput: '3' },
     ],
     relatedAlgorithms: ['dp/climb-stairs'],
   },
@@ -74,7 +74,7 @@ export const PROBLEMS: ProblemEntry[] = [
     url: 'https://leetcode.cn/problems/longest-common-subsequence/',
     summary: '求两个字符串的最长公共子序列长度，字符可以不连续。按两个前缀的末尾字符是否相同分情况转移即可。',
     samples: [
-      { input: 'text1 = "abcde", text2 = "ace"', output: '3', explain: '公共子序列 "ace"' },
+      { input: 'text1 = "abcde", text2 = "ace"', output: '3', explain: '公共子序列 "ace"', animationInput: 'abcde ace', animationOutput: '3' },
     ],
     relatedAlgorithms: ['dp/lcs'],
   },
@@ -88,7 +88,7 @@ export const PROBLEMS: ProblemEntry[] = [
     url: 'https://www.luogu.com.cn/problem/P1048',
     summary: '在限定时间内从若干草药中挑选，每株草药只能采一次，使总价值最大。时间对应背包容量、价值对应收益，是标准的 0/1 背包。',
     samples: [
-      { input: '70 3\n71 100\n69 1\n1 2', output: '3', explain: '采第 2、3 株，时间 69+1=70' },
+      { input: '70 3\n71 100\n69 1\n1 2', output: '3', explain: '采第 2、3 株，时间 69+1=70', animationInput: '3 70\n71 100\n69 1\n1 2', animationOutput: '3' },
     ],
     relatedAlgorithms: ['dp/knapsack-01'],
   },
@@ -102,7 +102,7 @@ export const PROBLEMS: ProblemEntry[] = [
     url: 'https://www.luogu.com.cn/problem/P1616',
     summary: '草药可以无限次采集，在总时间限制内使总价值最大。与 0/1 背包的区别在于容量要正序枚举，允许同一株草药被重复选择。',
     samples: [
-      { input: '70 3\n71 100\n69 1\n1 2', output: '140', explain: '反复采第 3 株，70 次' },
+      { input: '70 3\n71 100\n69 1\n1 2', output: '140', explain: '反复采第 3 株，70 次', animationInput: '3 70\n71 100\n69 1\n1 2', animationOutput: '140' },
     ],
     relatedAlgorithms: ['dp/knapsack-full'],
   },

@@ -6,6 +6,10 @@ int dp[105];
 int main() {
     int n;
     cin >> n;
+    if (n < 0 || n > 100) {
+        cout << "n must be 0..100" << endl;
+        return 0;
+    }
     int len = n + 1;
     // @note 状态定义：dp[i] 表示爬到第 i 阶台阶一共有多少种走法
     // @focus dp[0]
