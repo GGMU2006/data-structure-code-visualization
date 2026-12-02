@@ -11,6 +11,7 @@ import { useLearning } from '@/state/learning';
 import { useStickyState } from '@/hooks/useStickyState';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel, SearchInput } from '@/components/ui';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
+import { ProblemSolutionView } from './ProblemSolutionView';
 
 const THINKING_MODULES = import.meta.glob<{ PROBLEM_THINKING?: Record<string, string> }>(
   '../../content/problems/thinking.ts',
@@ -395,6 +396,12 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
                         {sample.explain && <p className="dim sample-block__note">{sample.explain}</p>}
                       </div>
                     ))}
+                  </Panel>
+                )}
+
+                {openProblem.solution && (
+                  <Panel title="参考代码与逐行讲解" subtitle="先看代码结构，再对照样例和行号理解每一步">
+                    <ProblemSolutionView solution={openProblem.solution} />
                   </Panel>
                 )}
 

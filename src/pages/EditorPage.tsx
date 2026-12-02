@@ -11,6 +11,7 @@ import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
+import { savedAlgorithmInput } from './algorithmInput';
 import { useRouter } from '@/app/router';
 import { projectFromTemplate, useProject, type Project } from '@/state/project';
 import { getAlgorithm } from '@content/catalog/registry';
@@ -458,7 +459,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
       files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
     });
     const presetIndex = meta.input?.defaultIndex ?? 0;
-    setStdin(meta.input?.presets[presetIndex]?.text ?? '');
+    setStdin(savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? ''));
     setTrace(null);
     setPanels([]);
     setDebugActive(false);

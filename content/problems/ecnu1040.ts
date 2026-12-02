@@ -118,38 +118,7 @@ export const ECNU1040_PROBLEMS: ProblemEntry[] = [
     ],
     relatedAlgorithms: ['dp/lis'],
   },
-  {
-    id: 'eoj1040-h',
-    platform: 'ecnu',
-    pid: '1040-H',
-    title: '玉米和葡萄',
-    difficulty: 3,
-    tags: ['概率', '动态规划', '数学'],
-    url: 'https://acm.ecnu.edu.cn/contest/1040/problem/H/',
-    summary: '五种套餐按等概率选择，供给不足时重新等概率选择，求玉米比葡萄先卖完（提前打烊）的概率。',
-    samples: [
-      { input: '1 1\n6 10', output: '0.2000000000\n0.7953643722' },
-    ],
-    relatedAlgorithms: [],
-  },
-  {
-    id: 'eoj1040-i',
-    platform: 'ecnu',
-    pid: '1040-I',
-    title: '区间覆盖',
-    difficulty: 3,
-    tags: ['动态规划', '区间', '最优化'],
-    url: 'https://acm.ecnu.edu.cn/contest/1040/problem/I/',
-    summary: '给定 n 个点与 m 条带费用区间，可以重复覆盖，求至少覆盖 k 个点的最小总费用；无法覆盖时输出 -1。',
-    samples: [
       {
-        input: '3\n10 4 6\n7 9 11\n6 9 13\n7 7 7\n3 5 6\n10 7 1\n3 4 15\n8 9 8\n5 6 8\n9 10 6\n1 4 2\n1 4 10\n8 10 13\n10 5 5\n7 9 18\n3 6 12\n1 2 4\n5 7 5\n6 10 30',
-        output: 'case #0:\n17\ncase #1:\n2\ncase #2:\n9',
-      },
-    ],
-    relatedAlgorithms: [],
-  },
-  {
     id: 'eoj1040-j',
     platform: 'ecnu',
     pid: '1040-J',

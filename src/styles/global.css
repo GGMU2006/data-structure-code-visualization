@@ -2899,6 +2899,128 @@ body.is-resizing {
   min-height: 620px;
 }
 
+.problem-solution {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.problem-solution__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.problem-solution__head strong {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.problem-solution__code {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #020409;
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.problem-solution__line {
+  display: flex;
+  gap: 10px;
+  padding: 0 10px;
+  white-space: pre;
+}
+
+.problem-solution__line.is-key {
+  background: color-mix(in srgb, var(--accent-3) 9%, transparent);
+}
+
+.problem-solution__num {
+  flex: none;
+  width: 26px;
+  text-align: right;
+  color: var(--text-3);
+  user-select: none;
+}
+
+.problem-solution__line code {
+  color: var(--text-1);
+}
+
+.problem-solution__notes {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.problem-solution__notes summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.problem-solution__notes ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.problem-solution__notes li {
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.problem-solution__notes li.is-key {
+  color: var(--text-1);
+}
+
+.problem-solution__notes li .mono {
+  color: var(--accent-3);
+  margin-right: 8px;
+}
+
+.problem-solution__notes li code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--bg-3);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.problem-solution__notes li p {
+  margin: 3px 0 0;
+}
+
+.lecture-code {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #020409;
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+.lecture-code code {
+  font-family: inherit;
+}
+
 .operation-banner {
   display: flex;
   align-items: center;

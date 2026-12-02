@@ -23,9 +23,7 @@ export function AlgorithmPage({ id }: { id: string }) {
   const [trace, setTrace] = useState<Trace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
-  const [inputOpen, setInputOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [activePreset, setActivePreset] = useState(0);
   const [lastRunInput, setLastRunInput] = useState<string | null>(null);
 
   const defaultInput = useMemo(() => {
@@ -37,23 +35,8 @@ export function AlgorithmPage({ id }: { id: string }) {
 
   useEffect(() => {
     if (!meta) return;
-    const presetIndex = meta.input?.presets.findIndex((preset) => preset.text === defaultInput) ?? -1;
-    setActivePreset(presetIndex);
     setInput(defaultInput);
   }, [meta?.id, defaultInput]);
-
-  const updateInput = useCallback(
-    (value: string) => {
-      setInput(value);
-      if (!meta) return;
-      try {
-        localStorage.setItem(`codeverse:algo-input:${meta.id}`, value);
-      } catch {
-        // 隐私模式写入失败不影响使用
-      }
-    },
-    [meta],
-  );
 
   const run = useCallback(
     async (stdin: string) => {
@@ -122,10 +105,8 @@ export function AlgorithmPage({ id }: { id: string }) {
 
   const category = CATEGORY_MAP.get(meta.category);
   const problems = problemsForAlgorithm(meta);
-  const preset = meta.input?.presets[activePreset];
   const defaultPreset = meta.input?.presets[meta.input.defaultIndex ?? 0];
-  const showingDefaultAnswer =
-    input.trim() === (defaultPreset?.text ?? '').trim() || (activePreset === (meta.input?.defaultIndex ?? 0) && input === preset?.text);
+  const showingDefaultAnswer = input.trim() === (defaultPreset?.text ?? '').trim();
   const traceIsStale = Boolean(trace && lastRunInput !== null && input !== lastRunInput);
 
   return (
@@ -157,53 +138,23 @@ export function AlgorithmPage({ id }: { id: string }) {
           <NeonButton variant="primary" onClick={() => void run(input)} disabled={running}>
             {running ? '运行中…' : trace ? '重新运行' : '运行'}
           </NeonButton>
-          <NeonButton onClick={() => navigate({ name: 'editor', algo: meta.id })}>在编辑器打开</NeonButton>
-          <NeonButton onClick={() => setInputOpen((open) => !open)}>
-            {inputOpen ? '收起输入' : '修改输入'}
+          <NeonButton
+            onClick={() => {
+              try {
+                localStorage.setItem(`codeverse:algo-input:${meta.id}`, input);
+              } catch {
+                // 隐私模式仍可跳转
+              }
+              navigate({ name: 'editor', algo: meta.id });
+            }}
+          >
+            去编辑器改输入
           </NeonButton>
           <NeonButton variant="quiet" onClick={() => navigate({ name: 'catalog', category: meta.category })}>
             返回{category?.name ?? '分类'}
           </NeonButton>
         </div>
       </header>
-
-      {inputOpen && meta.input && (
-        <Panel
-          title="输入数据"
-          subtitle={meta.input.label}
-          actions={
-            <div className="preset-row">
-              {meta.input.presets.map((item, index) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  className={`preset-chip${index === activePreset ? ' is-active' : ''}`}
-                  onClick={() => {
-                    setActivePreset(index);
-                    updateInput(item.text);
-                  }}
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-          }
-        >
-          <textarea
-            className="input-area"
-            value={input}
-            spellCheck={false}
-            rows={Math.min(10, Math.max(3, input.split('\n').length + 1))}
-            onChange={(event) => updateInput(event.target.value)}
-          />
-          <div className="input-foot">
-            <span className="dim">修改后点击右上角「重新运行」生成新的动画</span>
-            <NeonButton onClick={() => void run(input)} disabled={running}>
-              用当前输入运行
-            </NeonButton>
-          </div>
-        </Panel>
-      )}
 
       {error && (
         <div className="player__error">

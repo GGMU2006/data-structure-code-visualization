@@ -147,22 +147,7 @@ export const ECNU_EXTRA_PROBLEMS: ProblemEntry[] = [
     ],
     relatedAlgorithms: ['tree/preorder'],
   },
-  {
-    id: 'eoj-3415',
-    platform: 'ecnu',
-    pid: '3415',
-    title: 'Palindrome',
-    difficulty: 3,
-    tags: ['字符串', '哈希', '回文'],
-    url: 'https://acm.ecnu.edu.cn/problem/3415/',
-    summary: '统计字符串中有多少个“一又二分之一回文”子串，即形如 xx 反转拼接的回文结构；字符串长度可达 5e5。',
-    samples: [
-      { input: 'abcbabc', output: '1', explain: '用 Manacher/哈希找以每个位置为中心的回文半径，再统计满足长度关系的子串。' },
-      { input: 'abccbaabc', output: '0' },
-    ],
-    relatedAlgorithms: [],
-  },
-  {
+    {
     id: 'eoj-1759',
     platform: 'ecnu',
     pid: '1759',

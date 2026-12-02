@@ -106,6 +106,7 @@ const CURATED_PROBLEMS: Record<string, string[]> = {
   'ds-euler': ['eoj-1816'],
   'algo-p1-1-algorithm-basics': ['eoj1040-c', 'eoj1040-e'],
   'algo-p2-3-asymptotic': ['eoj1040-c', 'eoj1040-e'],
+  'algo-p13-linear-programming': ['eoj-3247', 'eoj1040-c'],
   'algo-p17-number-theory': ['eoj728-1048', 'eoj728-1045', 'eoj728-1033'],
   'summer-io': ['eoj728-1001', 'eoj728-1002', 'eoj728-1005', 'eoj728-1015'],
   'summer-base': ['eoj728-1018', 'eoj728-1020', 'eoj728-1021', 'eoj728-1024'],

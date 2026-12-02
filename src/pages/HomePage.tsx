@@ -61,7 +61,7 @@ export function HomePage() {
                 <span className="onboarding__no">02</span>
                 <div>
                   <strong>改一次输入</strong>
-                  <p>在详情页点「修改输入」，换一组数据再运行，观察算法行为变化。</p>
+                  <p>在详情页点「去编辑器改输入」，在编辑器里修改 stdin 后运行，观察算法行为变化。</p>
                   <NeonButton variant="quiet" onClick={() => navigate({ name: 'algorithm', id: 'sort/bubble' })}>
                     看快速冒泡
                   </NeonButton>

@@ -1,6 +1,8 @@
 import type { ProblemEntry } from './types';
 import { ECNU728_PROBLEMS } from './ecnu728';
+import { ECNU728_SOLUTIONS } from './solutions-ecnu728';
 import { ECNU1040_PROBLEMS } from './ecnu1040';
+import { ECNU1040_SOLUTIONS } from './solutions-ecnu1040';
 import { ECNU_EXTRA_PROBLEMS } from './ecnu-extra';
 
 /**
@@ -802,8 +804,8 @@ export const PROBLEMS: ProblemEntry[] = [
     ],
     relatedAlgorithms: ['graph/dfs', 'backtracking/n-queens'],
   },
-  ...ECNU728_PROBLEMS,
-  ...ECNU1040_PROBLEMS,
+  ...ECNU728_PROBLEMS.map((problem) => ({ ...problem, solution: ECNU728_SOLUTIONS[problem.id] })),
+  ...ECNU1040_PROBLEMS.map((problem) => ({ ...problem, solution: ECNU1040_SOLUTIONS[problem.id] })),
   ...ECNU_EXTRA_PROBLEMS,
 ];
 

@@ -8,10 +8,10 @@ import { theorySceneForLecture } from '@/lectures/scenes';
 import { linksForLecture } from '@/lectures/link';
 
 describe('华东师大课程内容完整性', () => {
-  it('ECNU OJ 共 91 题：728 题单 68 + 1040 题单 11 + 数据结构补充 12', () => {
+  it('ECNU OJ 共 88 题：728 题单 68 + 1040 题单 9 + 数据结构补充 11', () => {
     const ecnu = PROBLEMS.filter((problem) => problem.platform === 'ecnu');
-    expect(ecnu).toHaveLength(91);
-    expect(ecnu.filter((problem) => problem.pid.startsWith('1040-'))).toHaveLength(11);
+    expect(ecnu).toHaveLength(88);
+    expect(ecnu.filter((problem) => problem.pid.startsWith('1040-'))).toHaveLength(9);
     expect(new Set(PROBLEMS.map((problem) => problem.id)).size).toBe(PROBLEMS.length);
     for (const problem of ecnu) {
       expect(problem.samples.length, problem.id).toBeGreaterThan(0);
@@ -58,6 +58,22 @@ describe('华东师大课程内容完整性', () => {
     expect(linksForLecture(prim).problems.map((problem) => problem.id)).toEqual(expect.arrayContaining(['eoj-2067', 'eoj-3247']));
     const tree = LECTURES.find((lecture) => lecture.id === 'ds-tree')!;
     expect(linksForLecture(tree).problems.map((problem) => problem.id)).toContain('eoj-4900');
+  });
+
+  it('四门课的每一讲都至少有一道配套练习/项目题', () => {
+    const empty: string[] = [];
+    for (const lecture of LECTURES) {
+      if (linksForLecture(lecture).problems.length === 0) empty.push(`${lecture.course}/${lecture.id}`);
+    }
+    expect(empty).toEqual([]);
+  });
+
+  it('没有专属动画的题必须有参考代码', () => {
+    for (const problem of PROBLEMS) {
+      if (problem.relatedAlgorithms.length === 0) {
+        expect(problem.solution?.code.trim().length, problem.id).toBeGreaterThan(20);
+      }
+    }
   });
 
   it('暑期讲义能跳到对应 ECNU 题目', () => {

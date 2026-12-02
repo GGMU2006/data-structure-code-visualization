@@ -331,6 +331,11 @@ export function KnowledgeGraphPage() {
                     {section.paragraphs.map((paragraph) => (
                       <p key={paragraph.slice(0, 24)}>{paragraph}</p>
                     ))}
+                    {section.code && (
+                      <pre className="lecture-code">
+                        <code>{section.code}</code>
+                      </pre>
+                    )}
                     {section.example && (
                       <div className="lecture-note lecture-note--example">
                         <span className="lecture-note__label">例子</span>

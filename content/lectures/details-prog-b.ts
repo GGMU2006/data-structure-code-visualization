@@ -158,6 +158,69 @@ export const PROG_DETAILS_B: Record<string, LectureDetail> = {
         tip:
           '为什么难：拷贝构造与赋值长得像但调用时机不同，初始化一定调拷贝构造，赋值一定调 operator=；漏写任何一个都会退回浅拷贝。考试常问为什么析构时崩溃、为什么要判 this!=&t；记住三件事：深拷贝、自赋值保护、返回 *this。',
       },
+      {
+        title: '项目案例：一个可运行的小型银行账户类',
+        key: true,
+        paragraphs: [
+          '类与对象这一讲没有对应 OJ，但可以用一个完整的小项目把“封装、构造、成员函数、const、拷贝控制”串起来。下面这个 BankAccount 只有余额、账号和交易次数三个数据成员，所有修改都必须经过 deposit/withdraw，外部不能直接改 balance；main 演示开户、存取款、查询和错误处理。',
+          '项目代码故意保留了“余额不足”和“金额非法”两个分支：真实项目里错误处理比正常路径更重要。把代码复制到编辑器逐行运行，观察 balance 与 transactions 在每次调用后的变化，再尝试加一个 transfer 成员函数，体会“数据 + 操作 + 不变量”如何一起演化。',
+        ],
+        code: `#include <iostream>
+#include <string>
+#include <stdexcept>
+using namespace std;
+
+class BankAccount {
+private:
+    string owner;       // 户名：创建后不再改
+    double balance;     // 余额：只能通过成员函数修改
+    int transactions;   // 成功交易次数
+
+public:
+    BankAccount(string who, double initial)
+        : owner(who), balance(initial), transactions(0) {
+        if (initial < 0) throw invalid_argument("initial < 0");
+    }
+
+    void deposit(double amount) {
+        if (amount <= 0) throw invalid_argument("deposit <= 0");
+        balance += amount;
+        ++transactions;
+    }
+
+    void withdraw(double amount) {
+        if (amount <= 0) throw invalid_argument("withdraw <= 0");
+        if (amount > balance) throw runtime_error("insufficient balance");
+        balance -= amount;
+        ++transactions;
+    }
+
+    double getBalance() const { return balance; }
+    int getTransactions() const { return transactions; }
+
+    void print() const {
+        cout << owner << ": balance=" << balance
+             << ", transactions=" << transactions << "\\n";
+    }
+};
+
+int main() {
+    BankAccount a("Alice", 100.0);
+    a.deposit(50.0);
+    a.withdraw(30.0);
+    a.print();
+    try {
+        a.withdraw(1000.0);
+    } catch (const exception& e) {
+        cout << "error: " << e.what() << "\\n";
+    }
+    a.print();
+    return 0;
+}`,
+        example: '输出：Alice: balance=120, transactions=2；随后 withdraw 抛出 insufficient balance，余额仍为 120，交易次数仍为 2——失败的操作用异常回滚，不破坏对象不变量。',
+        tip:
+          '把数据设为 private、只暴露成员函数，是为了让 balance 永远等于“所有成功存取款的结果”。如果允许外部直接 a.balance=0，任何函数都无法保证这个不变量；这就是封装在项目里的实际价值。',
+      },
     ],
   },
   'prog-ch8-operator-overload': {

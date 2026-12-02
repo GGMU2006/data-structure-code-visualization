@@ -22,6 +22,8 @@ export interface LectureSection {
   example?: string;
   /** 易错点 / 记忆提示 */
   tip?: string;
+  /** 可直接阅读的 C++ 项目/示例代码 */
+  code?: string;
 }
 
 export interface LectureDetail {

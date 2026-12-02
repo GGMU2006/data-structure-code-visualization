@@ -12,6 +12,12 @@ export interface ProblemSample {
   animationOutput?: string;
 }
 
+export interface ProblemSolution {
+  /** 可运行的 C++17 参考代码；题库详情逐行展示。 */
+  code: string;
+  notes?: Array<{ line: number; text: string; key?: boolean }>;
+}
+
 export interface ProblemEntry {
   /** 形如 lc-70 / lg-p1048 */
   id: string;
@@ -27,6 +33,8 @@ export interface ProblemEntry {
   samples: ProblemSample[];
   /** 对应算法 id */
   relatedAlgorithms: string[];
+  /** 没有专属算法动画时的参考代码与逐行阅读材料。 */
+  solution?: ProblemSolution;
 }
 
 export const PLATFORM_NAMES: Record<Platform, string> = {
