@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/app/router';
+import { rememberRoute } from '@/app/navMemory';
 import { LECTURES, lecturesOf, LECTURE_COURSES } from '@content/lectures/index';
 import type { Lecture, LectureCourse } from '@content/lectures/types';
 import { linksForLecture } from '@/lectures/link';
@@ -10,6 +11,42 @@ import { ConceptStage } from '@/concepts/ConceptStage';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel } from '@/components/ui';
 
 const PROGRESS_KEY = 'codeverse:lecture-done';
+const COURSE_KEY = 'codeverse:knowledge:course';
+const SELECTED_PREFIX = 'codeverse:knowledge:selected:';
+
+export function courseOfLecture(id: string | undefined): LectureCourse {
+  if (id?.startsWith('prog-')) return 'prog';
+  if (id?.startsWith('algo-')) return 'algo';
+  return 'ds';
+}
+
+export function readCourse(): LectureCourse {
+  try {
+    const value = localStorage.getItem(COURSE_KEY);
+    return value === 'prog' || value === 'ds' || value === 'algo' ? value : 'ds';
+  } catch {
+    return 'ds';
+  }
+}
+
+export function readSelected(course: LectureCourse): string | undefined {
+  try {
+    const value = localStorage.getItem(`${SELECTED_PREFIX}${course}`);
+    return value && LECTURES.some((lecture) => lecture.id === value && lecture.course === course) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function rememberCourse(course: LectureCourse, lectureId?: string): void {
+  try {
+    localStorage.setItem(COURSE_KEY, course);
+    if (lectureId) localStorage.setItem(`${SELECTED_PREFIX}${course}`, lectureId);
+  } catch {
+    // 隐私模式不影响页面
+  }
+  if (lectureId) rememberRoute({ name: 'knowledge', lecture: lectureId });
+}
 
 function loadProgress(): Set<string> {
   try {
@@ -30,13 +67,22 @@ function exampleLinks(lecture: Lecture, example: Lecture['examples'][number]) {
   });
 }
 
+function exampleTheory(lecture: Lecture, example: Lecture['examples'][number]): string | undefined {
+  return theorySceneForLecture({
+    ...lecture,
+    title: example.title,
+    summary: example.description,
+    points: [],
+    examples: [],
+  });
+}
+
 export function KnowledgeGraphPage() {
   const { navigate, route } = useRouter();
   const initialLecture = route.name === 'knowledge' ? route.lecture : undefined;
-  const [course, setCourse] = useState<LectureCourse>(
-    initialLecture?.startsWith('prog-') ? 'prog' : initialLecture?.startsWith('algo-') ? 'algo' : 'ds',
-  );
-  const [query, setQuery] = useState('');
+  const initialCourse = initialLecture ? courseOfLecture(initialLecture) : readCourse();
+  const [course, setCourse] = useState<LectureCourse>(initialCourse);
+  const [query, setQuery] = useState(route.name === 'knowledge' ? route.q ?? '' : '');
   const [done, setDone] = useState<Set<string>>(loadProgress);
   const all = useMemo(() => lecturesOf(course), [course]);
   const list = useMemo(() => {
@@ -49,24 +95,44 @@ export function KnowledgeGraphPage() {
         .includes(keyword),
     );
   }, [all, query]);
-  const [selectedId, setSelectedId] = useState(initialLecture ?? all[0]?.id ?? '');
+  const [selectedId, setSelectedId] = useState(
+    initialLecture ?? readSelected(initialCourse) ?? lecturesOf(initialCourse)[0]?.id ?? '',
+  );
   const [showTheory, setShowTheory] = useState(route.name === 'knowledge' && route.theory === true);
   const [keyOnly, setKeyOnly] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   const lecture = list.find((item) => item.id === selectedId) ?? list[0];
-  const indexInCourse = lecture ? all.findIndex((item) => item.id === lecture.id) : -1;
-  const prev = indexInCourse > 0 ? all[indexInCourse - 1] : undefined;
-  const next = indexInCourse >= 0 && indexInCourse < all.length - 1 ? all[indexInCourse + 1] : undefined;
+  const indexInList = lecture ? list.findIndex((item) => item.id === lecture.id) : -1;
+  const prev = indexInList > 0 ? list[indexInList - 1] : undefined;
+  const next = indexInList >= 0 && indexInList < list.length - 1 ? list[indexInList + 1] : undefined;
   const doneCount = useMemo(() => all.filter((item) => done.has(item.id)).length, [all, done]);
 
   useEffect(() => {
-    if (!list.some((item) => item.id === selectedId)) setSelectedId(list[0]?.id ?? '');
-  }, [course, list, selectedId]);
+    if (list.length > 0 && !list.some((item) => item.id === selectedId)) {
+      setSelectedId(list[0].id);
+    }
+  }, [list, selectedId]);
 
   const selectLecture = (id: string) => {
     setSelectedId(id);
     setShowTheory(false);
     setKeyOnly(false);
+    rememberCourse(course, id);
+  };
+
+  const changeCourse = (nextCourse: LectureCourse) => {
+    setCourse(nextCourse);
+    setQuery('');
+    setShowTheory(false);
+    setKeyOnly(false);
+    const nextId = readSelected(nextCourse) ?? lecturesOf(nextCourse)[0]?.id;
+    if (nextId) {
+      setSelectedId(nextId);
+      rememberCourse(nextCourse, nextId);
+    } else {
+      setSelectedId('');
+      rememberCourse(nextCourse);
+    }
   };
 
   const toggleDone = (id: string) => {
@@ -96,7 +162,7 @@ export function KnowledgeGraphPage() {
   const totalPoints = useMemo(() => LECTURES.reduce((sum, item) => sum + item.points.length, 0), []);
   const totalExamples = useMemo(() => LECTURES.reduce((sum, item) => sum + item.examples.length, 0), []);
 
-  if (!lecture) {
+  if (all.length === 0) {
     return (
       <div className="page">
         <EmptyState title="还没有讲义图谱" description="把讲义放到 content/lectures/ 并重新构建即可。" />
@@ -124,7 +190,7 @@ export function KnowledgeGraphPage() {
 
       <div className="knowledge-import-note">
         <strong>来源</strong>
-        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX；程序设计部分来自第 1–10 章 PDF。46 份讲义都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清，不再挂「待补全」。
+        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX；程序设计部分来自第 1–10 章 PDF。46 份讲义都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清，不再挂「待补全」。来源顺序按课程/课件编号排列；P7、P16 出现两次是两份不同课件，没有自动重排，先修推荐见每讲「自学步骤」。
       </div>
 
       <div className="knowledge-course-tabs">
@@ -133,7 +199,7 @@ export function KnowledgeGraphPage() {
             key={item.key}
             type="button"
             className={`filter-pill${course === item.key ? ' is-active' : ''}`}
-            onClick={() => { setCourse(item.key); setShowTheory(false); }}
+            onClick={() => changeCourse(item.key)}
           >
             {item.title} <span className="dim">({item.count})</span>
           </button>
@@ -168,7 +234,7 @@ export function KnowledgeGraphPage() {
               <li key={item.id}>
                 <button
                   type="button"
-                  className={`knowledge-nav__item${item.id === lecture.id ? ' is-active' : ''}`}
+                  className={`knowledge-nav__item${item.id === lecture?.id ? ' is-active' : ''}`}
                   onClick={() => selectLecture(item.id)}
                 >
                   <span className="mono">{String(item.order).padStart(2, '0')}</span>
@@ -180,6 +246,7 @@ export function KnowledgeGraphPage() {
           </ol>
         </aside>
 
+        {lecture ? (
         <div className="knowledge-detail">
           <div className="knowledge-detail__head">
             <div>
@@ -195,10 +262,10 @@ export function KnowledgeGraphPage() {
               </div>
             </div>
             <div className="knowledge-detail__actions">
-              <button type="button" className="mini-btn" disabled={!prev} onClick={() => prev && selectLecture(prev.id)}>
+              <button type="button" className="mini-btn" disabled={!prev} onClick={() => prev && selectLecture(prev.id)} title={query ? '在当前搜索结果内切换' : '按课程顺序切换'}>
                 ← 上一讲
               </button>
-              <button type="button" className="mini-btn" disabled={!next} onClick={() => next && selectLecture(next.id)}>
+              <button type="button" className="mini-btn" disabled={!next} onClick={() => next && selectLecture(next.id)} title={query ? '在当前搜索结果内切换' : '按课程顺序切换'}>
                 下一讲 →
               </button>
               <button type="button" className={`mini-btn${done.has(lecture.id) ? ' is-active' : ''}`} onClick={() => toggleDone(lecture.id)}>
@@ -299,11 +366,13 @@ export function KnowledgeGraphPage() {
             <div className="knowledge-examples">
               {lecture.examples.map((example) => {
                 const exampleLink = exampleLinks(lecture, example);
+                const exampleScene = exampleTheory(lecture, example);
+                const exampleCovered = exampleLink.algorithms.length > 0 || Boolean(exampleScene);
                 return (
                   <div key={example.title} className="knowledge-example">
                     <div className="knowledge-example__head">
                       <strong>{example.title}</strong>
-                      {exampleLink.missing.length > 0 && !covered && <Chip tone="amber">待补全</Chip>}
+                      {!exampleCovered && <Chip tone="amber">待补全</Chip>}
                     </div>
                     <p>{example.description}</p>
                     <div className="chip-row">
@@ -312,10 +381,10 @@ export function KnowledgeGraphPage() {
                           看动画：{meta.title} →
                         </button>
                       ))}
-                      {exampleLink.missing.map((item) => (
-                        !covered ? <span key={item} className="missing-chip">待补全：{item}</span> : null
+                      {!exampleCovered && exampleLink.missing.map((item) => (
+                        <span key={item} className="missing-chip">待补全：{item}</span>
                       ))}
-                      {covered && exampleLink.algorithms.length === 0 && theoryScene && (
+                      {exampleCovered && exampleLink.algorithms.length === 0 && exampleScene && (
                         <span className="missing-chip missing-chip--covered">本讲有理论图解</span>
                       )}
                     </div>
@@ -339,7 +408,7 @@ export function KnowledgeGraphPage() {
                 <p className="dim">这份讲义暂时没有直接对应的动画。</p>
               )}
               {links && links.missing.length > 0 && !covered && (
-                <p className="knowledge-missing">待补全：{links.missing.join('、')}</p>
+                <p className="knowledge-missing">本讲还有未覆盖内容：{links.missing.join('、')}</p>
               )}
               {theoryScene && (
                 <div className="knowledge-theory-entry">
@@ -366,6 +435,19 @@ export function KnowledgeGraphPage() {
             </Panel>
           </div>
         </div>
+        ) : (
+          <div className="knowledge-detail">
+            <EmptyState
+              title="没有匹配的讲义"
+              description={`当前课程与搜索词「${query}」没有结果；可以清除搜索继续浏览。`}
+              action={
+                <button type="button" className="mini-btn" onClick={() => setQuery('')}>
+                  清除搜索
+                </button>
+              }
+            />
+          </div>
+        )}
       </div>
 
       {showTheory && theoryScene && (

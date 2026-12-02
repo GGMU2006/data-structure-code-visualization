@@ -154,6 +154,7 @@ export function SceneSvg({ scene, className = '' }: { scene: Scene; className?: 
     <svg
       className={`scene ${className}`.trim()}
       viewBox={`0 0 ${scene.width} ${scene.height}`}
+      style={scene.width > 900 ? { minWidth: scene.width } : undefined}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={scene.caption ?? '数据结构可视化'}

@@ -6,6 +6,10 @@ export interface ProblemSample {
   input: string;
   output: string;
   explain?: string;
+  /** 可直接交给关联算法 stdin 的输入；与原题展示文本可能不同（例如参数顺序）。 */
+  animationInput?: string;
+  /** 动画输入实际运行后的输出，未填时由测试补齐/校验。 */
+  animationOutput?: string;
 }
 
 export interface ProblemEntry {

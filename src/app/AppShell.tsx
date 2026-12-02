@@ -4,6 +4,7 @@ import { TitleBar } from '@/components/TitleBar';
 import { NavRail } from '@/components/NavRail';
 import { Starfield } from '@/components/Starfield';
 import { CommandPalette } from '@/components/CommandPalette';
+import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { useSettings } from '@/state/settings';
 import { ALGORITHMS } from '@content/catalog/registry';
 import { PROBLEMS } from '@content/problems/index';
@@ -30,9 +31,9 @@ function Page({ route }: { route: Route }) {
     case 'algorithm':
       return <AlgorithmPage id={route.id} />;
     case 'editor':
-      return <EditorPage />;
+      return <EditorPage algo={route.algo} template={route.template} />;
     case 'problems':
-      return <ProblemsPage focus={route.focus} />;
+      return <ProblemsPage focus={route.focus} tag={route.tag} />;
     case 'concepts':
       return <ConceptsPage />;
     case 'concept':
@@ -136,7 +137,9 @@ export function AppShell() {
       <div className="shell__body">
         <NavRail />
         <main className="shell__main" key={routeKey(route)}>
-          <Page route={route} />
+          <PageErrorBoundary>
+            <Page route={route} />
+          </PageErrorBoundary>
         </main>
       </div>
       <StatusBar info={info} />

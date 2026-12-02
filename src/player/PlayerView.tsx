@@ -6,6 +6,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { VariableStrip } from './VariableStrip';
+import { TraceStatus } from './TraceStatus';
 import { describeOperation } from './operation';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
@@ -84,6 +85,9 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
   }, [files, step?.file]);
 
   const [breakpoints, setBreakpoints] = useState<number[]>([]);
+  const [showFinalOutput, setShowFinalOutput] = useState(false);
+  useEffect(() => setShowFinalOutput(false), [trace]);
+  const displayOutput = showFinalOutput && trace.output !== undefined ? trace.output : output;
   const toggleBreakpoint = useCallback((line: number) => {
     setBreakpoints((current) => (current.includes(line) ? current.filter((item) => item !== line) : [...current, line]));
   }, []);
@@ -187,6 +191,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
           </div>
         )}
         {step && <VariableStrip step={step} objects={objects} />}
+        <TraceStatus trace={trace} showFinal={showFinalOutput} onToggleFinal={() => setShowFinalOutput((value) => !value)} />
         {trace.error && (
           <div className="player__error">
             <strong>运行出错</strong>
@@ -207,8 +212,8 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
         <VizCards items={scenes} zoom={zoom} />
         {!visualOnly && (
           <div className="player__console">
-            <header>OUTPUT</header>
-            <pre>{output || '// 程序还没有输出'}</pre>
+            <header>{showFinalOutput ? 'OUTPUT · 完整执行' : 'OUTPUT'}</header>
+            <pre>{displayOutput || '// 程序还没有输出'}</pre>
           </div>
         )}
         {sideContent}

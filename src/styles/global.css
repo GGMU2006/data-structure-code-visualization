@@ -1718,6 +1718,23 @@ input {
   gap: 8px;
 }
 
+.sample-animation {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  flex-wrap: wrap;
+}
+
+.sample-animation pre {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+}
+
 .sample-block pre {
   margin: 0;
   padding: 8px 10px;
@@ -2760,6 +2777,50 @@ body.is-resizing {
 .viz-toolbar__label {
   font-size: 9px;
   color: var(--text-3);
+}
+
+.trace-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-3) 28%, var(--line));
+  background: color-mix(in srgb, var(--accent-3) 7%, var(--bg-2));
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.trace-status__label {
+  flex: none;
+  color: var(--accent-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.trace-status--incomplete {
+  border-bottom-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  background: color-mix(in srgb, var(--danger) 7%, var(--bg-2));
+}
+
+.trace-status--incomplete .trace-status__label {
+  color: var(--danger);
+}
+
+.algo-stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-3) 36%, var(--line));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-3) 7%, var(--bg-1));
+  color: var(--accent-3);
+  font-size: 11px;
+  flex-wrap: wrap;
 }
 
 .operation-banner {

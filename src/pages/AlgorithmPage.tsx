@@ -10,6 +10,7 @@ import type { EngineRequest } from '@shared/engine';
 import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
 import { PlayerView } from '@/player/PlayerView';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
+import { savedAlgorithmInput } from './algorithmInput';
 
 function requestId(): string {
   return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -25,20 +26,21 @@ export function AlgorithmPage({ id }: { id: string }) {
   const [inputOpen, setInputOpen] = useState(false);
   const [input, setInput] = useState('');
   const [activePreset, setActivePreset] = useState(0);
+  const [lastRunInput, setLastRunInput] = useState<string | null>(null);
+
+  const defaultInput = useMemo(() => {
+    if (!meta) return '';
+    const presetIndex = meta.input?.defaultIndex ?? 0;
+    return savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? '');
+  }, [meta?.id]);
   const reqRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!meta) return;
-    const presetIndex = meta.input?.defaultIndex ?? 0;
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(`codeverse:algo-input:${meta.id}`);
-    } catch {
-      saved = null;
-    }
-    setActivePreset(saved ? -1 : presetIndex);
-    setInput(saved ?? meta.input?.presets[presetIndex]?.text ?? '');
-  }, [meta?.id]);
+    const presetIndex = meta.input?.presets.findIndex((preset) => preset.text === defaultInput) ?? -1;
+    setActivePreset(presetIndex);
+    setInput(defaultInput);
+  }, [meta?.id, defaultInput]);
 
   const updateInput = useCallback(
     (value: string) => {
@@ -73,7 +75,10 @@ export function AlgorithmPage({ id }: { id: string }) {
           limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },
         };
         const result = await window.codeverse.runEngine(request);
-        if (reqRef.current === reqId) setTrace(result);
+        if (reqRef.current === reqId) {
+          setTrace(result);
+          setLastRunInput(stdin);
+        }
       } catch (caught) {
         if (reqRef.current === reqId) setError(caught instanceof Error ? caught.message : String(caught));
       } finally {
@@ -85,9 +90,8 @@ export function AlgorithmPage({ id }: { id: string }) {
 
   useEffect(() => {
     if (!meta) return;
-    const presetIndex = meta.input?.defaultIndex ?? 0;
-    void run(meta.input?.presets[presetIndex]?.text ?? '');
-  }, [meta?.id, run]);
+    void run(defaultInput);
+  }, [meta?.id, defaultInput, run]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -119,6 +123,10 @@ export function AlgorithmPage({ id }: { id: string }) {
   const category = CATEGORY_MAP.get(meta.category);
   const problems = problemsForAlgorithm(meta);
   const preset = meta.input?.presets[activePreset];
+  const defaultPreset = meta.input?.presets[meta.input.defaultIndex ?? 0];
+  const showingDefaultAnswer =
+    input.trim() === (defaultPreset?.text ?? '').trim() || (activePreset === (meta.input?.defaultIndex ?? 0) && input === preset?.text);
+  const traceIsStale = Boolean(trace && lastRunInput !== null && input !== lastRunInput);
 
   return (
     <div className="page page--algorithm-detail">
@@ -228,9 +236,13 @@ export function AlgorithmPage({ id }: { id: string }) {
           <div>
             <h4>输入 / 输出</h4>
             <p className="dim">{meta.input?.label ?? '该算法不需要额外输入'}</p>
-            {preset && <pre className="algo-intro__input">{preset.text}</pre>}
-            <p className="dim">期望输出</p>
-            <pre className="algo-intro__input">{meta.expectedOutput}</pre>
+            {input && <pre className="algo-intro__input">{input}</pre>}
+            <p className="dim">期望输出{showingDefaultAnswer ? '（默认样例）' : ''}</p>
+            {showingDefaultAnswer ? (
+              <pre className="algo-intro__input">{meta.expectedOutput}</pre>
+            ) : (
+              <p className="dim">当前不是默认样例，没有固定标准答案；请以本次运行输出为准。</p>
+            )}
           </div>
           <div>
             <h4>动画怎么看</h4>
@@ -242,13 +254,22 @@ export function AlgorithmPage({ id }: { id: string }) {
         </div>
       </Panel>
 
+      {trace && traceIsStale && (
+        <div className="algo-stale">
+          <span>输入已修改，当前动画仍是上一次运行的输入；重新运行后才会更新。</span>
+          <NeonButton variant="quiet" onClick={() => void run(input)} disabled={running}>
+            用当前输入重新运行
+          </NeonButton>
+        </div>
+      )}
+
       {trace ? (
         <div className="player-embed">
           <PlayerView
             trace={trace}
             files={Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }))}
             panels={panels}
-            title={preset ? `输入预设：${preset.name}` : undefined}
+            title={lastRunInput ? `动画输入：${lastRunInput.split('\n')[0]?.slice(0, 48)}` : undefined}
             subtitle={meta.subtitle}
           />
         </div>

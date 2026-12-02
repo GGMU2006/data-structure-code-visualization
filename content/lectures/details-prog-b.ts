@@ -73,7 +73,7 @@ export const PROG_DETAILS_B: Record<string, LectureDetail> = {
           '分配失败时 malloc 返回 NULL，new 抛 bad_alloc，new(nothrow) 返回 nullptr。三条黄金规则：所有 new 都要释放、只 delete 由 new 来的内存、同一块内存不要 delete 两次。现代 C++ 优先用 vector、string，让析构函数替你释放。',
         ],
         example:
-          '读入 n 再读 n 个整数排序，n 无法预估时写 int *a=new int[n]; 排序后 delete[] a; a=nullptr;。若写成 delete a，只销毁一个元素，其余全部泄漏；用 vector<int> p(n) 则离开作用域自动释放。',
+          '读入 n 再读 n 个整数排序，n 无法预估时写 int *a=new int[n]; 排序后 delete[] a; a=nullptr;。若写成 delete a，分配形式与释放形式不匹配，是未定义行为，不是“只销毁一个元素、其余泄漏”这种可预测结果；用 vector<int> p(n) 则离开作用域自动释放。',
         tip:
           '三条规则每条对应一种崩溃：忘记 delete 是内存泄漏，delete 栈地址会崩，二次 delete 也会崩；new[] 配 delete、new 配 delete[] 都是未定义行为，new 出来的对象只有 delete 才析构，考试最爱在这里设陷阱。',
       },
@@ -217,11 +217,11 @@ export const PROG_DETAILS_B: Record<string, LectureDetail> = {
       {
         title: '下标、函数调用与自增自减',
         paragraphs: [
-          'operator[] 必须是成员函数，参数可以是任意类型而不只是 int，返回引用才能出现在赋值左边：Assoc::operator[](const string&) 返回 int&，所以 vec[buf]++ 能直接给计数加一；若返回 int，自增只改了副本，统计结果永远是零。',
+          'operator[] 必须是成员函数，参数可以是任意类型而不只是 int，返回引用才能出现在赋值左边：Assoc::operator[](const string&) 返回 int&，所以 vec[buf]++ 能直接给计数加一；若返回 int，vec[buf]++ 是对纯右值做内建 ++，C++ 直接编译失败（lvalue required as increment operand），不会“只加副本”。',
           'operator() 也必须成员，它让对象像函数一样被调用：CompareCriteria 重载 operator() 后，sort(v.begin(),v.end(),CompareCriteria()) 就把这个对象当比较器。++ 与 -- 用参数区分前后缀：前置不带参数、返回引用；后置多一个 int 形参（无实际值）、返回旧值副本，通常用前置实现。',
         ],
         example:
-          '统计单词出现次数：while(cin>>buf) vec[buf]++; 首次出现的单词由 operator[] 里 push_back 建立并返回 val 的引用，之后再自增；print_all 按插入顺序输出 name 与 val。若 operator[] 返回 int，vec[buf]++ 只加到临时副本上，输出全是 0。',
+          '统计单词出现次数：while(cin>>buf) vec[buf]++; 首次出现的单词由 operator[] 里 push_back 建立并返回 val 的引用，之后再自增；print_all 按插入顺序输出 name 与 val。若 operator[] 返回 int，vec[buf]++ 不能通过编译，而不是输出全 0。',
       },
     ],
   },
@@ -271,10 +271,10 @@ export const PROG_DETAILS_B: Record<string, LectureDetail> = {
         title: '多态、抽象类与虚析构',
         paragraphs: [
           '纯虚函数用 =0 声明，如 virtual void draw()=0;，含纯虚函数的类是抽象类，不能创建对象，只能作为基类。抽象类用来定义接口：Shape 无法给出 rotate、draw 的通用实现，就只规定签名；派生类必须实现全部纯虚函数才能实例化，否则它仍是抽象类，只能继续当接口。',
-          '抽象类通常没有构造函数但有虚析构函数。虚析构不是可选项：Base* p=new Derived; delete p; 若 ~Base 不是 virtual，只调用 ~Base，Derived 的资源泄漏；写成 virtual ~Base() 才会先调派生类析构再调基类析构。多态类只要可能被基类指针删除，析构就必须虚。',
+          '抽象类通常没有构造函数但有虚析构函数。虚析构不是可选项：Base* p=new Derived; delete p; 若 ~Base 不是 virtual，C++ 标准规定这是未定义行为，不能承诺“只调用 ~Base”这一固定结果；写成 virtual ~Base() 才会先调派生类析构再调基类析构。多态类只要可能被基类指针删除，析构就必须虚。',
         ],
         example:
-          'Base* p=new Derived; delete p; 若 ~Base 非虚，只执行 ~Base，Derived 里 new 出来的缓冲区永远不释放；把基类析构写成 virtual ~Base()，delete p 先调 ~Derived 再调 ~Base，两块资源都正确释放。Shape 这类接口类正是靠这一条保证派生对象能安全销毁。',
+          'Base* p=new Derived; delete p; 若 ~Base 非虚，标准层面是未定义行为，不能拿某次运行结果当正确答案；把基类析构写成 virtual ~Base()，delete p 先调 ~Derived 再调 ~Base，两块资源都正确释放。Shape 这类接口类正是靠这一条保证派生对象能安全销毁。',
       },
       {
         title: '输入输出流：继承体系的现成例子',

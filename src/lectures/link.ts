@@ -60,6 +60,11 @@ export interface LectureLinks {
   missing: string[];
 }
 
+const PROGRAMMING_LINKS: Record<string, string[]> = {
+  'prog-ch3-control-flow': ['search/binary-search'],
+  'prog-ch4-array-string': ['search/binary-search', 'sort/bubble', 'sort/select', 'array-string/kmp'],
+};
+
 export function linksForLecture(lecture: Lecture): LectureLinks {
   const text = [
     lecture.title,
@@ -69,9 +74,15 @@ export function linksForLecture(lecture: Lecture): LectureLinks {
   ].join(' ');
 
   const ids = new Set<string>();
-  for (const rule of RULES) {
-    if (!rule.pattern.test(text)) continue;
-    for (const id of rule.ids) if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+  if (lecture.course === 'prog') {
+    for (const id of PROGRAMMING_LINKS[lecture.id] ?? []) {
+      if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+    }
+  } else {
+    for (const rule of RULES) {
+      if (!rule.pattern.test(text)) continue;
+      for (const id of rule.ids) if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+    }
   }
 
   const algorithms = ALGORITHMS.filter((meta) => ids.has(meta.id));

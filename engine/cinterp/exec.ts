@@ -246,6 +246,13 @@ export class Interp {
 
   private outBuf = '';
 
+  /** 即使停止录制，也继续收集最终 stdout（受 maxOutputBytes 限制） */
+  private finalOutput = '';
+
+  private halted = false;
+
+  private outputTruncated = false;
+
   /** 当前步累计的数组元素访问（读取/写入），录制时随 step.touches 输出 */
   private touches: Touch[] = [];
 
@@ -317,6 +324,7 @@ export class Interp {
 
   private handleError(err: unknown): void {
     if (err instanceof Halt) {
+      this.halted = true;
       this.markTruncated(err.reason);
       if (this.steps.length === 0) this.pushSyntheticEnd();
       return;
@@ -358,6 +366,9 @@ export class Interp {
       if (this.limitsHit) meta.limitsHit = this.limitsHit;
     }
     const trace: Trace = { meta, steps: this.steps };
+    meta.completed = !this.error && !this.halted;
+    trace.output = this.finalOutput;
+    if (this.outputTruncated) meta.outputTruncated = true;
     if (this.error) trace.error = this.error;
     trace.stats = computeStats(this.steps, this.outputBytes);
     return trace;
@@ -504,11 +515,14 @@ export class Interp {
         used += size;
       }
       this.markTruncated('output');
+      this.outputTruncated = true;
       this.outputBytes = this.limits.maxOutputBytes;
+      this.finalOutput += chunk;
       if (this.recording && chunk) this.outBuf += chunk;
       return;
     }
     this.outputBytes += totalBytes;
+    this.finalOutput += text;
     if (this.recording) this.outBuf += text;
   }
 

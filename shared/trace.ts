@@ -121,6 +121,10 @@ export interface TraceMeta {
   files: TraceFileInfo[];
   /** 轨迹是否被预算截断 */
   truncated?: boolean;
+  /** 完整执行是否走到结束（录制截断不影响该值） */
+  completed?: boolean;
+  /** stdout 是否因 maxOutputBytes 被截断 */
+  outputTruncated?: boolean;
   /** 触发预算的限制名，如 "steps" | "time" | "depth" */
   limitsHit?: string;
 }
@@ -144,6 +148,8 @@ export interface TraceStats {
 export interface Trace {
   meta: TraceMeta;
   steps: Step[];
+  /** 完整 stdout（受 maxOutputBytes 限制）；即使轨迹停止录制也会保留 */
+  output?: string;
   error?: TraceError;
   stats?: TraceStats;
 }

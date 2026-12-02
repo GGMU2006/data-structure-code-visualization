@@ -31,7 +31,7 @@ describe('功能区导航记忆', () => {
 
     expect(recallRoute('catalog', { name: 'catalog' })).toEqual({ name: 'algorithm', id: 'sort/quick' });
     expect(recallRoute('problems', { name: 'problems' })).toEqual({ name: 'problems', tag: 'DP', focus: 'lc-70' });
-    expect(recallRoute('knowledge', { name: 'knowledge' })).toEqual({ name: 'knowledge', lecture: 'algo-p13-linear-programming' });
+    expect(recallRoute('knowledge', { name: 'knowledge' })).toMatchObject({ name: 'knowledge', lecture: 'algo-p13-linear-programming' });
     expect(recallRoute('concepts', { name: 'concepts' })).toEqual({ name: 'concept', id: 'stack' });
     expect(recallRoute('handbook', { name: 'handbook' })).toEqual({ name: 'handbook', slug: 'sorting' });
   });
@@ -44,6 +44,28 @@ describe('功能区导航记忆', () => {
   it('没有记录或记录类型不匹配时回退默认入口', () => {
     expect(recallRoute('catalog', { name: 'catalog', category: 'sort' })).toEqual({ name: 'catalog', category: 'sort' });
     rememberRoute({ name: 'concept', id: 'dp' });
+    expect(recallRoute('handbook', { name: 'handbook' })).toEqual({ name: 'handbook' });
+  });
+
+  it('损坏 JSON、null、未知枚举与失效 ID 都不会导致白屏', () => {
+    localStorage.setItem('codeverse:nav-memory', '{broken');
+    expect(recallRoute('catalog', { name: 'catalog' })).toEqual({ name: 'catalog' });
+    localStorage.setItem('codeverse:nav-memory', 'null');
+    expect(recallRoute('problems', { name: 'problems' })).toEqual({ name: 'problems' });
+    localStorage.setItem(
+      'codeverse:nav-memory',
+      JSON.stringify({
+        catalog: { name: 'algorithm', id: 'not/exist' },
+        problems: { name: 'problems', tag: 42, focus: { bad: true } },
+        concepts: { name: 'concept', id: 'not-exist' },
+        knowledge: { name: 'knowledge', lecture: 'not-exist', theory: 'yes' },
+        handbook: { name: 'nonsense' },
+      }),
+    );
+    expect(recallRoute('catalog', { name: 'catalog' })).toEqual({ name: 'catalog' });
+    expect(recallRoute('problems', { name: 'problems' })).toEqual({ name: 'problems', tag: undefined, focus: undefined });
+    expect(recallRoute('concepts', { name: 'concepts' })).toEqual({ name: 'concepts' });
+    expect(recallRoute('knowledge', { name: 'knowledge' })).toEqual({ name: 'knowledge', lecture: undefined, theory: false, read: false });
     expect(recallRoute('handbook', { name: 'handbook' })).toEqual({ name: 'handbook' });
   });
 });

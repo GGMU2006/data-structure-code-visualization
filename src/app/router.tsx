@@ -8,11 +8,11 @@ export type Route =
   | { name: 'home' }
   | { name: 'catalog'; category?: CategoryId }
   | { name: 'algorithm'; id: string }
-  | { name: 'editor'; algo?: string }
+  | { name: 'editor'; algo?: string; template?: string }
   | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'concepts' }
   | { name: 'concept'; id: string }
-  | { name: 'knowledge'; lecture?: string; theory?: boolean; read?: boolean }
+  | { name: 'knowledge'; lecture?: string; theory?: boolean; read?: boolean; q?: string }
   | { name: 'handbook'; slug?: string }
   | { name: 'settings' }
   | { name: 'about' }
@@ -22,6 +22,7 @@ export type Route =
 interface RouterValue {
   route: Route;
   navigate: (route: Route) => void;
+  replace: (route: Route) => void;
   back: () => void;
   canBack: boolean;
 }
@@ -41,7 +42,7 @@ function initialRoute(): Route {
       return id ? { name: 'algorithm', id } : { name: 'home' };
     }
     case 'editor':
-      return { name: 'editor', algo: params.get('algo') ?? undefined };
+      return { name: 'editor', algo: params.get('algo') ?? undefined, template: params.get('template') ?? undefined };
     case 'problems':
       return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
     case 'concepts':
@@ -56,6 +57,7 @@ function initialRoute(): Route {
         lecture: params.get('lecture') ?? undefined,
         theory: params.get('theory') === '1',
         read: params.get('read') === '1',
+        q: params.get('q') ?? undefined,
       };
     case 'handbook':
       return { name: 'handbook', slug: params.get('slug') ?? undefined };
@@ -88,9 +90,13 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     setStack((current) => (current.length > 1 ? current.slice(0, -1) : current));
   }, []);
 
+  const replace = useCallback((next: Route) => {
+    setStack((current) => [...current.slice(0, -1), next]);
+  }, []);
+
   const value = useMemo<RouterValue>(
-    () => ({ route: currentRoute, navigate, back, canBack: stack.length > 1 }),
-    [currentRoute, stack.length, navigate, back],
+    () => ({ route: currentRoute, navigate, replace, back, canBack: stack.length > 1 }),
+    [currentRoute, stack.length, navigate, replace, back],
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
@@ -108,6 +114,8 @@ export function routeKey(route: Route): string {
       return `catalog:${route.category ?? 'all'}`;
     case 'algorithm':
       return `algorithm:${route.id}`;
+    case 'editor':
+      return `editor:${route.algo ?? ''}:${route.template ?? ''}`;
     case 'problems':
       return `problems:${route.tag ?? 'all'}:${route.focus ?? ''}`;
     case 'concepts':
@@ -115,7 +123,7 @@ export function routeKey(route: Route): string {
     case 'concept':
       return `concept:${route.id}`;
     case 'knowledge':
-      return `knowledge:${route.lecture ?? ''}:${route.theory ? '1' : '0'}:${route.read ? '1' : '0'}`;
+      return `knowledge:${route.lecture ?? ''}:${route.theory ? '1' : '0'}:${route.read ? '1' : '0'}:${route.q ?? ''}`;
     case 'handbook':
       return `handbook:${route.slug ?? 'index'}`;
     default:

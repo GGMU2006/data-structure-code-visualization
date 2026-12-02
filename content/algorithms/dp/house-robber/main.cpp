@@ -8,6 +8,10 @@ int dp[105];
 int main() {
     int n;
     cin >> n;
+    if (n < 0 || n > 100) {
+        cout << "n must be 0..100" << endl;
+        return 0;
+    }
     int len = n + 1;
     // @note 读入 n 间房的金额，房屋下标从 0 开始
     for (int i = 0; i < n; i++) {

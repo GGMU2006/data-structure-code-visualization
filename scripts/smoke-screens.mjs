@@ -51,6 +51,8 @@ const SHOTS = [
   { file: '37-knapsack-01.png', query: 'route=algorithm&id=dp/knapsack-01', wait: 7000 },
   { file: '38-prog-graph.png', query: 'route=knowledge&lecture=prog-ch1-intro&read=1', wait: 2600 },
   { file: '39-prog-pointers.png', query: 'route=knowledge&lecture=prog-ch6-pointers&theory=1', wait: 2400 },
+  { file: '40-graph-no-result.png', query: 'route=knowledge&q=zzzx-no-match', wait: 2200 },
+  { file: '41-editor-import.png', query: 'route=editor&algo=dp/lcs', wait: 3500 },
 ];
 
 let failed = 0;
