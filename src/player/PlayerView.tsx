@@ -5,6 +5,7 @@ import { createTraceView, outputAt } from '@shared/trace';
 import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
+import { VariableStrip } from './VariableStrip';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
@@ -177,6 +178,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
           activePanel={activePanel}
           onPanelChange={setActivePanel}
         />
+        {step && <VariableStrip step={step} objects={objects} />}
         {trace.error && (
           <div className="player__error">
             <strong>运行出错</strong>

@@ -6,6 +6,7 @@ import { algorithmsForProblem, problemDifficultyLabel } from '@content/problems/
 import { PLATFORM_NAMES, type Platform } from '@content/problems/types';
 import { getAlgorithm } from '@content/catalog/registry';
 import { useLearning } from '@/state/learning';
+import { useStickyState } from '@/hooks/useStickyState';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel, SearchInput } from '@/components/ui';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
 
@@ -42,11 +43,11 @@ export function ProblemsPage({ focus }: { focus?: string }) {
   const mastered = useLearning((state) => state.mastered);
   const toggleMastered = useLearning((state) => state.toggleMastered);
 
-  const [platform, setPlatform] = useState<Platform | 'all'>('all');
-  const [tag, setTag] = useState('');
-  const [difficulty, setDifficulty] = useState<'all' | 1 | 2 | 3>('all');
-  const [status, setStatus] = useState<'all' | 'mastered' | 'unmastered'>('all');
-  const [query, setQuery] = useState('');
+  const [platform, setPlatform] = useStickyState<Platform | 'all'>('codeverse:problems:platform', 'all');
+  const [tag, setTag] = useStickyState('codeverse:problems:tag', '');
+  const [difficulty, setDifficulty] = useStickyState<'all' | 1 | 2 | 3>('codeverse:problems:difficulty', 'all');
+  const [status, setStatus] = useStickyState<'all' | 'mastered' | 'unmastered'>('codeverse:problems:status', 'all');
+  const [query, setQuery] = useStickyState('codeverse:problems:query', '');
   const [openId, setOpenId] = useState<string | null>(focus ?? null);
 
   useEffect(() => {

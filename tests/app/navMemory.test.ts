@@ -1,0 +1,49 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { recallRoute, rememberRoute } from '@/app/navMemory';
+
+class MemoryStorage {
+  private data = new Map<string, string>();
+  getItem(key: string) {
+    return this.data.get(key) ?? null;
+  }
+  setItem(key: string, value: string) {
+    this.data.set(key, value);
+  }
+  removeItem(key: string) {
+    this.data.delete(key);
+  }
+  clear() {
+    this.data.clear();
+  }
+}
+
+describe('功能区导航记忆', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', new MemoryStorage());
+  });
+
+  it('算法详情、题库筛选、讲义、知识点、手册都能回到上次页面', () => {
+    rememberRoute({ name: 'algorithm', id: 'sort/quick' });
+    rememberRoute({ name: 'problems', tag: 'DP', focus: 'lc-70' });
+    rememberRoute({ name: 'knowledge', lecture: 'algo-p13-linear-programming' });
+    rememberRoute({ name: 'concept', id: 'stack' });
+    rememberRoute({ name: 'handbook', slug: 'sorting' });
+
+    expect(recallRoute('catalog', { name: 'catalog' })).toEqual({ name: 'algorithm', id: 'sort/quick' });
+    expect(recallRoute('problems', { name: 'problems' })).toEqual({ name: 'problems', tag: 'DP', focus: 'lc-70' });
+    expect(recallRoute('knowledge', { name: 'knowledge' })).toEqual({ name: 'knowledge', lecture: 'algo-p13-linear-programming' });
+    expect(recallRoute('concepts', { name: 'concepts' })).toEqual({ name: 'concept', id: 'stack' });
+    expect(recallRoute('handbook', { name: 'handbook' })).toEqual({ name: 'handbook', slug: 'sorting' });
+  });
+
+  it('编辑器只恢复工程本身，不用 ?algo 覆盖用户代码', () => {
+    rememberRoute({ name: 'editor', algo: 'tree/huffman' });
+    expect(recallRoute('editor', { name: 'editor' })).toEqual({ name: 'editor' });
+  });
+
+  it('没有记录或记录类型不匹配时回退默认入口', () => {
+    expect(recallRoute('catalog', { name: 'catalog', category: 'sort' })).toEqual({ name: 'catalog', category: 'sort' });
+    rememberRoute({ name: 'concept', id: 'dp' });
+    expect(recallRoute('handbook', { name: 'handbook' })).toEqual({ name: 'handbook' });
+  });
+});

@@ -6,6 +6,7 @@ import { collectPanels, parseDirectives } from '@shared/directives';
 import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
+import { VariableStrip } from '@/player/VariableStrip';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
@@ -827,6 +828,7 @@ export function EditorPage() {
             activePanel={activePanel}
             onPanelChange={setActivePanel}
           />
+          {step && <VariableStrip step={step} objects={objects} compact />}
           {debugActive && (
             <div className="debug-bar">
               <span className="debug-bar__state">
