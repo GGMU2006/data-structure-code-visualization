@@ -216,10 +216,15 @@ async function captureSmoke(win: BrowserWindow): Promise<void> {
   const arg = process.argv.find((a) => a.startsWith('--smoke-out='));
   const waitArg = process.argv.find((a) => a.startsWith('--smoke-wait='));
   const waitMs = waitArg ? Number(waitArg.slice('--smoke-wait='.length)) : 1600;
+  const scrollArg = process.argv.find((a) => a.startsWith('--smoke-scroll='));
+  const scrollY = scrollArg ? Number(scrollArg.slice('--smoke-scroll='.length)) : undefined;
   const out = arg
     ? arg.slice('--smoke-out='.length)
     : path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
   await new Promise((resolve) => setTimeout(resolve, Number.isFinite(waitMs) ? Math.max(400, waitMs) : 1600));
+  if (Number.isFinite(scrollY)) {
+    await win.webContents.executeJavaScript(`window.scrollTo(0, ${Math.max(0, Number(scrollY))})`).catch(() => undefined);
+  }
   if (process.env.SMOKE_DUMP === '1') {
     const text = await win.webContents.executeJavaScript('document.body.innerText').catch(() => '');
     fs.writeFileSync(`${out}.txt`, String(text));

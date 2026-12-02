@@ -45,7 +45,7 @@ const SHOTS = [
   { file: '31-concept-dp.png', query: 'route=concept&id=dp', wait: 2600 },
   { file: '32-knowledge-theory.png', query: 'route=knowledge&lecture=algo-p13-linear-programming&theory=1', wait: 2200 },
   { file: '33-stairs.png', query: 'route=algorithm&id=dp/climb-stairs', wait: 4800 },
-  { file: '34-houses.png', query: 'route=algorithm&id=dp/house-robber', wait: 4800 },
+  { file: '34-houses.png', query: 'route=algorithm&id=dp/house-robber', wait: 4800, scroll: 0 },
   { file: '35-lecture-detail.png', query: 'route=knowledge&lecture=ds-linear&read=1', wait: 2600 },
   { file: '36-knapsack-full.png', query: 'route=algorithm&id=dp/knapsack-full', wait: 9000 },
   { file: '37-knapsack-01.png', query: 'route=algorithm&id=dp/knapsack-01', wait: 7000 },
@@ -64,6 +64,7 @@ for (const shot of shots) {
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
   const args = ['.', '--smoke', `--smoke-out=${out}`, `--smoke-wait=${shot.wait ?? 1600}`];
+  if (shot.scroll !== undefined) args.push(`--smoke-scroll=${shot.scroll}`);
   if (shot.query) args.push(`--smoke-query=${shot.query}`);
   console.log(`[smoke] ${shot.file}${shot.query ? ` (${shot.query})` : ''}`);
   const result = spawnSync(electronBinary, args, { cwd: root, stdio: 'inherit', env, timeout: 60000 });
