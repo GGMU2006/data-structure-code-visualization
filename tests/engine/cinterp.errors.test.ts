@@ -129,7 +129,7 @@ describe('cinterp 不支持的语法', () => {
   });
 
   it('C++ STL', () => {
-    expectRuntimeError('int main() { std::map<int,int> m; return 0; }', 'STL');
+    expectRuntimeError('int main() { std::deque<int> d; return 0; }', 'STL');
   });
 
   it('C++ 模板容器', () => {

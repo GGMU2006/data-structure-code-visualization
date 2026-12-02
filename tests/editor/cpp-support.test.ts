@@ -19,8 +19,8 @@ describe('C++ 编辑器能力边界', () => {
   });
 
   it('能力说明包含不支持项和替代路径', () => {
-    expect(CXX_ANIMATION_SUPPORT).toContain('vector<string>');
-    expect(CXX_ANIMATION_SUPPORT).toContain('class');
+    expect(CXX_ANIMATION_SUPPORT).toContain('stack');
+    expect(CXX_ANIMATION_SUPPORT).toContain('map');
     expect(CXX_ANIMATION_SUPPORT).toContain('真实编译');
   });
 });

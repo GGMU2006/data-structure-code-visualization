@@ -11,9 +11,12 @@ interface VectorInfo {
 }
 
 interface ContainerInfo {
-  kind: 'stack' | 'queue' | 'pq' | 'set';
+  kind: 'stack' | 'queue' | 'pq' | 'set' | 'map' | 'umap' | 'list';
   name: string;
   type: string;
+  keyType?: string;
+  valueType?: string;
+  min?: boolean;
 }
 
 function typeKind(type: string): 'int' | 'll' | 'double' | 'char' | 'str' {
@@ -51,7 +54,11 @@ export function transformCppStl(source: string): string {
   const vectorNames = new Set(vectors.map((item) => item.name));
 
   const containers: ContainerInfo[] = [];
-  for (const match of source.matchAll(/\b(?:std::)?(stack|queue|priority_queue|set)\s*<\s*([^,>]+)\s*(?:,[^>]*)?>\s+([A-Za-z_]\w*)\s*;/g)) {
+  for (const match of source.matchAll(/\b(?:std::)?(stack|queue|priority_queue|set|list)\s*<\s*([^,>]+)\s*(?:,[^>]*)?>\s+([A-Za-z_]\w*)\s*;/g)) {
+    if (match[1] === 'set' && match[2].trim() === 'string') {
+      containers.push({ kind: 'set', name: match[3], type: 'string' });
+      continue;
+    }
     if (match[2].trim() === 'string') continue;
     containers.push({
       kind: match[1] === 'priority_queue' ? 'pq' : (match[1] as ContainerInfo['kind']),
@@ -59,7 +66,21 @@ export function transformCppStl(source: string): string {
       type: match[2].trim(),
     });
   }
+  for (const match of source.matchAll(/\bpriority_queue\s*<\s*([^,>]+)\s*,[^;]*?greater\s*<[^>]*>\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
+    containers.push({ kind: 'pq', name: match[2], type: match[1].trim(), min: true });
+  }
+  for (const match of source.matchAll(/\b(?:std::)?(map|unordered_map)\s*<\s*([^,>]+)\s*,\s*([^>]+)\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
+    containers.push({
+      kind: match[1] === 'map' ? 'map' : 'umap',
+      name: match[4],
+      type: match[2].trim(),
+      keyType: match[2].trim(),
+      valueType: match[3].trim(),
+    });
+  }
   const setNames = new Set(containers.filter((item) => item.kind === 'set').map((item) => item.name));
+  const listNames = new Set(containers.filter((item) => item.kind === 'list').map((item) => item.name));
+  const stringSetNames = new Set(containers.filter((item) => item.kind === 'set' && item.type === 'string').map((item) => item.name));
 
   let rangeIndex = 0;
   const lines = source.split(/\r?\n/);
@@ -70,17 +91,63 @@ export function transformCppStl(source: string): string {
 
     // 课程涉及的基础 STL 容器
     for (const container of containers) {
-      const { name, type, kind } = container;
+      const { name, kind } = container;
+      const type = container.type;
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const declaration = new RegExp(
-        `\\b(?:std::)?(?:stack|queue|priority_queue|set)\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:,[^>]*)?>\\s+${escaped}\\s*;`,
-      );
+
+      if (kind === 'map' || kind === 'umap') {
+        const keyType = container.keyType ?? 'int';
+        const valueType = container.valueType ?? 'int';
+        if (valueType === 'string') continue;
+        const keyStorage = keyType === 'string' ? `char ${name}_key[1000000]` : `${keyType} ${name}_key[1005]`;
+        text = text.replace(
+          new RegExp(`\\b(?:std::)?(?:map|unordered_map)\\s*<\\s*${keyType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*,\\s*${valueType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*>\\s+${escaped}\\s*;`, 'g'),
+          `${keyStorage}; ${valueType} ${name}_val[1005]; int ${name}_size = 0;`,
+        );
+        const indexFn = keyType === 'string' ? '__cv_map_index_str' : '__cv_map_index_int';
+        const countFn = keyType === 'string' ? '__cv_map_count_str' : '__cv_map_count_int';
+        const eraseFn = keyType === 'string' ? '__cv_map_erase_str' : '__cv_map_erase_int';
+        text = text.replace(new RegExp(`\\b${escaped}\\s*\\[([^\\]]+)\\]`, 'g'), `${name}_val[${indexFn}(${name}_key, &${name}_size, $1)]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.count\\s*\\(([^;]+)\\)`, 'g'), `${countFn}(${name}_key, ${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.erase\\s*\\(([^;]+)\\)`, 'g'), `${eraseFn}(${name}_key, &${name}_size, $1, ${name}_val)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
+        continue;
+      }
+
+      if (kind === 'list') {
+        text = text.replace(
+          new RegExp(`\\b(?:std::)?list\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*>\\s+${escaped}\\s*;`, 'g'),
+          `${type} ${name}[10005]; int ${name}_size = 0;`,
+        );
+        text = text.replace(new RegExp(`\\b${escaped}\\.push_back\\s*\\(([^;]+)\\)`, 'g'), `${name}[${name}_size++] = $1`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.push_front\\s*\\(([^;]+)\\)`, 'g'), `__cv_list_push_front(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop_back\\s*\\(\\s*\\)`, 'g'), `--${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop_front\\s*\\(\\s*\\)`, 'g'), `__cv_list_pop_front(${name}, &${name}_size)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.front\\s*\\(\\s*\\)`, 'g'), `${name}[0]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.back\\s*\\(\\s*\\)`, 'g'), `${name}[${name}_size - 1]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
+        continue;
+      }
+
+      const isStringSet = kind === 'set' && type === 'string';
+      const declaration =
+        kind === 'set' && isStringSet
+          ? new RegExp(`\\b(?:std::)?set\\s*<\\s*string\\s*>\\s+${escaped}\\s*;`)
+          : container.min
+            ? new RegExp(`\\b(?:std::)?priority_queue\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*,[^;]*?greater\\s*<[^>]*>\\s*>\\s+${escaped}\\s*;`)
+            : new RegExp(
+                `\\b(?:std::)?(?:stack|queue|priority_queue|set)\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:,[^>]*)?>\\s+${escaped}\\s*;`,
+              );
       const storage =
         kind === 'stack'
           ? `${type} ${name}[10005]; int ${name}_top = 0;`
           : kind === 'queue'
             ? `${type} ${name}[10005]; int ${name}_head = 0; int ${name}_tail = 0;`
-            : `${type} ${name}[10005]; int ${name}_size = 0;`;
+            : isStringSet
+              ? `char ${name}[1000000]; int ${name}_size = 0;`
+              : `${type} ${name}[10005]; int ${name}_size = 0;`;
       text = text.replace(declaration, storage);
 
       if (kind === 'stack') {
@@ -97,9 +164,16 @@ export function transformCppStl(source: string): string {
         text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `(${name}_tail - ${name}_head)`);
         text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_head == ${name}_tail)`);
       } else if (kind === 'pq') {
-        text = text.replace(new RegExp(`\\b${escaped}\\.push\\s*\\(([^;]+)\\)`, 'g'), `__cv_pq_push(${name}, &${name}_size, $1)`);
-        text = text.replace(new RegExp(`\\b${escaped}\\.pop\\s*\\(\\s*\\)`, 'g'), `__cv_pq_pop(${name}, &${name}_size)`);
+        const minArg = container.min ? ', 1' : '';
+        text = text.replace(new RegExp(`\\b${escaped}\\.push\\s*\\(([^;]+)\\)`, 'g'), `__cv_pq_push(${name}, &${name}_size, $1${minArg})`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop\\s*\\(\\s*\\)`, 'g'), `__cv_pq_pop(${name}, &${name}_size${minArg})`);
         text = text.replace(new RegExp(`\\b${escaped}\\.top\\s*\\(\\s*\\)`, 'g'), `${name}[0]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
+      } else if (isStringSet) {
+        text = text.replace(new RegExp(`\\b${escaped}\\.insert\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_insert_str(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.erase\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_erase_str(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.count\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_count_str(${name}, ${name}_size, $1)`);
         text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
         text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
       } else {
@@ -154,22 +228,24 @@ export function transformCppStl(source: string): string {
     text = text.replace(
       /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/,
       (_all, type: string, variable: string, vector: string) => {
-        if (!vectorNames.has(vector) && !setNames.has(vector)) return _all;
+        if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const declarator = type === 'string' ? 'char*' : type;
-        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${vector}[${index}];`;
+        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 1005` : `${vector}[${index}]`;
+        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value};`;
       },
     );
     // 无花括号的范围 for：for (int x : s) cout << x;
     text = text.replace(
       /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/,
       (_all, type: string, variable: string, vector: string, body: string) => {
-        if (!vectorNames.has(vector) && !setNames.has(vector)) return _all;
+        if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const declarator = type === 'string' ? 'char*' : type;
-        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${vector}[${index}]; ${body} }`;
+        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 1005` : `${vector}[${index}]`;
+        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value}; ${body} }`;
       },
     );
 

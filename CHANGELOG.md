@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.10 — 2026-12-03
+
+- 新增 `map` / `unordered_map` 常用操作动画适配：下标插入、count、erase、size、empty。
+- 新增 `list` 动画适配：push_back/push_front、pop_back/pop_front、front/back、size、empty、范围 for。
+- 新增 `set<string>` 动画适配：有序插入、去重、count、erase、范围 for。
+- `priority_queue<int, vector<int>, greater<int>>` 支持最小堆。
+- 正式安装版 `CodeVerse-Setup-1.0.10.exe` 与便携版 `CodeVerse-1.0.10-portable.exe`。
+
 ## v1.0.9 — 2026-12-03
 
 - 新增课程常用 STL 容器动画适配：`stack`、`queue`、`priority_queue`、`set` 的声明、push/pop、top/front/back、size/empty、insert/erase/count 和范围 for。

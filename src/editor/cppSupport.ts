@@ -7,4 +7,4 @@ export function needsRealCompiler(source: string): boolean {
 }
 
 export const CXX_ANIMATION_SUPPORT =
-  '动画生成支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while；常见 string、vector、stack、queue、priority_queue、set 会先降级为数组再生成轨迹。class、template、map 和复杂 STL 容器只能真实编译运行。';
+  '动画生成支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while；常见 string、vector、stack、queue、priority_queue（含最小堆）、set/set<string>、map/unordered_map、list 会先降级为数组再生成轨迹。class、template 和复杂 STL 容器只能真实编译运行。';
