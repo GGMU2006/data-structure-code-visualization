@@ -50,6 +50,22 @@ const ITEMS: NavItem[] = [
     icon: item('M5 3h10v14l-5-3-5 3V3z'),
   },
   {
+    key: 'concepts',
+    label: '知识点',
+    title: '纯知识点动画',
+    route: { name: 'concepts' },
+    match: (route) => route.name === 'concepts' || route.name === 'concept',
+    icon: item('M4 4h5v12H4zM11 4h5v12h-5zM6.5 7h.1M13.5 7h.1'),
+  },
+  {
+    key: 'knowledge',
+    label: '图谱',
+    title: '讲义知识图谱',
+    route: { name: 'knowledge' },
+    match: (route) => route.name === 'knowledge',
+    icon: item('M5 5a2 2 0 100 4 2 2 0 000-4zM15 11a2 2 0 100 4 2 2 0 000-4zM5 13a2 2 0 100 4 2 2 0 000-4zM6.8 6.8l6.4 5M6.8 13.2l6.4-3.4'),
+  },
+  {
     key: 'handbook',
     label: '手册',
     title: '学习手册',

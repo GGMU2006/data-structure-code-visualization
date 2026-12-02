@@ -28,9 +28,11 @@ export interface PlayerViewProps {
   subtitle?: string;
   /** 外部传入的初始面板项（例如 OJ 链接、说明），渲染在右侧底部 */
   sideContent?: ReactNode;
+  /** 纯知识点模式：隐藏代码区与控制台，只保留动画、讲解与播放条 */
+  visualOnly?: boolean;
 }
 
-export function PlayerView({ trace, files, panels, title, subtitle, sideContent }: PlayerViewProps) {
+export function PlayerView({ trace, files, panels, title, subtitle, sideContent, visualOnly = false }: PlayerViewProps) {
   const fontSize = useSettings((state) => state.fontSize);
   const view = useMemo(() => createTraceView(trace), [trace]);
 
@@ -127,31 +129,35 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
   const fitViz = useCallback(() => setZoom(computeFitZoom(vizRef.current, zoom)), [setZoom, zoom]);
 
   return (
-    <div className="player" style={{ ['--code-split' as string]: String(split) }}>
-      <section className="player__code">
-        <header className="player__code-head">
-          <div>
-            {title && <h2 className="player__title">{title}</h2>}
-            {subtitle && <p className="player__subtitle">{subtitle}</p>}
-          </div>
-          <div className="player__code-meta">
-            <span className="mono">{activeFile?.path ?? 'main.c'}</span>
-            <span className="mono dim">L{step?.line ?? 1}</span>
-          </div>
-        </header>
-        <div className="player__editor">
-          <CodeViewer
-            source={activeFile?.source ?? ''}
-            activeLine={step?.line}
-            language={trace.meta.language === 'python' ? 'python' : 'cpp'}
-            fontSize={fontSize}
-            breakpoints={breakpoints}
-            onToggleBreakpoint={toggleBreakpoint}
-          />
-        </div>
-      </section>
+    <div className={`player${visualOnly ? ' player--viz-only' : ''}`} style={{ ['--code-split' as string]: String(split) }}>
+      {!visualOnly && (
+        <>
+          <section className="player__code">
+            <header className="player__code-head">
+              <div>
+                {title && <h2 className="player__title">{title}</h2>}
+                {subtitle && <p className="player__subtitle">{subtitle}</p>}
+              </div>
+              <div className="player__code-meta">
+                <span className="mono">{activeFile?.path ?? 'main.c'}</span>
+                <span className="mono dim">L{step?.line ?? 1}</span>
+              </div>
+            </header>
+            <div className="player__editor">
+              <CodeViewer
+                source={activeFile?.source ?? ''}
+                activeLine={step?.line}
+                language={trace.meta.language === 'python' ? 'python' : 'cpp'}
+                fontSize={fontSize}
+                breakpoints={breakpoints}
+                onToggleBreakpoint={toggleBreakpoint}
+              />
+            </div>
+          </section>
 
-      <Splitter value={split} onChange={setSplit} label="调整代码与可视化的宽度" />
+          <Splitter value={split} onChange={setSplit} label="调整代码与可视化的宽度" />
+        </>
+      )}
 
       <section className="player__viz" ref={vizRef}>
         <VizToolbar zoom={zoom} onZoom={setZoom} onFit={fitViz} />
@@ -173,10 +179,12 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
           </div>
         )}
         <VizCards items={scenes} zoom={zoom} />
-        <div className="player__console">
-          <header>OUTPUT</header>
-          <pre>{output || '// 程序还没有输出'}</pre>
-        </div>
+        {!visualOnly && (
+          <div className="player__console">
+            <header>OUTPUT</header>
+            <pre>{output || '// 程序还没有输出'}</pre>
+          </div>
+        )}
         {sideContent}
         {stats && (
           <div className="player__stats">

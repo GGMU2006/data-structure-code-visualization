@@ -108,10 +108,16 @@ export function HomePage() {
             <NeonButton variant="quiet" onClick={() => navigate({ name: 'problems' })}>
               OJ 题库
             </NeonButton>
+            <NeonButton variant="quiet" onClick={() => navigate({ name: 'concepts' })}>
+              知识点动画
+            </NeonButton>
+            <NeonButton variant="quiet" onClick={() => navigate({ name: 'knowledge' })}>
+              讲义图谱
+            </NeonButton>
           </div>
           <div className="stats">
             <StatTile value={planned} label="规划算法动画" tone="cyan" />
-            <StatTile value={`${counts.get('dp') ?? 0}/12`} label="动态规划已就绪" tone="amber" />
+            <StatTile value={`${counts.get('dp') ?? 0}/14`} label="动态规划已就绪" tone="amber" />
             <StatTile value={PROBLEMS.length || '40+'} label="OJ 题目" tone="violet" />
             <StatTile value="0" label="元 · 永久免费" tone="green" />
           </div>

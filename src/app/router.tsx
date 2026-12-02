@@ -9,6 +9,9 @@ export type Route =
   | { name: 'algorithm'; id: string }
   | { name: 'editor' }
   | { name: 'problems'; tag?: string; focus?: string }
+  | { name: 'concepts' }
+  | { name: 'concept'; id: string }
+  | { name: 'knowledge' }
   | { name: 'handbook'; slug?: string }
   | { name: 'settings' }
   | { name: 'about' }
@@ -40,6 +43,14 @@ function initialRoute(): Route {
       return { name: 'editor' };
     case 'problems':
       return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
+    case 'concepts':
+      return { name: 'concepts' };
+    case 'concept': {
+      const id = params.get('id');
+      return id ? { name: 'concept', id } : { name: 'concepts' };
+    }
+    case 'knowledge':
+      return { name: 'knowledge' };
     case 'handbook':
       return { name: 'handbook', slug: params.get('slug') ?? undefined };
     case 'settings':
@@ -88,6 +99,12 @@ export function routeKey(route: Route): string {
       return `algorithm:${route.id}`;
     case 'problems':
       return `problems:${route.tag ?? 'all'}:${route.focus ?? ''}`;
+    case 'concepts':
+      return 'concepts';
+    case 'concept':
+      return `concept:${route.id}`;
+    case 'knowledge':
+      return 'knowledge';
     case 'handbook':
       return `handbook:${route.slug ?? 'index'}`;
     default:
@@ -107,6 +124,12 @@ export function routeTitle(route: Route): string {
       return '代码转动画';
     case 'problems':
       return 'OJ 题库';
+    case 'concepts':
+      return '知识点';
+    case 'concept':
+      return '知识点';
+    case 'knowledge':
+      return '知识图谱';
     case 'handbook':
       return '学习手册';
     case 'settings':

@@ -39,7 +39,7 @@ export const CATEGORIES: Category[] = [
     name: '图结构',
     en: 'GRAPH',
     accent: 'cyan',
-    planned: 12,
+    planned: 15,
     description: '邻接矩阵/表、BFS/DFS、最小生成树、最短路、拓扑与关键路径',
   },
   {
@@ -63,7 +63,7 @@ export const CATEGORIES: Category[] = [
     name: '动态规划',
     en: 'DYNAMIC PROGRAMMING',
     accent: 'amber',
-    planned: 12,
+    planned: 14,
     description: '状态设计、转移方程与表格填充：背包、LIS/LCS、编辑距离、区间 DP',
   },
   {

@@ -36,6 +36,10 @@ const SHOTS = [
   { file: '22-about.png', query: 'route=about', wait: 1600 },
   { file: '23-editor-cpp.png', query: 'route=editor&template=cpp-sort&autorun=1', wait: 5200 },
   { file: '24-editor-cpp-lcs.png', query: 'route=editor&template=cpp-lcs&autorun=1', wait: 5600 },
+  { file: '25-concepts.png', query: 'route=concepts', wait: 1800 },
+  { file: '26-concept.png', query: 'route=concept&id=linked-list', wait: 4800 },
+  { file: '27-knowledge.png', query: 'route=knowledge', wait: 1800 },
+  { file: '28-editor-compile.png', query: 'route=editor&template=cpp-sort&autorun=1&compile=1', wait: 8500 },
 ];
 
 let failed = 0;

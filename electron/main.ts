@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { EngineRequest } from '../shared/engine';
+import type { CompileRequest, CompileResult } from '../shared/compile';
 import type { LintRequest, LintResult } from '../shared/lint';
 import type { Trace } from '../shared/trace';
 import { lintC } from '../engine/cinterp/index';
+import { compileCpp, cppCompilerAvailable } from './cpp-compiler';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
@@ -246,13 +248,28 @@ function wireIpc(): void {
     node: process.versions.node,
     platform: process.platform,
     pythonReady: fs.existsSync(pythonRuntimePath()),
+    cxxReady: cppCompilerAvailable(),
     packaged: app.isPackaged,
   }));
 
   ipcMain.handle('engine:info', () => ({
     available: true,
     python: pythonEngineReady || fs.existsSync(pythonRuntimePath()),
+    cxx: cppCompilerAvailable(),
   }));
+
+  ipcMain.handle('engine:compile', async (_event, request: CompileRequest): Promise<CompileResult> => {
+    if (
+      !request ||
+      !Array.isArray(request.files) ||
+      request.files.length === 0 ||
+      request.files.length > 24 ||
+      request.files.some((file) => typeof file?.source !== 'string' || file.source.length > 400_000)
+    ) {
+      return { ok: false, compiler: '', diagnostics: [], output: '', error: '非法的编译请求' };
+    }
+    return compileCpp(request);
+  });
 
   ipcMain.handle('engine:lint', (_event, request: LintRequest): LintResult => {
     if (

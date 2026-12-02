@@ -3926,6 +3926,371 @@ body.is-resizing {
   }
 }
 
+.player--viz-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.player--viz-only .player__viz {
+  grid-column: 1;
+}
+
+.link-btn--accent {
+  color: var(--accent-3);
+  font-weight: 600;
+}
+
+.problem-drawer__foot {
+  flex-wrap: wrap;
+}
+
+/* ---------------- 知识点动画 ---------------- */
+
+.concept-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px;
+}
+
+.concept-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bg-3) 55%, transparent), color-mix(in srgb, var(--bg-1) 92%, transparent));
+  color: var(--text-1);
+  text-align: left;
+}
+
+.concept-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.concept-card__index {
+  flex: none;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.concept-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.concept-card__body strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+.concept-card__summary {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.concept-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.concept-card__arrow {
+  color: var(--accent-3);
+  font-family: var(--font-mono);
+}
+
+.concept-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.concept-header__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.concept-points-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.concept-points,
+.concept-watch {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.concept-points li::marker,
+.concept-watch li::marker {
+  color: var(--accent);
+}
+
+.concept-problems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 11px;
+}
+
+.concept-stage {
+  height: clamp(460px, 64vh, 760px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  background: color-mix(in srgb, var(--bg-1) 55%, transparent);
+}
+
+.concept-stage .player {
+  height: 100%;
+}
+
+.concept-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------------- 知识图谱 ---------------- */
+
+.knowledge-import-note {
+  padding: 9px 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent-2) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-2) 6%, transparent);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.knowledge-import-note strong {
+  margin-right: 8px;
+  color: var(--accent-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.knowledge-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.knowledge-nav {
+  position: sticky;
+  top: 0;
+  max-height: 74vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-1) 82%, transparent);
+}
+
+.knowledge-nav__head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--text-3);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.knowledge-nav__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.knowledge-nav__item {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.knowledge-nav__item .mono {
+  color: var(--text-3);
+  font-size: 9px;
+}
+
+.knowledge-nav__item:hover {
+  color: var(--text-1);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.knowledge-nav__item.is-active {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text-1);
+}
+
+.knowledge-detail {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.knowledge-detail__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.knowledge-detail__head h2 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.knowledge-detail__head p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.knowledge-points {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.knowledge-points li {
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.knowledge-points strong {
+  color: var(--text-1);
+  font-size: 13px;
+}
+
+.knowledge-points p {
+  margin: 2px 0 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.knowledge-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.knowledge-course-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.knowledge-course-note {
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+.knowledge-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.knowledge-example {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-1) 55%, transparent);
+}
+
+.knowledge-example__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.knowledge-example strong {
+  color: var(--text-1);
+  font-size: 13px;
+}
+
+.knowledge-example p {
+  margin: 5px 0 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.missing-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px dashed color-mix(in srgb, var(--accent-3) 45%, transparent);
+  border-radius: 999px;
+  color: var(--accent-3);
+  font-size: 10px;
+}
+
+.knowledge-missing {
+  margin: 8px 0 0;
+  color: var(--accent-3);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1000px) {
+  .concept-points-grid,
+  .knowledge-columns {
+    grid-template-columns: 1fr;
+  }
+  .knowledge-layout {
+    grid-template-columns: 1fr;
+  }
+  .knowledge-nav {
+    position: static;
+    max-height: none;
+  }
+}
+
 /* ---------------- 首次引导 ---------------- */
 
 .onboarding {

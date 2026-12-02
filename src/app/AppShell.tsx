@@ -13,6 +13,8 @@ import { CatalogPage } from '@/pages/CatalogPage';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
 import { EditorPage } from '@/pages/EditorPage';
 import { ProblemsPage } from '@/pages/ProblemsPage';
+import { ConceptsPage, ConceptPage } from '@/pages/ConceptsPage';
+import { KnowledgeGraphPage } from '@/pages/KnowledgeGraphPage';
 import { HandbookPage } from '@/pages/HandbookPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { AboutPage } from '@/pages/AboutPage';
@@ -31,6 +33,12 @@ function Page({ route }: { route: Route }) {
       return <EditorPage />;
     case 'problems':
       return <ProblemsPage focus={route.focus} />;
+    case 'concepts':
+      return <ConceptsPage />;
+    case 'concept':
+      return <ConceptPage id={route.id} />;
+    case 'knowledge':
+      return <KnowledgeGraphPage />;
     case 'handbook':
       return <HandbookPage slug={route.slug} />;
     case 'settings':

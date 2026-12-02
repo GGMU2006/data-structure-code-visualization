@@ -7,3 +7,7 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+docs/lectures/raw/
+docs/lectures/raw-algo/
+docs/lectures/extracted/

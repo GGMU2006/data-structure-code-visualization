@@ -70,6 +70,9 @@ export function EditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [pythonReady, setPythonReady] = useState(false);
+  const [cxxReady, setCxxReady] = useState(false);
+  const [compileBusy, setCompileBusy] = useState(false);
+  const [compileOutput, setCompileOutput] = useState<string | null>(null);
   const [stdinOpen, setStdinOpen] = useState(false);
   const [stdin, setStdin] = useState('');
   const [debugActive, setDebugActive] = useState(false);
@@ -89,7 +92,10 @@ export function EditorPage() {
     window.codeverse
       ?.engineInfo()
       .then((info) => {
-        if (alive) setPythonReady(info.python);
+        if (alive) {
+          setPythonReady(info.python);
+          setCxxReady(Boolean(info.cxx));
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -218,9 +224,45 @@ export function EditorPage() {
       if (!activeFile) return;
       updateSource(activeFile.id, value);
       if (trace) setStale(true);
+      setCompileOutput(null);
     },
     [activeFile, trace, updateSource],
   );
+
+  const realCompile = useCallback(async () => {
+    if (!runFile || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
+    setCompileBusy(true);
+    setCompileOutput('正在调用 g++（真实 C++17，不生成动画）…');
+    try {
+      const result = await window.codeverse.compileCpp({
+        files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
+        entry: runFile.id,
+        stdin,
+        mode: 'run',
+      });
+      const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
+      if (diagnostics.length > 0) {
+        setMarkers(
+          diagnostics.map((item) => ({
+            severity: item.severity,
+            line: item.line,
+            column: item.column,
+            message: item.message,
+          })),
+        );
+      }
+      setCompileOutput(
+        result.error ??
+          `${result.ok ? '编译并运行成功' : '编译失败'}\n${result.diagnostics
+            .map((item) => `${item.file}:${item.line}:${item.column} ${item.severity}: ${item.message}`)
+            .join('\n')}\n\n${result.output || '(程序没有输出)'}`.trim(),
+      );
+    } catch (caught) {
+      setCompileOutput(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setCompileBusy(false);
+    }
+  }, [runFile, project, stdin, activeFile?.id]);
 
   const toggleLanguage = useCallback(
     (language: LanguageId) => {
@@ -284,6 +326,28 @@ export function EditorPage() {
         finish(lintPython(activeFile.source));
         return;
       }
+      if (project.language === 'cpp' && cxxReady && window.codeverse?.compileCpp) {
+        window.codeverse
+          .compileCpp({
+            files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
+            entry: runFile?.id ?? activeFile.id,
+            mode: 'check',
+          })
+          .then((result) => {
+            const next: EditorMarker[] = result.diagnostics
+              .filter((diagnostic) => diagnostic.file === activeFile.id)
+              .map((diagnostic) => ({
+                severity: diagnostic.severity,
+                line: diagnostic.line,
+                column: diagnostic.column,
+                message: diagnostic.message,
+              }));
+            if (result.error) next.push({ severity: 'error', line: 1, message: result.error });
+            finish(next);
+          })
+          .catch((caught) => finish([{ severity: 'error', line: 1, message: caught instanceof Error ? caught.message : String(caught) }]));
+        return;
+      }
       if (!window.codeverse?.lintEngine) {
         finish([]);
         return;
@@ -312,7 +376,7 @@ export function EditorPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [activeFile?.id, activeFile?.source, project.language, project.files, runFile?.id]);
+  }, [activeFile?.id, activeFile?.source, project.language, project.files, runFile?.id, cxxReady]);
 
   const beginRename = useCallback((file: { id: string; path: string }) => {
     setRenamingId(file.id);
@@ -348,6 +412,8 @@ export function EditorPage() {
   const autorunRef = useRef(false);
   const runRef = useRef(run);
   runRef.current = run;
+  const compileRef = useRef(realCompile);
+  compileRef.current = realCompile;
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const templateId = params.get('template');
@@ -385,7 +451,11 @@ export function EditorPage() {
       }
     }
     const debugRun = params.get('debug') === '1';
-    const timer = window.setTimeout(() => void runRef.current(debugRun), 900);
+    const compileRun = params.get('compile') === '1';
+    const timer = window.setTimeout(() => {
+      void runRef.current(debugRun);
+      if (compileRun) window.setTimeout(() => void compileRef.current(), 1800);
+    }, 900);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -506,6 +576,9 @@ export function EditorPage() {
             ) : (
               <Chip tone="green">语法检查通过</Chip>
             )}
+            {project.language === 'cpp' && (
+              <Chip tone={cxxReady ? 'green' : 'amber'}>{cxxReady ? '真实 C++ 编译器就绪' : '未检测到 g++'}</Chip>
+            )}
           </div>
         </div>
         <div className="editor-toolbar__actions">
@@ -548,6 +621,11 @@ export function EditorPage() {
             </NeonButton>
           ) : (
             <>
+              {project.language === 'cpp' && (
+                <NeonButton variant="quiet" disabled={!cxxReady || compileBusy} onClick={() => void realCompile()} title="使用真实 g++ 编译并运行，不生成动画">
+                  {compileBusy ? '编译中…' : '编译运行'}
+                </NeonButton>
+              )}
               <NeonButton onClick={() => void run(false)}>运行</NeonButton>
               <NeonButton variant="primary" onClick={() => void run(true)}>
                 调试
@@ -564,9 +642,11 @@ export function EditorPage() {
 
       {project.language === 'cpp' && (
         <div className="editor-lang-note">
-          <strong>C++ 子集</strong>
-          支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>//</code> 注释、<code>cin/cout</code>（含 <code>endl</code> 与 <code>using namespace std</code>）、C 风格结构体与指针；
-          不支持 STL 容器、<code>class</code>、<code>template</code>。流式 I/O 只支持基本类型与字符数组的 <code>&gt;&gt;</code>/<code>&lt;&lt;</code>，格式控制（setw/hex）暂不支持。
+          <strong>C++ 子集 + 真实编译器</strong>
+          {cxxReady
+            ? '语法红线与「编译运行」使用真实 g++（C++17）；动画运行仍走教学子集解释器，因此 STL/class/template 可以真实编译运行，但无法生成动画。'
+            : '未检测到 g++：动画运行可用；安装 MinGW-w64 并把 g++ 加入 PATH 后，可用真实编译器做语法检查与「编译运行」。'}
+          动画子集支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>cin/cout</code>、<code>using namespace std</code>、C 风格结构体与指针；不支持动画的 STL 容器、<code>class</code>、<code>template</code> 会在动画运行时明确提示。
         </div>
       )}
 
@@ -684,12 +764,17 @@ export function EditorPage() {
               markers={markers}
             />
           </div>
-          <div className="editor-console">
+          <div className={`editor-console${compileOutput ? ' editor-console--compile' : ''}`}>
             <header>
-              <span>OUTPUT</span>
+              <span>{compileOutput ? 'REAL C++ / g++' : 'OUTPUT'}</span>
+              {compileOutput && (
+                <button type="button" className="mini-btn" onClick={() => setCompileOutput(null)}>
+                  返回动画输出
+                </button>
+              )}
               {error && <span className="editor-console__error">{error}</span>}
             </header>
-            <pre>{output || (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>
+            <pre>{compileOutput ?? output ?? (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>
           </div>
         </section>
 

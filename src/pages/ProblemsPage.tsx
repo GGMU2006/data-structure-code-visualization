@@ -182,6 +182,15 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                 >
                   {mastered[problem.id] ? '✓ 已掌握' : '标记掌握'}
                 </button>
+                {algorithmsForProblem(problem).length > 0 && (
+                  <button
+                    type="button"
+                    className="link-btn link-btn--accent"
+                    onClick={() => navigate({ name: 'algorithm', id: algorithmsForProblem(problem)[0] })}
+                  >
+                    看动画 →
+                  </button>
+                )}
                 <button type="button" className="link-btn" onClick={() => setOpenId(problem.id)}>
                   查看详情 →
                 </button>
@@ -240,6 +249,29 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                   </p>
                 </Panel>
 
+                {algorithmsForProblem(openProblem).length > 0 && (
+                  <Panel title="配套动画" subtitle="点击直接看这条题对应的算法动画">
+                    <div className="chip-row">
+                      {algorithmsForProblem(openProblem).map((id) => {
+                        const meta = getAlgorithm(id);
+                        return meta ? (
+                          <button
+                            key={id}
+                            type="button"
+                            className="link-chip"
+                            onClick={() => {
+                              setOpenId(null);
+                              navigate({ name: 'algorithm', id });
+                            }}
+                          >
+                            {meta.title} →
+                          </button>
+                        ) : null;
+                      })}
+                    </div>
+                  </Panel>
+                )}
+
                 {openProblem.samples.length > 0 && (
                   <Panel title="样例（输入 / 输出）" subtitle="可复制到动画的输入框复现">
                     {openProblem.samples.map((sample, index) => (
@@ -277,31 +309,20 @@ export function ProblemsPage({ focus }: { focus?: string }) {
                   </Panel>
                 )}
 
-                {algorithmsForProblem(openProblem).length > 0 && (
-                  <Panel title="配套动画">
-                    <div className="chip-row">
-                      {algorithmsForProblem(openProblem).map((id) => {
-                        const meta = getAlgorithm(id);
-                        return meta ? (
-                          <button
-                            key={id}
-                            type="button"
-                            className="link-chip"
-                            onClick={() => {
-                              setOpenId(null);
-                              navigate({ name: 'algorithm', id });
-                            }}
-                          >
-                            {meta.title} →
-                          </button>
-                        ) : null;
-                      })}
-                    </div>
-                  </Panel>
-                )}
               </div>
 
               <footer className="problem-drawer__foot">
+                {algorithmsForProblem(openProblem).length > 0 && (
+                  <NeonButton
+                    variant="primary"
+                    onClick={() => {
+                      setOpenId(null);
+                      navigate({ name: 'algorithm', id: algorithmsForProblem(openProblem)[0] });
+                    }}
+                  >
+                    看动画 →
+                  </NeonButton>
+                )}
                 <NeonButton variant={mastered[openProblem.id] ? 'quiet' : 'primary'} onClick={() => toggleMastered(openProblem.id)}>
                   {mastered[openProblem.id] ? '✓ 已掌握（点击取消）' : '标记为已掌握'}
                 </NeonButton>

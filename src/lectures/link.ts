@@ -1,0 +1,86 @@
+/** 讲义知识点 → 现有动画/题库的自动关联。 */
+
+import type { Lecture } from '@content/lectures/types';
+import type { AlgorithmMeta } from '@content/catalog/types';
+import { ALGORITHMS } from '@content/catalog/registry';
+import { problemsForAlgorithm } from '@content/problems/links';
+
+interface Rule {
+  pattern: RegExp;
+  ids: string[];
+}
+
+const RULES: Rule[] = [
+  { pattern: /线性表|顺序表|顺序存储|链表|单链表|双链表|静态链表/, ids: ['linear/sequence-insert', 'linear/singly-tail', 'linear/reverse', 'linear/doubly-insert'] },
+  { pattern: /栈|后缀|中缀|括号匹配|表达式求值/, ids: ['stack-queue/bracket-match', 'stack-queue/infix-to-postfix', 'stack-queue/postfix-eval'] },
+  { pattern: /队列|循环队列|双端队列/, ids: ['stack-queue/circular-queue', 'stack-queue/queue-link', 'stack-queue/deque'] },
+  { pattern: /串|字符串|KMP|模式匹配/, ids: ['array-string/kmp', 'array-string/naive-match'] },
+  { pattern: /树|二叉树|遍历|前序|中序|后序|层序/, ids: ['tree/preorder', 'tree/inorder', 'tree/postorder', 'tree/level-order'] },
+  { pattern: /Huffman|哈夫曼|最优前缀码/, ids: ['tree/huffman'] },
+  { pattern: /二叉排序|二叉搜索|BST|AVL|平衡二叉树/, ids: ['tree/bst-insert', 'tree/bst-search', 'tree/avl-rotate'] },
+  { pattern: /并查集|不相交集合|Union.Find|union-find/i, ids: ['graph/union-find'] },
+  { pattern: /图|BFS|DFS|广度优先|深度优先|邻接/, ids: ['graph/bfs', 'graph/dfs', 'graph/adj-matrix', 'graph/adj-list'] },
+  { pattern: /拓扑/, ids: ['graph/topological-sort'] },
+  { pattern: /最小生成树|Prim|Kruskal/i, ids: ['graph/prim', 'graph/kruskal'] },
+  { pattern: /Dijkstra|单源最短路径|Bellman|Ford/i, ids: ['graph/dijkstra', 'graph/bellman-ford'] },
+  { pattern: /Floyd|Warshall|所有结点对|全源最短/, ids: ['graph/floyd'] },
+  { pattern: /关键路径|AOE|AOV/, ids: ['graph/critical-path'] },
+  { pattern: /差分约束/, ids: ['graph/bellman-ford'] },
+  { pattern: /最大流|增广路|Edmonds|Dinic|Ford.Fulkerson/i, ids: ['graph/max-flow'] },
+  { pattern: /二分图|最大匹配|匈牙利|Hungarian/i, ids: ['graph/bipartite-match'] },
+  { pattern: /欧拉回路|欧拉路径|Euler/i, ids: ['graph/euler-circuit'] },
+  { pattern: /矩阵链/, ids: ['dp/matrix-chain'] },
+  { pattern: /最优二叉搜索树/, ids: ['dp/optimal-bst'] },
+  { pattern: /快速排序|Quicksort/i, ids: ['sort/quick'] },
+  { pattern: /归并排序|Merge\s*Sort/i, ids: ['sort/merge'] },
+  { pattern: /堆排序|Heapsort/i, ids: ['sort/heap'] },
+  { pattern: /冒泡/, ids: ['sort/bubble'] },
+  { pattern: /插入排序/, ids: ['sort/insert'] },
+  { pattern: /选择排序/, ids: ['sort/select'] },
+  { pattern: /希尔排序/, ids: ['sort/shell'] },
+  { pattern: /计数排序|基数排序|桶排序|线性时间排序/, ids: ['sort/radix'] },
+  { pattern: /折半查找|二分查找/, ids: ['search/binary-search'] },
+  { pattern: /哈希|散列|Hash/i, ids: ['search/hash-chaining', 'search/hash-open-address'] },
+  { pattern: /动态规划|DP|钢条切割|矩阵链|公共子序列|最优二叉搜索树/, ids: ['dp/lcs', 'dp/knapsack-01', 'dp/stone-merge', 'dp/edit-distance'] },
+  { pattern: /活动选择|贪心/, ids: ['greedy/activity-select', 'greedy/fractional-knapsack', 'greedy/merge-fruit'] },
+  { pattern: /最大子段和|最大子数组/, ids: ['dp/max-subarray'] },
+  { pattern: /回溯|N\s*皇后|子集|全排列/, ids: ['backtracking/n-queens', 'backtracking/permutations', 'backtracking/subsets'] },
+];
+
+const MISSING_HINTS: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /线性规划|单纯形/i, label: '线性规划与单纯形' },
+  { pattern: /NP|近似算法|支持向量机|SVM/i, label: 'NP 完全性 / 近似算法 / SVM' },
+  { pattern: /数论|模运算|欧几里得|素数/i, label: '数论入门' },
+  { pattern: /摊还|斐波那契堆|Fibonacci\s*Heap/i, label: '摊还分析与斐波那契堆' },
+];
+
+export interface LectureLinks {
+  algorithms: AlgorithmMeta[];
+  problems: ReturnType<typeof problemsForAlgorithm>;
+  missing: string[];
+}
+
+export function linksForLecture(lecture: Lecture): LectureLinks {
+  const text = [
+    lecture.title,
+    lecture.summary,
+    ...lecture.points.flatMap((point) => [point.title, point.summary]),
+    ...lecture.examples.flatMap((example) => [example.title, example.description]),
+  ].join(' ');
+
+  const ids = new Set<string>();
+  for (const rule of RULES) {
+    if (!rule.pattern.test(text)) continue;
+    for (const id of rule.ids) if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+  }
+
+  const algorithms = ALGORITHMS.filter((meta) => ids.has(meta.id));
+  const problemMap = new Map<string, ReturnType<typeof problemsForAlgorithm>[number]>();
+  for (const meta of algorithms) for (const problem of problemsForAlgorithm(meta)) problemMap.set(problem.id, problem);
+
+  const missing: string[] = [];
+  for (const hint of MISSING_HINTS) if (hint.pattern.test(text)) missing.push(hint.label);
+  if (algorithms.length === 0 && missing.length === 0) missing.push('该讲义的动画尚未覆盖');
+
+  return { algorithms, problems: [...problemMap.values()], missing };
+}

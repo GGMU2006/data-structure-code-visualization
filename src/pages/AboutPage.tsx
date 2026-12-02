@@ -4,7 +4,7 @@ import { PROBLEMS } from '@content/problems/index';
 import { Chip, NeonButton, PageHeader, Panel } from '@/components/ui';
 
 const PARITY = [
-  ['60+ 算法交互动画', '90 条（核心 63 + DP/贪心/回溯/进阶 27）'],
+  ['60+ 算法交互动画', '95 条（核心 63 + DP/贪心/回溯/进阶 32）'],
   ['代码与动画同步、单步/回看', '支持，含时间轴、断点回放与倍速'],
   ['自定义输入生成动画', '支持，输入预设 + 任意文本'],
   ['专业多语言编辑器', 'C/C++ 子集、Python 3.12；Java/JS/C#/Ruby 暂不支持'],  ['AI 逐行解析（联网/付费）', '离线 @note 教学注释 + 手册（不联网）'],
@@ -16,7 +16,7 @@ const PARITY = [
 
 const LANG_MATRIX = [
   ['C', '本地执行（自研子集解释器）', 'ok'],
-  ['C++', '子集：cout/cin、new/delete、bool、nullptr、// 注释；STL/class/template 会明确报错', 'ok'],
+  ['C++', '子集：cout/cin、new/delete、bool、nullptr；安装 g++ 后可真实编译 STL/class/template', 'ok'],
   ['Python', '本地执行（捆绑 CPython 3.12）', 'ok'],
   ['JavaScript', '暂不支持本地执行', 'no'],
   ['Java', '暂不支持本地执行', 'no'],

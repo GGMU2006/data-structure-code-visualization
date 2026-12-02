@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { EngineRequest } from '../shared/engine';
+import type { CompileRequest, CompileResult } from '../shared/compile';
 import type { LintRequest, LintResult } from '../shared/lint';
 import type { Trace } from '../shared/trace';
 
@@ -10,6 +11,7 @@ export interface AppInfo {
   node: string;
   platform: string;
   pythonReady: boolean;
+  cxxReady?: boolean;
   packaged: boolean;
 }
 
@@ -28,8 +30,9 @@ const api = {
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
   runEngine: (request: EngineRequest): Promise<Trace> => ipcRenderer.invoke('engine:run', request),
   lintEngine: (request: LintRequest): Promise<LintResult> => ipcRenderer.invoke('engine:lint', request),
+  compileCpp: (request: CompileRequest): Promise<CompileResult> => ipcRenderer.invoke('engine:compile', request),
   cancelEngine: (reqId: string): Promise<void> => ipcRenderer.invoke('engine:cancel', reqId),
-  engineInfo: (): Promise<{ available: boolean; python: boolean }> => ipcRenderer.invoke('engine:info'),
+  engineInfo: (): Promise<{ available: boolean; python: boolean; cxx?: boolean }> => ipcRenderer.invoke('engine:info'),
 };
 
 contextBridge.exposeInMainWorld('codeverse', api);

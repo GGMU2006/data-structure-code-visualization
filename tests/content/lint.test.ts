@@ -12,8 +12,8 @@ const FORBIDDEN = [
 ];
 
 describe('内容清单', () => {
-  it('规划清单为 90 条且 id 唯一', () => {
-    expect(PLANNED_TOTAL).toBe(90);
+  it('规划清单为 95 条且 id 唯一', () => {
+    expect(PLANNED_TOTAL).toBe(95);
     expect(new Set(PLANNED.map((item) => item.id)).size).toBe(PLANNED.length);
   });
 

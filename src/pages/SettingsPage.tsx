@@ -100,6 +100,11 @@ export function SettingsPage() {
               {info?.pythonReady ? '已就绪' : '未下载（pnpm fetch:python）'}
             </div>
             <div className="engine-status__row">
+              <span>C++ 编译器</span>
+              <span className={`dot ${info?.cxxReady ? 'dot--ok' : 'dot--warn'}`} />
+              {info?.cxxReady ? 'g++ 已就绪（语法检查/编译运行）' : '未检测到 g++（动画仍可用）'}
+            </div>
+            <div className="engine-status__row">
               <span>Electron</span>
               <span className="mono dim">{info?.electron ?? '—'}</span>
             </div>

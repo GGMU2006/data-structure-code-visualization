@@ -71,6 +71,9 @@ export const PLANNED: PlannedAlgorithm[] = [
   { id: 'graph/floyd', title: 'Floyd 最短路', category: 'graph', difficulty: 3, tags: ['最短路', '动态规划'] },
   { id: 'graph/bellman-ford', title: 'Bellman-Ford 最短路', category: 'graph', difficulty: 3, tags: ['最短路', '负权'] },
   { id: 'graph/critical-path', title: '关键路径 AOE', category: 'graph', difficulty: 3, tags: ['AOE', '拓扑'] },
+  { id: 'graph/max-flow', title: 'Edmonds-Karp 最大流', category: 'graph', difficulty: 3, tags: ['网络流', 'BFS'] },
+  { id: 'graph/bipartite-match', title: '二分图最大匹配（匈牙利）', category: 'graph', difficulty: 3, tags: ['二分图', '增广路'] },
+  { id: 'graph/euler-circuit', title: 'Hierholzer 欧拉回路', category: 'graph', difficulty: 3, tags: ['欧拉回路', '栈'] },
   { id: 'graph/union-find', title: '并查集', category: 'graph', difficulty: 2, tags: ['并查集', '路径压缩'] },
 
   // ── 查找（4） ────────────────────────────────────────────────
@@ -103,6 +106,8 @@ export const PLANNED: PlannedAlgorithm[] = [
   { id: 'dp/unique-paths', title: '不同路径', category: 'dp', difficulty: 2, tags: ['DP', 'LeetCode 62'] },
   { id: 'dp/stock-once', title: '买卖股票的最佳时机', category: 'dp', difficulty: 1, tags: ['DP', 'LeetCode 121'] },
   { id: 'dp/stone-merge', title: '石子合并（区间 DP）', category: 'dp', difficulty: 3, tags: ['区间 DP', '洛谷 P1880'] },
+  { id: 'dp/matrix-chain', title: '矩阵链乘（区间 DP）', category: 'dp', difficulty: 3, tags: ['区间 DP', '矩阵链'] },
+  { id: 'dp/optimal-bst', title: '最优二叉搜索树（期望代价）', category: 'dp', difficulty: 3, tags: ['区间 DP', '最优 BST'] },
 
   // ── 贪心（8） ────────────────────────────────────────────────
   { id: 'greedy/activity-select', title: '活动选择（线段覆盖）', category: 'greedy', difficulty: 1, tags: ['贪心', '洛谷 P1803'] },
