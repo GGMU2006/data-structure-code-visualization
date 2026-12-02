@@ -2333,12 +2333,12 @@ export class Interp {
 
   private readStringElement(pointer: PtrValue, index: number, file: string, line: number): string {
     if (pointer.id === null) return '';
-    return this.heap.readCString(makePtr(pointer.id, pointer.off + index * 1005, { kind: 'char' }), { file, line });
+    return this.heap.readCString(makePtr(pointer.id, pointer.off + index * 64, { kind: 'char' }), { file, line });
   }
 
   private writeStringElement(pointer: PtrValue, index: number, text: string, file: string, line: number): void {
     if (pointer.id === null) return;
-    this.writeStringThroughPointer(makePtr(pointer.id, pointer.off + index * 1005, { kind: 'char' }), text, file, line);
+    this.writeStringThroughPointer(makePtr(pointer.id, pointer.off + index * 64, { kind: 'char' }), text, file, line);
   }
 
   private writeIntPointer(pointer: PtrValue, value: number, file: string, line: number): void {

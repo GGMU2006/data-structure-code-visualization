@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.11 — 2026-12-03
+
+- 修复 STL 动画“正在执行并录制轨迹”卡死：容器动画容量从 10005/1000000 降到可交互的 128/256，字符串槽 64 字节；map/set 轨迹从 165MB 降到约 1.2MB，vector<string> 约 4.9MB。
+- 修复 vector<string> 两个范围 for 只转换第一个导致语法错误的问题。
+- 新增轨迹预算回归测试，防止再次出现超大 IPC 轨迹。
+- 正式安装版 `CodeVerse-Setup-1.0.11.exe` 与便携版 `CodeVerse-1.0.11-portable.exe`。
+
 ## v1.0.10 — 2026-12-03
 
 - 新增 `map` / `unordered_map` 常用操作动画适配：下标插入、count、erase、size、empty。

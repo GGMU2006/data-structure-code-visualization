@@ -99,10 +99,10 @@ export function transformCppStl(source: string): string {
         const keyType = container.keyType ?? 'int';
         const valueType = container.valueType ?? 'int';
         if (valueType === 'string') continue;
-        const keyStorage = keyType === 'string' ? `char ${name}_key[1000000]` : `${keyType} ${name}_key[1005]`;
+        const keyStorage = keyType === 'string' ? `char ${name}_key[8192]` : `${keyType} ${name}_key[128]`;
         text = text.replace(
           new RegExp(`\\b(?:std::)?(?:map|unordered_map)\\s*<\\s*${keyType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*,\\s*${valueType.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*>\\s+${escaped}\\s*;`, 'g'),
-          `${keyStorage}; ${valueType} ${name}_val[1005]; int ${name}_size = 0;`,
+          `${keyStorage}; ${valueType} ${name}_val[128]; int ${name}_size = 0;`,
         );
         const indexFn = keyType === 'string' ? '__cv_map_index_str' : '__cv_map_index_int';
         const countFn = keyType === 'string' ? '__cv_map_count_str' : '__cv_map_count_int';
@@ -118,7 +118,7 @@ export function transformCppStl(source: string): string {
       if (kind === 'list') {
         text = text.replace(
           new RegExp(`\\b(?:std::)?list\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*>\\s+${escaped}\\s*;`, 'g'),
-          `${type} ${name}[10005]; int ${name}_size = 0;`,
+          `${type} ${name}[256]; int ${name}_size = 0;`,
         );
         text = text.replace(new RegExp(`\\b${escaped}\\.push_back\\s*\\(([^;]+)\\)`, 'g'), `${name}[${name}_size++] = $1`);
         text = text.replace(new RegExp(`\\b${escaped}\\.push_front\\s*\\(([^;]+)\\)`, 'g'), `__cv_list_push_front(${name}, &${name}_size, $1)`);
@@ -142,12 +142,12 @@ export function transformCppStl(source: string): string {
               );
       const storage =
         kind === 'stack'
-          ? `${type} ${name}[10005]; int ${name}_top = 0;`
+          ? `${type} ${name}[256]; int ${name}_top = 0;`
           : kind === 'queue'
-            ? `${type} ${name}[10005]; int ${name}_head = 0; int ${name}_tail = 0;`
+            ? `${type} ${name}[256]; int ${name}_head = 0; int ${name}_tail = 0;`
             : isStringSet
-              ? `char ${name}[1000000]; int ${name}_size = 0;`
-              : `${type} ${name}[10005]; int ${name}_size = 0;`;
+              ? `char ${name}[8192]; int ${name}_size = 0;`
+              : `${type} ${name}[256]; int ${name}_size = 0;`;
       text = text.replace(declaration, storage);
 
       if (kind === 'stack') {
@@ -194,9 +194,9 @@ export function transformCppStl(source: string): string {
       text = text.replace(declaration, (_all, sizeArg: string | undefined) => {
         const size = sizeArg?.trim() ?? '0';
         if (typeKind(vector.type) === 'str') {
-          return `char ${vector.name}[1005][1005]; int ${vector.name}_size = ${size};`;
+          return `char ${vector.name}[128][64]; int ${vector.name}_size = ${size};`;
         }
-        return `${vector.type} ${vector.name}[100005]; int ${vector.name}_size = ${size};`;
+        return `${vector.type} ${vector.name}[256]; int ${vector.name}_size = ${size};`;
       });
     }
 
@@ -215,7 +215,7 @@ export function transformCppStl(source: string): string {
       text = text.replace(
         new RegExp(`sort\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)(?:\\s*,\\s*[A-Za-z_]\\w*)?\\s*\\)\\s*;`, 'g'),
         kind === 'str'
-          ? `for (int __cv_s_i = 0; __cv_s_i < ${n}_size; ++__cv_s_i) { for (int __cv_s_j = 0; __cv_s_j + 1 < ${n}_size - __cv_s_i; ++__cv_s_j) { if (__cv_concat_gt(${n}[__cv_s_j], ${n}[__cv_s_j + 1])) { char __cv_tmp[1005]; strcpy(__cv_tmp, ${n}[__cv_s_j]); strcpy(${n}[__cv_s_j], ${n}[__cv_s_j + 1]); strcpy(${n}[__cv_s_j + 1], __cv_tmp); } } }`
+          ? `for (int __cv_s_i = 0; __cv_s_i < ${n}_size; ++__cv_s_i) { for (int __cv_s_j = 0; __cv_s_j + 1 < ${n}_size - __cv_s_i; ++__cv_s_j) { if (__cv_concat_gt(${n}[__cv_s_j], ${n}[__cv_s_j + 1])) { char __cv_tmp[64]; strcpy(__cv_tmp, ${n}[__cv_s_j]); strcpy(${n}[__cv_s_j], ${n}[__cv_s_j + 1]); strcpy(${n}[__cv_s_j + 1], __cv_tmp); } } }`
           : `__cv_sort_${kind}(${n}, ${n}_size);`,
       );
       text = text.replace(
@@ -226,25 +226,25 @@ export function transformCppStl(source: string): string {
 
     // 简单 for (T x : vector) -> 带下标的循环
     text = text.replace(
-      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/,
+      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/g,
       (_all, type: string, variable: string, vector: string) => {
         if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const declarator = type === 'string' ? 'char*' : type;
-        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 1005` : `${vector}[${index}]`;
+        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
         return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value};`;
       },
     );
     // 无花括号的范围 for：for (int x : s) cout << x;
     text = text.replace(
-      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/,
+      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/g,
       (_all, type: string, variable: string, vector: string, body: string) => {
         if (!vectorNames.has(vector) && !setNames.has(vector) && !listNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const declarator = type === 'string' ? 'char*' : type;
-        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 1005` : `${vector}[${index}]`;
+        const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
         return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${value}; ${body} }`;
       },
     );
@@ -254,9 +254,9 @@ export function transformCppStl(source: string): string {
     text = text.replace(/\bstring\s*&\s*([A-Za-z_]\w*)/g, 'char* $1');
     text = text.replace(
       /\bstring\s+([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*;/g,
-      'char $1[100005], $2[100005];',
+      'char $1[256], $2[256];',
     );
-    text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*;/g, 'char $1[100005];');
+    text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*;/g, 'char $1[256];');
     text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*=/g, 'char* $1 =');
     text = text.replace(/\bstring\s+([A-Za-z_]\w*)\s*\(/g, 'char* $1(');
     text = text.replace(/\bstring\b/g, 'char*');
