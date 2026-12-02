@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CategoryId } from '@content/catalog/types';
 import { CATEGORY_MAP } from '@content/catalog/categories';
 import { ALGORITHM_MAP } from '@content/catalog/registry';
+import { rememberRoute } from './navMemory';
 
 export type Route =
   | { name: 'home' }
@@ -68,6 +69,11 @@ function initialRoute(): Route {
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [stack, setStack] = useState<Route[]>(() => [initialRoute()]);
+  const currentRoute = stack[stack.length - 1];
+
+  useEffect(() => {
+    rememberRoute(currentRoute);
+  }, [currentRoute]);
 
   const navigate = useCallback((next: Route) => {
     setStack((current) => [...current.slice(-40), next]);
@@ -78,8 +84,8 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<RouterValue>(
-    () => ({ route: stack[stack.length - 1], navigate, back, canBack: stack.length > 1 }),
-    [stack, navigate, back],
+    () => ({ route: currentRoute, navigate, back, canBack: stack.length > 1 }),
+    [currentRoute, stack.length, navigate, back],
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

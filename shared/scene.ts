@@ -16,6 +16,7 @@ export type PanelKind =
   | 'interval'
   | 'forest'
   | 'frames'
+  | 'stairs'
   | 'vars';
 
 export interface PanelSpec {

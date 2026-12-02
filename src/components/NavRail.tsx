@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useRouter, type Route } from '@/app/router';
+import { recallRoute, type NavSection } from '@/app/navMemory';
 
 interface NavItem {
   key: string;
@@ -75,6 +76,8 @@ const ITEMS: NavItem[] = [
   },
 ];
 
+const MEMORY_SECTIONS = new Set<string>(['catalog', 'editor', 'problems', 'concepts', 'knowledge', 'handbook']);
+
 export function NavRail() {
   const { route, navigate } = useRouter();
   return (
@@ -89,7 +92,13 @@ export function NavRail() {
               className={`navrail__item${active ? ' is-active' : ''}`}
               title={nav.title}
               aria-current={active ? 'page' : undefined}
-              onClick={() => navigate(nav.route)}
+              onClick={() => {
+                if (active) {
+                  navigate(nav.route);
+                  return;
+                }
+                navigate(MEMORY_SECTIONS.has(nav.key) ? recallRoute(nav.key as NavSection, nav.route) : nav.route);
+              }}
             >
               {nav.icon}
               <span>{nav.label}</span>

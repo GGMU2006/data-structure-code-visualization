@@ -13,6 +13,7 @@ import { buildHashChainingPanel, buildStackQueuePanel } from './panels/linear';
 import { buildIntervalPanel } from './panels/intervals';
 import { buildForestPanel } from './panels/forest';
 import { buildFramesPanel, buildVarsPanel } from './panels/frames';
+import { buildStairsPanel } from './panels/stairs';
 
 export function buildPanel(ctx: PanelContext): Scene {
   switch (ctx.spec.kind) {
@@ -40,6 +41,8 @@ export function buildPanel(ctx: PanelContext): Scene {
       return buildForestPanel(ctx);
     case 'frames':
       return buildFramesPanel(ctx);
+    case 'stairs':
+      return buildStairsPanel(ctx);
     case 'vars':
       return buildVarsPanel(ctx);
     default:

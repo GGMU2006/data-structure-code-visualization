@@ -53,6 +53,7 @@ const PANEL_KINDS: readonly PanelKind[] = [
   'interval',
   'forest',
   'frames',
+  'stairs',
   'vars',
 ];
 

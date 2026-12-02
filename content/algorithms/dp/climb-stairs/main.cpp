@@ -1,6 +1,6 @@
 #include <iostream>
 using namespace std;
-// @panel dp kind=array label=dp 表 count=len
+// @panel dp kind=stairs label=爬楼梯 count=len
 int dp[105];
 
 int main() {

@@ -12,6 +12,26 @@ import { PlayerView } from '@/player/PlayerView';
 import { inferPanels } from '@/viz/inferPanels';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel } from '@/components/ui';
 
+const EXAMPLE_TEXT: Record<string, string> = {
+  'array-address': '例子：int A[1000]，基址 base=1000，每个 int 占 4 字节 → A[3] 的地址 = 1000 + 3×4 = 1012。',
+  'linked-list': '例子：head → 10 → 20 → 30；在 20 后面插入 25，只需改 20.next 和 25.next 两根指针。',
+  stack: '例子：依次 push 10、20、30、40，再 pop 一次 → 弹出的 40 是最后进来的，栈顶变成 30。',
+  queue: '例子：front 指向 10，依次入队 20、30；出队一次取走 10，front 后移到 20。',
+  'tree-traversal': '例子：同一棵 A(B(D,E),C(F))，前序 A B D E C F，中序 D B E A F C，后序 D E B F C A。',
+  bst: '例子：依次插入 50、30、70、40；查找 40 走 50→30→40，只比较 3 次。',
+  hash: '例子：表长 8，h(17)=1、h(25)=1；两个关键字冲突，用拉链把 25 挂在 17 后面。',
+  'binary-search': '例子：有序数组 [1,3,5,7,9,11,13,15] 中找 11：mid 从 7 开始，区间 9..15，两步命中。',
+  sorting: '例子：[5,2,9,1,7] 做一趟选择排序 → [1,2,9,5,7]；前两个位置已确定。',
+  'string-match': '例子：主串 ababcabcacbab 中找 ababc；失配时 j 按 next 回退，i 不回头。',
+  'graph-traversal': '例子：从 A 出发，BFS 按层得到 A B C D E；DFS 则一条路走到 D 再回退。',
+  'shortest-path': '例子：S→C=3，C→A=4，A→B=2；先确定 C(3)，再松弛 A=7、B=9。',
+  mst: '例子：4 个顶点取 3 条边，Prim 从 A 出发，每次选跨割最小边，总权 14。',
+  'topological-sort': '例子：A→C、B→C、C→D；入度 A0 B0 C2 D1，先输出 A、B，再输出 C、D。',
+  dp: '例子：爬楼梯 f(1)=1、f(2)=2，f(n)=f(n-1)+f(n-2) → f(5)=8；递归树里 f(3) 重复出现。',
+  greedy: '例子：面值 1、3、4 凑 6；贪心 4+1+1=3 张，最优 3+3=2 张 → 贪心失效。',
+  backtracking: '例子：4 皇后逐行放 Q，冲突就撤销；决策树上一层试 4 个位置，剪枝后只剩少量分支。',
+};
+
 export function ConceptsPage() {
   const { navigate } = useRouter();
   return (
@@ -172,6 +192,11 @@ export function ConceptPage({ id }: { id: string }) {
           <p>{error}</p>
         </div>
       )}
+
+      <div className="concept-example">
+        <span className="mono">EXAMPLE</span>
+        {EXAMPLE_TEXT[topic.id] ?? '跟着下面的分镜，一步一步看状态怎么变。'}
+      </div>
 
       {scene ? (
         <div className="concept-stage">

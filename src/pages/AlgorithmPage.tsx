@@ -30,9 +30,28 @@ export function AlgorithmPage({ id }: { id: string }) {
   useEffect(() => {
     if (!meta) return;
     const presetIndex = meta.input?.defaultIndex ?? 0;
-    setActivePreset(presetIndex);
-    setInput(meta.input?.presets[presetIndex]?.text ?? '');
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(`codeverse:algo-input:${meta.id}`);
+    } catch {
+      saved = null;
+    }
+    setActivePreset(saved ? -1 : presetIndex);
+    setInput(saved ?? meta.input?.presets[presetIndex]?.text ?? '');
   }, [meta?.id]);
+
+  const updateInput = useCallback(
+    (value: string) => {
+      setInput(value);
+      if (!meta) return;
+      try {
+        localStorage.setItem(`codeverse:algo-input:${meta.id}`, value);
+      } catch {
+        // 隐私模式写入失败不影响使用
+      }
+    },
+    [meta],
+  );
 
   const run = useCallback(
     async (stdin: string) => {
@@ -153,7 +172,7 @@ export function AlgorithmPage({ id }: { id: string }) {
                   className={`preset-chip${index === activePreset ? ' is-active' : ''}`}
                   onClick={() => {
                     setActivePreset(index);
-                    setInput(item.text);
+                    updateInput(item.text);
                   }}
                 >
                   {item.name}
@@ -167,7 +186,7 @@ export function AlgorithmPage({ id }: { id: string }) {
             value={input}
             spellCheck={false}
             rows={Math.min(10, Math.max(3, input.split('\n').length + 1))}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => updateInput(event.target.value)}
           />
           <div className="input-foot">
             <span className="dim">修改后点击右上角「重新运行」生成新的动画</span>

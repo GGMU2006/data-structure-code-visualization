@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ConceptEdge, ConceptNode, ConceptScene, ConceptTone } from '@content/concepts/scene-types';
+import type { ConceptEdge, ConceptFrame, ConceptNode, ConceptScene, ConceptTone } from '@content/concepts/scene-types';
 
 const TONE_COLOR: Record<ConceptTone, string> = {
   cyan: 'var(--accent)',
@@ -16,12 +16,13 @@ function nodeCenter(node: ConceptNode): { x: number; y: number } {
   return { x: node.x + w / 2, y: node.y + h / 2 };
 }
 
-function NodeShape({ node }: { node: ConceptNode }) {
+function NodeShape({ node, focused }: { node: ConceptNode; focused: boolean }) {
   const tone = node.tone ?? 'cyan';
   const color = TONE_COLOR[tone];
+  const className = `concept-node${focused ? ' is-focus' : ''}`;
   if (node.kind === 'label') {
     return (
-      <g>
+      <g className={className}>
         <text x={node.x} y={node.y} className="concept-node__label" fill={color}>
           {node.label}
         </text>
@@ -36,7 +37,7 @@ function NodeShape({ node }: { node: ConceptNode }) {
   if (node.kind === 'circle') {
     const r = node.w ? node.w / 2 : 30;
     return (
-      <g>
+      <g className={className}>
         <circle cx={node.x} cy={node.y} r={r} fill="color-mix(in srgb, var(--bg-2) 92%, transparent)" stroke={color} strokeWidth={1.6} />
         <text x={node.x} y={node.y + 4} textAnchor="middle" className="concept-node__label" fill={color}>
           {node.label}
@@ -53,7 +54,7 @@ function NodeShape({ node }: { node: ConceptNode }) {
   const h = node.h ?? (node.kind === 'pill' ? 42 : 56);
   const radius = node.kind === 'pill' ? h / 2 : 8;
   return (
-    <g>
+    <g className={className}>
       <rect
         x={node.x}
         y={node.y}
@@ -76,7 +77,7 @@ function NodeShape({ node }: { node: ConceptNode }) {
   );
 }
 
-function EdgeLine({ edge, nodes }: { edge: ConceptEdge; nodes: Map<string, ConceptNode> }) {
+function EdgeLine({ edge, nodes, focused }: { edge: ConceptEdge; nodes: Map<string, ConceptNode>; focused: boolean }) {
   const from = nodes.get(edge.from);
   const to = nodes.get(edge.to);
   if (!from || !to) return null;
@@ -86,14 +87,14 @@ function EdgeLine({ edge, nodes }: { edge: ConceptEdge; nodes: Map<string, Conce
   const my = (a.y + b.y) / 2;
   const color = edge.tone ? TONE_COLOR[edge.tone] : 'var(--line-strong)';
   return (
-    <g>
+    <g className={`concept-edge${focused ? ' is-focus' : ''}`}>
       <line
         x1={a.x}
         y1={a.y}
         x2={b.x}
         y2={b.y}
         stroke={color}
-        strokeWidth={1.4}
+        strokeWidth={focused ? 2.4 : 1.4}
         strokeDasharray={edge.dashed ? '5 4' : undefined}
         markerEnd="url(#concept-arrow)"
       />
@@ -107,6 +108,19 @@ function EdgeLine({ edge, nodes }: { edge: ConceptEdge; nodes: Map<string, Conce
       )}
     </g>
   );
+}
+
+function changedIds(current: ConceptFrame, previous?: ConceptFrame): Set<string> {
+  if (current.highlight) return new Set(current.highlight);
+  const previousMap = new Map(previous?.nodes.map((node) => [node.id, node]) ?? []);
+  const changed = new Set<string>();
+  for (const node of current.nodes) {
+    const old = previousMap.get(node.id);
+    if (!old || old.x !== node.x || old.y !== node.y || old.label !== node.label || old.sub !== node.sub || old.tone !== node.tone) {
+      changed.add(node.id);
+    }
+  }
+  return changed;
 }
 
 export function ConceptStage({ scene }: { scene: ConceptScene }) {
@@ -129,6 +143,8 @@ export function ConceptStage({ scene }: { scene: ConceptScene }) {
   }, [playing, scene.frames.length]);
 
   const current = scene.frames[Math.min(frame, scene.frames.length - 1)];
+  const previous = frame > 0 ? scene.frames[frame - 1] : undefined;
+  const focus = useMemo(() => (frame === 0 ? new Set<string>() : changedIds(current, previous)), [current, previous, frame]);
   const nodes = useMemo(() => new Map(current?.nodes.map((node) => [node.id, node]) ?? []), [current]);
 
   if (!current) return null;
@@ -139,6 +155,7 @@ export function ConceptStage({ scene }: { scene: ConceptScene }) {
         <div className="concept-stage-v2__head">
           <span className="mono">{String(frame + 1).padStart(2, '0')} / {String(scene.frames.length).padStart(2, '0')}</span>
           <strong>{current.title}</strong>
+          {current.operation && <span className="concept-stage-v2__operation">{current.operation}</span>}
         </div>
         <p>{current.note}</p>
         <div className="concept-stage-v2__controls">
@@ -176,8 +193,15 @@ export function ConceptStage({ scene }: { scene: ConceptScene }) {
             </pattern>
           </defs>
           <rect width={scene.width} height={scene.height} fill="url(#concept-grid)" opacity="0.5" />
-          {current.edges?.map((edge, index) => <EdgeLine key={`${edge.from}-${edge.to}-${index}`} edge={edge} nodes={nodes} />)}
-          {current.nodes.map((node) => <NodeShape key={node.id} node={node} />)}
+          {current.edges?.map((edge, index) => (
+            <EdgeLine
+              key={`${frame}-${edge.from}-${edge.to}-${index}`}
+              edge={edge}
+              nodes={nodes}
+              focused={focus.has(edge.from) && focus.has(edge.to)}
+            />
+          ))}
+          {current.nodes.map((node) => <NodeShape key={`${frame}-${node.id}`} node={node} focused={focus.has(node.id)} />)}
         </svg>
       </div>
     </div>
