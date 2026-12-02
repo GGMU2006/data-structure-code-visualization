@@ -5,6 +5,8 @@ import { PROBLEMS } from '@content/problems/index';
 import { algorithmsForProblem, problemDifficultyLabel } from '@content/problems/links';
 import { PLATFORM_NAMES, type Platform } from '@content/problems/types';
 import { getAlgorithm } from '@content/catalog/registry';
+import { sceneFor } from '@content/concepts/scenes';
+import { CONCEPTS } from '@content/concepts/index';
 import { useLearning } from '@/state/learning';
 import { useStickyState } from '@/hooks/useStickyState';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel, SearchInput } from '@/components/ui';
@@ -23,6 +25,42 @@ const PLATFORMS: Array<{ key: Platform | 'all'; label: string }> = [
   { key: 'nowcoder', label: '牛客' },
   { key: 'ecnu', label: 'ECNU OJ' },
 ];
+
+/** 没有专属算法动画的题，至少给一个可播放的知识点图解。 */
+const CONCEPT_BY_TAG: Array<{ test: RegExp; id: string }> = [
+  { test: /链表/, id: 'linked-list' },
+  { test: /栈/, id: 'stack' },
+  { test: /队列/, id: 'queue' },
+  { test: /树|二叉树/, id: 'tree-traversal' },
+  { test: /图|最短路|生成树/, id: 'graph-traversal' },
+  { test: /字符串|字符|喜串|括号/, id: 'string-match' },
+  { test: /集合|并查集/, id: 'union-find' },
+  { test: /排序|比较器/, id: 'sorting' },
+  { test: /查找|二分/, id: 'binary-search' },
+  { test: /动态规划|背包|递推|LIS/, id: 'dp' },
+  { test: /贪心|区间覆盖|折扣|主色调/, id: 'greedy' },
+  { test: /回溯|皇后|排列|子集/, id: 'backtracking' },
+  { test: /数组|矩阵/, id: 'array-address' },
+  { test: /C\+\+ 基础|模拟|输入输出|表达式|递归/, id: 'prog-control' },
+];
+
+function conceptTitle(id: string): string {
+  const extra: Record<string, string> = {
+    'prog-control': '程序控制流',
+    'union-find': '并查集',
+  };
+  return CONCEPTS.find((concept) => concept.id === id)?.title ?? extra[id] ?? id;
+}
+
+function conceptsForProblem(problem: (typeof PROBLEMS)[number]): string[] {
+  const ids: string[] = [];
+  for (const tag of problem.tags) {
+    const rule = CONCEPT_BY_TAG.find((item) => item.test.test(tag));
+    if (rule && sceneFor(rule.id) && !ids.includes(rule.id)) ids.push(rule.id);
+  }
+  if (ids.length === 0 && sceneFor('prog-control')) ids.push('prog-control');
+  return ids;
+}
 
 const DIFFICULTIES: Array<{ key: 'all' | 1 | 2 | 3; label: string }> = [
   { key: 'all', label: '全部难度' },
@@ -92,6 +130,7 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
   }, [platform, difficulty, status, mastered, tag, query]);
 
   const openProblem = openId ? PROBLEMS.find((problem) => problem.id === openId) : undefined;
+  const openConcepts = openProblem ? conceptsForProblem(openProblem) : [];
 
   useEffect(() => {
     if (!openProblem) return;
@@ -290,6 +329,27 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
                   </Panel>
                 )}
 
+                {algorithmsForProblem(openProblem).length === 0 && openConcepts.length > 0 && (
+                  <Panel title="可视化入口：知识点图解" subtitle="这道基础/综合题暂时没有单独的算法轨迹，先用可播放的图解建立直觉">
+                    <p className="dim problem-desc__hint">不是静态图片：点进去可以播放、暂停、单步和跳帧；详细思路在下方「解题思路（小白版）」。</p>
+                    <div className="chip-row">
+                      {openConcepts.map((conceptId) => (
+                        <button
+                          key={conceptId}
+                          type="button"
+                          className="link-chip"
+                          onClick={() => {
+                            setOpenId(null);
+                            navigate({ name: 'concept', id: conceptId });
+                          }}
+                        >
+                          知识点图解：{conceptTitle(conceptId)} →
+                        </button>
+                      ))}
+                    </div>
+                  </Panel>
+                )}
+
                 {openProblem.samples.length > 0 && (
                   <Panel title="样例（原题 / 动画输入）" subtitle="原题样例用于理解题意；动画输入是适配算法 stdin 后的版本">
                     {openProblem.samples.map((sample, index) => (
@@ -364,6 +424,17 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
                     }}
                   >
                     看动画 →
+                  </NeonButton>
+                )}
+                {algorithmsForProblem(openProblem).length === 0 && openConcepts.length > 0 && (
+                  <NeonButton
+                    variant="primary"
+                    onClick={() => {
+                      setOpenId(null);
+                      navigate({ name: 'concept', id: openConcepts[0] });
+                    }}
+                  >
+                    看知识点动画 →
                   </NeonButton>
                 )}
                 <NeonButton variant={mastered[openProblem.id] ? 'quiet' : 'primary'} onClick={() => toggleMastered(openProblem.id)}>

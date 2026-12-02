@@ -1645,8 +1645,11 @@ input {
 .problem-drawer {
   width: min(600px, 94vw);
   height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   border-left: 1px solid var(--line-strong);
   background: linear-gradient(170deg, color-mix(in srgb, var(--bg-2) 96%, transparent), color-mix(in srgb, var(--bg-0) 98%, transparent));
   box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
@@ -1683,21 +1686,32 @@ input {
 }
 
 .problem-drawer__body {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+/* 抽屉里的面板必须保持自然高度，不能被 flex 压缩后裁掉下半截。 */
+.problem-drawer__body > * {
+  flex: 0 0 auto;
+}
+
 .problem-drawer__foot {
+  flex: none;
   display: flex;
   gap: 10px;
   justify-content: flex-end;
   padding: 12px 18px;
   border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-1) 92%, transparent);
+  flex-wrap: wrap;
 }
 
 .sample-block {

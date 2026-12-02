@@ -2,13 +2,13 @@
 
 **免费、开源、离线的数据结构与算法可视化桌面应用。**
 
-把真实可运行的 C++ / Python 代码逐语句变成动画：数组、链表、树、图、DP 表、调用栈与指针的变化和代码行严格同步。内置 95 条算法演示、134 道 OJ 题库、54 份讲义知识图谱和 14 章离线手册；无账号、无广告、无联网、无遥测。
+把真实可运行的 C++ / Python 代码逐语句变成动画：数组、链表、树、图、DP 表、调用栈与指针的变化和代码行严格同步。内置 95 条算法演示、146 道 OJ 题库、54 份讲义知识图谱和 14 章离线手册；无账号、无广告、无联网、无遥测。
 
 <p align="center">
   <img src="docs/screenshots/00-home.png" alt="星码 CodeVerse 首页" width="100%" />
 </p>
 
-> **Vibe Coding 项目**：从需求拆解、架构设计、解释器与界面代码、测试用例到 95 篇算法思路、134 道题库解析和说明书，主要由 AI 在对话中生成并迭代；人类负责提出需求、验收与方向决策，进行部分代码审查工作。
+> **Vibe Coding 项目**：从需求拆解、架构设计、解释器与界面代码、测试用例到 95 篇算法思路、146 道题库解析和说明书，主要由 AI 在对话中生成并迭代；人类负责提出需求、验收与方向决策，进行部分代码审查工作。
 
 ---
 
@@ -28,19 +28,19 @@
 
 **下载地址**
 
-到 [GitHub Releases · v1.0.2](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.2) 下载：
+到 [GitHub Releases · v1.0.3](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.3) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.0.2.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.2/CodeVerse-Setup-1.0.2.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.0.2-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.2/CodeVerse-1.0.2-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| 安装版 | [CodeVerse-Setup-1.0.3.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.3/CodeVerse-Setup-1.0.3.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.0.3-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.3/CodeVerse-1.0.3-portable.exe) | 放到 U 盘/任意目录，双击即用 |
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.0.2.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.0.2-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+1. 安装版：双击 `CodeVerse-Setup-1.0.3.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.0.3-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
 3. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
@@ -84,7 +84,7 @@ pnpm.cmd dev              # 开发模式（Electron + Vite）
 
 ```powershell
 pnpm.cmd typecheck        # TypeScript 类型检查
-pnpm.cmd test             # 42 个测试文件、1065 个用例
+pnpm.cmd test             # 42 个测试文件、1069 个用例
 pnpm.cmd build            # 生产构建：dist/renderer + dist/main
 pnpm.cmd smoke            # 启动构建产物并截图到 docs/screenshots
 pnpm.cmd dist             # 打包 NSIS 安装版 + 便携版到 release/
@@ -122,7 +122,7 @@ CodeVerse 面向三类人：
 | 算法详情 | 问题/输入输出、代码、动画、复杂度、相关 OJ 题、小白思路、DP/贪心专题推导 |
 | 播放器 | 单步前进/后退、时间轴拖拽、关键帧、0.5–4× 倍速、代码行高亮、输出控制台、变量/指针条 |
 | 代码转动画编辑器 | C/C++ 子集与 Python 3.12 双引擎、多文件、断点调试、stdin、自动补全、语法红线、真实 g++ 编译运行 |
-| OJ 题库 | 134 道 LeetCode / 洛谷 / ECNU OJ 原创摘要、原题样例、动画输入适配、掌握标记、外链 |
+| OJ 题库 | 146 道 LeetCode / 洛谷 / ECNU OJ 原创摘要、原题样例、动画输入适配、掌握标记、外链 |
 | 知识点动画 | 17 个纯概念专题，独立图解分镜，给一个具体例子连续迭代并高亮变化 |
 | 讲义知识图谱 | 54 份讲义、299 个知识点、158 个例题；程序设计 10 章、数据结构 9 份、算法设计 27 份、暑期实践 8 讲 |
 | 离线手册 | 14 章原创讲义，与动画、题库互相跳转 |
@@ -182,8 +182,9 @@ CodeVerse 面向三类人：
 
 ![ECNU OJ 题库与平台筛选](docs/screenshots/44-problems-ecnu.png)
 
-- 55 道 LeetCode / 洛谷题 + **68 道 ECNU OJ 728 程序设计入门题** + **11 道 ECNU 算法分析 1040 题**，保留原创摘要、原题样例和外链，不复制题面。
+- 55 道 LeetCode / 洛谷题 + **68 道 ECNU OJ 728 程序设计入门题** + **11 道 ECNU 算法分析 1040 题** + **12 道数据结构/图论补充题**，保留原创摘要、原题样例和外链，不复制题面；146 道题的样例现在都有实际答案，不再出现“见题面”占位。
 - 每道题有小白解题思路、相关算法、掌握标记、平台/难度/标签筛选；题库平台筛选新增 **ECNU OJ**。
+- 没有专属算法轨迹的基础/综合题，详情页提供**可播放的知识点图解**入口（数组、字符串、排序、查找、DP、集合、图、程序控制流等），不会只剩“暂无动画”。详情抽屉可上下滚动，底部“解题思路”不会被裁掉。
 - **ECNU 适用性**：728 题单覆盖输入输出、表达式、分支循环、数组、字符串、函数、结构体、排序、查找、递归与基础 DP；1040 题单覆盖集合、排序、递归字符串、贪心、区间 DP、概率与数据结构题，适合作为程序设计/算法分析课程的课后题。数据结构和暑期短学期原 OJ 已丢失，本版用 EOJ 公开题与上述题单中符合课程要求的题目替代；不声称覆盖原始课程的全部题号。
 - **原题样例与动画输入分开**：例如采药原题首行是 `70 3`（容量在前），动画输入会适配成 `3 70`（`n cap` 在前），避免“复制原题样例却跑不出动画”。
 - 样例卡提供「用此动画输入看动画」，跳转前写入对应算法输入，自动运行。
@@ -265,7 +266,7 @@ engine/
   cinterp/     C99 子集解释器：词法 → 预处理 → 递归下降语法 → AST 解释 → 轨迹录制
   pytracer/    CPython 追踪器：runner / protocol / valueMap / tracer.py
 shared/        轨迹（Trace/Step/Obj）、场景（Scene）、指令注释（@note/@focus/@panel）契约
-content/       95 条算法 C++ 源码 + 元数据、134 道 OJ 题库、14 章手册、54 份讲义
+content/       95 条算法 C++ 源码 + 元数据、146 道 OJ 题库、14 章手册、54 份讲义
 src/           React 界面：10 个页面、13 类面板渲染、播放器、科幻设计系统
 tests/         引擎、内容一致性、独立 JS 参考交叉验证、场景 / 指令 / Python 追踪
 scripts/       构建、截图、Python 下载、图标
@@ -317,7 +318,7 @@ explain.md   小白向思路
 
 ### 3.5 测试与质量
 
-- **1065 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
+- **1069 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
 - 约 100 条算法用独立 JS 参考实现做随机输入交叉验证（确定性种子），不是只比对作者自己写的期望输出。
 - 关键用户路径有回归：算法导入编辑器、深链只消费一次、轨迹截断仍保留 stdout、图谱无结果恢复、损坏存储回退、OJ 样例适配、矩阵逻辑尺寸、楼梯/房屋规模。
 - 类型检查：`pnpm.cmd typecheck`；完整测试：`pnpm.cmd test`。

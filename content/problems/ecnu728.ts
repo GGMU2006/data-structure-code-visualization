@@ -175,9 +175,9 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "summary": "直接输出 <climits> 中各整数类型的最小值和最大值宏。无符号类型最小值为 0。",
     "samples": [
       {
-        "input": "（原题未给样例，请按题面自测）",
-        "output": "（见题面）",
-        "explain": "原题未给样例，按题面自检"
+        "input": "（无输入）",
+        "output": "-128 127\n-2147483648 2147483647\n0 4294967295\n-32768 32767\n-9223372036854775808 9223372036854775807\n0 18446744073709551615",
+        "explain": "按当前平台 <climits> 宏输出；不同平台宽度可能不同。"
       }
     ],
     "relatedAlgorithms": []
@@ -206,7 +206,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "3 10",
-        "output": "2.095903\n提示\n头文件 <math.h> 中有两个函数：\n• log(x) ：以 e 为底的自然对数 \\ln(x) ， x>0\n• log10(x) ：以10为底的对数 \\log_{10}(x) ， x>0",
+        "output": "2.095903",
         "explain": "原讲义样例"
       }
     ],
@@ -311,7 +311,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "B",
-        "output": "66 2\n提示\n头文件 <ctype.h> 中有两个函数：\n• tolower() ：将一个字符转换为小写字符，例如， tolower('A') 得到 'a'\n• toupper() ：将一个字符转换为大写字符，例如， toupper('a') 得到 'A'",
+        "output": "66 2",
         "explain": "原讲义样例"
       }
     ],
@@ -381,7 +381,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "2147483647 2147483647",
-        "output": "2147483647\n提示\nNote: only type int can be used in the program.",
+        "output": "2147483647",
         "explain": "原讲义样例"
       }
     ],
@@ -406,7 +406,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "0 30 31",
-        "output": "2147483647\n提示\nx 的最右边一位为第0位。",
+        "output": "2147483647",
         "explain": "原讲义样例"
       }
     ],
@@ -587,9 +587,9 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "summary": "从 1/1! 开始迭代维护阶乘或当前项，逐项累加，直到本次加入的项小于 10^-6。",
     "samples": [
       {
-        "input": "（原题未给样例，请按题面自测）",
-        "output": "（见题面）",
-        "explain": "原题未给样例，按题面自检"
+        "input": "（无输入）",
+        "output": "2.718282",
+        "explain": "逐项加到 1/10!（小于 1e-6）后的近似值。"
       }
     ],
     "relatedAlgorithms": []
@@ -638,7 +638,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "2 3 5 7 11 13 17 19 23 29",
-        "output": "-1\n提示\n样例 1 解释 ： 1 \\times 2 \\times 3 \\times 4 \\times 5 \\times 6 \\times 7 \\times 8 \\times 9 \\times 10 = 3628800 \\leqslant\n10^9 ，所以输出 3628800。\n样例 2 解释 ： 2 \\times 3 \\times 5 \\times 7 \\times 11 \\times 13 \\times 17 \\times 19 \\times 23 \\times 29 = 6469693230 > \n10^9 ，所以输出 -1。",
+        "output": "-1",
         "explain": "原讲义样例"
       }
     ],
@@ -713,7 +713,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "633 211 1",
-        "output": "NO\n提示\n样例 1 解释 ： n = 2 \\times 385 = 770 ， e \\times d = 5 \\times 77 = 385 = (2-1)(385-1) + 1 ，满足所有条件。\n样例 2 解释 ：不存在满足条件的正整数 p, q 。",
+        "output": "NO",
         "explain": "原讲义样例"
       }
     ],
@@ -733,7 +733,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "samples": [
       {
         "input": "5\n10002130201 90\n10002130230 80\n10002130231 85\n10002130148 48\n10002130167 90",
-        "output": "78.60 17.60\n提示\n方差公式如下:\n\\begin{cases} \\overline{x} = \\frac{x_1 + x_2 + x_3 + \\cdots + x_n}{n}\\\\ S^2 = \\frac{(\\overline{x} - x_1)^2 +\n(\\overline{x}-x_2)^2+(\\overline{x}-x_3)^2+\\cdots+(\\overline{x}-x_n)^2}{n-1} \\end{cases}",
+        "output": "78.60 17.60",
         "explain": "原讲义样例"
       }
     ],
@@ -856,7 +856,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "4\n1 9 3 8",
-        "output": "11\n提示\n样例1的【提示】： \n4个整数，可以有以下3种分组方法： \n第一种：{1,2},{5,8},构成新数列{3,13} \n第二种：{1,5},{2,8},构成新数列{6,10} \n第三种：{1,8},{2,5},构成新数列{7,9} \n其中,{1,8},{2,5}这种分组方法，构成的新数列{7,9}的最大值9是三种分组方法中最小。",
+        "output": "11",
         "explain": "原讲义样例"
       }
     ],
@@ -907,7 +907,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "1 5001\n10000 15000\n100000 105000",
-        "output": "0\n提示\n在第一个样例中，第一根木棍的长度可能为 2,3,4 ，第二根木棍的长度可能为 3,4 ，第三根木棍的长度可能为 5,6,7 。\n在所有 3 \\times 2 \\times 3 = 18 种情况中，能组成三角形的情况一共有 9 种： 2,4,5 ； 3,3,5 ； 3,4,5 ； 3,4,6 ； 4,3,5 ； 4,3,6\n； 4,4,5 ； 4,4,6 ； 4,4,7 。\n在第二个样例中，第一根木棍的长度为 5 ，第二根木棍的长度为 7 ，第三根木棍的长度范围为 5 至 100 。\n当其中两根木棍的长度已知时 ，根据三角形任意两边长度之和大于第三边长度的性质，可以 一次性计算出 可构成三角形时第三根\n木棍的长度范围为 3 至 11 （两已知木棍长度之差 +1 至 两已知木棍长度之和 -1 ），与给出的第三根木棍可伸缩的长度范围取交\n集，可以得出此时第三根木棍的长度范围为 5 至 11 ，所以答案为 7 。\n只需要对两根木棍的长度进行循环枚举，并计算每一轮枚举得出的第三根木棍的可能长度个数，求和后即可完成本题。如果对三根\n木棍的长度都进行循环枚举，可能会导致运行超时（ Time limit exceeded ）。\n注意在极端情况下答案的范围，并根据这个范围使用合适的数据类型。",
+        "output": "0",
         "explain": "原讲义样例"
       }
     ],
@@ -927,7 +927,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "samples": [
       {
         "input": "3\n1 1\n2 2 3\n3 4444 55555 666666",
-        "output": "666666 55555 4444\n3 2\n1\n提示\n对于最后 20\\% 的测试点，使用定长二维数组完成本题可能导致内存超限（ Memory limit exceeded ），可以使用变长数组完成\n本题，例如：\n• 使用指向一维数组的指针数组，对于每一个一维数组，使用 malloc 函数或 new 动态分配内存空间，同时记录每个数组中的元素\n个数；\n• 使用 C++ 标准库中的 vector ，声明一个二维 vector ，并动态设定其中每一个一维 vector 的大小。\n当然，如果上述方式你都不会使用，也可以想一想如何使用一个一维数组或者一个字符串记录全部信息后反序输出。 如果出现了\n时间超限（ Time limit exceeded ），如果你的程序中存在 endl ，请将这些 endl 替换为 \"\\n\" 。",
+        "output": "666666 55555 4444\n3 2\n1",
         "explain": "原讲义样例"
       }
     ],
@@ -952,7 +952,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "5 2\naa123\n123ZZ",
-        "output": "a123Z\na123Z\n提示",
+        "output": "a123Z\na123Z",
         "explain": "原讲义样例"
       }
     ],
@@ -1066,9 +1066,9 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "summary": "数组严格降序。二分时若 a[mid]>x，目标只能在右侧；若 a[mid]<x，目标在左侧。",
     "samples": [
       {
-        "input": "（原题未给样例，请按题面自测）",
-        "output": "（见题面）",
-        "explain": "原题未给样例，按题面自检"
+        "input": "5\n9 7 5 3 1\n3\n7 4 1",
+        "output": "1\n-1\n4",
+        "explain": "严格降序数组：7 在下标 1，4 不存在，1 在下标 4。"
       }
     ],
     "relatedAlgorithms": [
@@ -1099,7 +1099,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "2\n4 6",
-        "output": "12\n提示\nYou can only use language C++11 to SUBMIT YOUR FUNCTION . Using other languages or submitting the full\nprogram may result in a Compilation Error.",
+        "output": "12",
         "explain": "原讲义样例"
       }
     ],
@@ -1119,9 +1119,9 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "summary": "从 s 中最后一个可能的起点 len(s)-len(t) 向左枚举，逐字符判断 t 是否匹配，首次成功的位置就是答案。",
     "samples": [
       {
-        "input": "（原题未给样例，请按题面自测）",
-        "output": "（见题面）",
-        "explain": "原题未给样例，按题面自检"
+        "input": "ababab ab",
+        "output": "4",
+        "explain": "ab 在 s 中最右出现位置为下标 4；找不到时返回 -1。"
       }
     ],
     "relatedAlgorithms": [
@@ -1235,7 +1235,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "samples": [
       {
         "input": "3 1\n6 3 2 3\n4 3 2 5\n3 4 1 6",
-        "output": "2\n提示\n在样例中，对应的行动奶龙编号序列是 [1, 2, 3, 2] 。最后一只行动的是 2 号奶龙。 下图展示了样例中的跳跃过程： 奶龙漫画一则\n：",
+        "output": "2",
         "explain": "原讲义样例"
       }
     ],
@@ -1261,7 +1261,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "3 5\n100 50 30",
-        "output": "30\n提示\n样例 1 解释： 奶龙可以这样切割：\n• 第 1 根木棒（802 厘米）切成 4 根 200 厘米的木棒，剩余 2 厘米\n• 第 2 根木棒（743 厘米）切成 3 根 200 厘米的木棒，剩余 143 厘米\n• 第 3 根木棒（457 厘米）切成 2 根 200 厘米的木棒，剩余 57 厘米\n• 第 4 根木棒（539 厘米）切成 2 根 200 厘米的木棒，剩余 139 厘米\n总共得到 4 + 3 + 2 + 2 = 11 根长度为 200 厘米的木棒。",
+        "output": "30",
         "explain": "原讲义样例"
       }
     ],
@@ -1288,7 +1288,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "3\n7 0 2\n15 1 3\n1000000000 10 20",
-        "output": "3\n3\n6\n提示\n样例 1 解释：\n• 第一次观测： 7 的二进制表示是 111 ，第 0 层到第 2 层分别是 1, 1, 1 ，共 3 层有能量。\n• 第二次观测： 15 的二进制表示是 1111 ，第 1 层到第 3 层分别是 1, 1, 1 ，共 3 层有能量。\n• 第三次观测： 1000000000 的二进制表示是 111011100110101100101000000000 ，第 10 层到第 20 层中有 6 层有能量。",
+        "output": "3\n3\n6",
         "explain": "原讲义样例"
       }
     ],
@@ -1424,7 +1424,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "8",
-        "output": "1100\n提示\n请使用 C++11 提交你的函数 ，使用其它语言或提交完整程序可能会导致编译错误。",
+        "output": "1100",
         "explain": "原讲义样例"
       }
     ],
@@ -1454,7 +1454,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
       },
       {
         "input": "1 1000000000 100 1000000000 20",
-        "output": "1000000000\n提示\n第一个样例中的倍率为 \\sqrt{2} ，第二个样例中的倍率为 2 。",
+        "output": "1000000000",
         "explain": "原讲义样例"
       }
     ],
@@ -1474,7 +1474,7 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "samples": [
       {
         "input": "4\n1 6 9 16",
-        "output": "6 16 9 1\n提示\n在样例中， 1 没有质因子， 6 有两个质因子 2,3 ， 9 只有一个质因子 3 ， 16 只有一个质因子 2 。 由于 9 和 16 都只有一个质因\n子，将它们按照数本身的值从大到小排序，所以 16 排在 9 的前面。",
+        "output": "6 16 9 1",
         "explain": "原讲义样例"
       }
     ],
@@ -1576,9 +1576,9 @@ export const ECNU728_PROBLEMS: ProblemEntry[] = [
     "summary": "原地转置方阵，只遍历主对角线上方的元素 (i,j)，与 (j,i) 交换。",
     "samples": [
       {
-        "input": "（原题未给样例，请按题面自测）",
-        "output": "（见题面）",
-        "explain": "原题未给样例，按题面自检"
+        "input": "3\n1 2 3\n4 5 6\n7 8 9",
+        "output": "1 4 7\n2 5 8\n3 6 9",
+        "explain": "方阵沿主对角线交换，输出转置后的 n 行。"
       }
     ],
     "relatedAlgorithms": []

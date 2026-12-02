@@ -1,5 +1,6 @@
 import { ECNU728_THINKING } from './thinking-ecnu728';
 import { ECNU1040_THINKING } from './thinking-ecnu1040';
+import { ECNU_EXTRA_THINKING } from './thinking-ecnu-extra';
 
 /**
  * 每题的入门解题思路（Markdown），键为题目 id；渲染在题库详情抽屉里。
@@ -569,4 +570,5 @@ export const PROBLEM_THINKING: Record<string, string> = {  // ── 动态规�
 
   ...ECNU728_THINKING,
   ...ECNU1040_THINKING,
+  ...ECNU_EXTRA_THINKING,
 };
