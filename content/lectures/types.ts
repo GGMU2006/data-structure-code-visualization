@@ -1,6 +1,6 @@
 /** 讲义知识图谱的静态数据结构：按课程/讲义顺序组织知识点与例题。 */
 
-export type LectureCourse = 'ds' | 'algo';
+export type LectureCourse = 'prog' | 'ds' | 'algo';
 
 export interface LecturePoint {
   title: string;

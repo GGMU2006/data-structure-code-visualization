@@ -3,8 +3,8 @@ import { LECTURES } from '@content/lectures/index';
 import { LECTURE_DETAILS } from '@content/lectures/details';
 
 describe('讲义精读正文', () => {
-  it('36 份讲义都有可阅读的精读正文', () => {
-    expect(Object.keys(LECTURE_DETAILS)).toHaveLength(36);
+  it('46 份讲义都有可阅读的精读正文', () => {
+    expect(Object.keys(LECTURE_DETAILS)).toHaveLength(46);
     for (const lecture of LECTURES) {
       const detail = LECTURE_DETAILS[lecture.id];
       expect(detail, `${lecture.id} 缺少精读正文`).toBeTruthy();
