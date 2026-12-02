@@ -6,6 +6,7 @@ import { THEORY_SCENES } from './scenes-theory';
 import { DP_SCENES } from './scenes-dp';
 import { STRING_SCENES } from './scenes-string';
 import { PROG_SCENES } from './scenes-prog';
+import { UNION_FIND_SCENE } from './scenes-union-find';
 
 export const CONCEPT_SCENES: Record<string, ConceptScene> = {
   ...LINEAR_SCENES,
@@ -14,6 +15,7 @@ export const CONCEPT_SCENES: Record<string, ConceptScene> = {
   ...DP_SCENES,
   ...STRING_SCENES,
   ...PROG_SCENES,
+  'union-find': UNION_FIND_SCENE,
   ...THEORY_SCENES,
 };
 

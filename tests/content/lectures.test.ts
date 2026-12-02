@@ -5,6 +5,7 @@ import { CONCEPTS } from '@content/concepts/index';
 import { LECTURES } from '@content/lectures/index';
 import { linksForLecture } from '@/lectures/link';
 import { theorySceneForLecture } from '@/lectures/scenes';
+import { sceneFor } from '@content/concepts/scenes';
 
 describe('讲义知识图谱数据', () => {
   it('程序设计 10 份、数据结构 9 份、算法 27 份，顺序连续', () => {
@@ -68,6 +69,13 @@ describe('讲义知识图谱数据', () => {
     for (const lecture of LECTURES) {
       const links = linksForLecture(lecture);
       expect(links.algorithms.length > 0 || Boolean(theorySceneForLecture(lecture)), `${lecture.id} 没有可视化入口`).toBe(true);
+    }
+  });
+
+  it('理论图解 ID 都能在场景库中找到', () => {
+    for (const lecture of LECTURES) {
+      const id = theorySceneForLecture(lecture);
+      if (id) expect(sceneFor(id), `${lecture.id} -> ${id}`).toBeDefined();
     }
   });
 

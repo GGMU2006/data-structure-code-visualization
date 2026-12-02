@@ -28,19 +28,19 @@
 
 **下载地址**
 
-到 [GitHub Releases · v1.0.0](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.0) 下载：
+到 [GitHub Releases · v1.0.1](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.1) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.0.0.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.0/CodeVerse-Setup-1.0.0.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.0.0-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.0/CodeVerse-1.0.0-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| 安装版 | [CodeVerse-Setup-1.0.1.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.1/CodeVerse-Setup-1.0.1.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.0.1-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.1/CodeVerse-1.0.1-portable.exe) | 放到 U 盘/任意目录，双击即用 |
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.0.0.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.0.0-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+1. 安装版：双击 `CodeVerse-Setup-1.0.1.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.0.1-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
 3. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
@@ -51,6 +51,17 @@
 2. 把 `g++.exe` 所在目录加入 `PATH`；
 3. 在终端执行 `g++ --version` 确认；
 4. 重启 CodeVerse，编辑器标题栏会显示「真实 C++ 编译器就绪」。
+
+**如果已经装过 g++**
+
+先不要重复安装，按下面顺序确认：
+
+1. 打开一个新的 PowerShell / 命令提示符，执行 `where.exe g++` 和 `g++ --version`。
+2. 命令能运行，但 CodeVerse 仍显示「未检测到 g++」：完全退出应用（包括托盘/后台进程）再启动；应用只在启动时检测一次。
+3. 仍不识别：检查 `g++.exe` 是否真的在 `PATH` 里。MSYS2 用户通常要把 `C:\msys64\mingw64\bin` 加入 PATH；只加 `usr\bin` 里的 `g++.exe` 可能缺少 Windows 运行时。
+4. 多个编译器并存时，`where.exe g++` 会按 PATH 顺序列出；把想用的 MinGW-w64 目录放在前面，避免误用 WSL/Cygwin 的 `g++.exe`。
+5. 版本过旧（低于 C++17）会编译失败；`g++ --version` 应显示 7 以上，推荐 11 以上。
+6. 修改 PATH 后必须新开终端/重启应用；安装器不会修改系统 PATH。
 
 **数据存在哪里**
 
@@ -73,7 +84,7 @@ pnpm.cmd dev              # 开发模式（Electron + Vite）
 
 ```powershell
 pnpm.cmd typecheck        # TypeScript 类型检查
-pnpm.cmd test             # 42 个测试文件、1060 个用例
+pnpm.cmd test             # 42 个测试文件、1062 个用例
 pnpm.cmd build            # 生产构建：dist/renderer + dist/main
 pnpm.cmd smoke            # 启动构建产物并截图到 docs/screenshots
 pnpm.cmd dist             # 打包 NSIS 安装版 + 便携版到 release/
@@ -194,6 +205,8 @@ CodeVerse 面向三类人：
 
 ![讲义精读正文](docs/screenshots/35-lecture-detail.png)
 
+![Prim 理论图解](docs/screenshots/42-prim-theory.png)
+
 - 46 份讲义：程序设计 10 章、数据结构 9 份、算法设计与分析 27 份。
 - 259 个知识点、134 个例题；每讲 6 节以上精读正文，包含定义、结构、操作、例子、易错点，不是一句话总结。
 - 支持课程切换、搜索、只看重难点、学习进度、上一讲/下一讲、四步自学路径。
@@ -299,7 +312,7 @@ explain.md   小白向思路
 
 ### 3.5 测试与质量
 
-- **1060 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
+- **1062 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
 - 约 100 条算法用独立 JS 参考实现做随机输入交叉验证（确定性种子），不是只比对作者自己写的期望输出。
 - 关键用户路径有回归：算法导入编辑器、深链只消费一次、轨迹截断仍保留 stdout、图谱无结果恢复、损坏存储回退、OJ 样例适配、矩阵逻辑尺寸、楼梯/房屋规模。
 - 类型检查：`pnpm.cmd typecheck`；完整测试：`pnpm.cmd test`。
@@ -308,6 +321,7 @@ explain.md   小白向思路
 
 **1.x 继续做**
 
+- **华东师范大学计算机学院编程专业课 OJ 题库**：逐步整理课程涉及的 OJ/作业/考试题，补充原创摘要、样例、动画输入适配和知识点关联，加入可视化题库；优先覆盖程序设计课程与数据结构课程，再扩展到算法设计课程。
 - 更多算法与讲义内容：优先补真实教学缺口，而不是为“消除待补全”新增无关动画。
 - 大轨迹优化：关键帧/语义抽样，让大输入也能保留完整动画，而不只是完整输出。
 - 题库适配器：把更多原题样例转成可执行动画输入，并显示差异。

@@ -31,6 +31,14 @@ describe('课程图解显式映射', () => {
       expect(linksForLecture(lecture).algorithms, id).toEqual([]);
     }
   });
+
+  it('数据结构课程按讲义显式关联，Prim 不会跳到二叉树遍历', () => {
+    const prim = LECTURES.find((item) => item.id === 'ds-prim')!;
+    expect(linksForLecture(prim).algorithms.map((item) => item.id).sort()).toEqual(['graph/kruskal', 'graph/prim']);
+    expect(theorySceneForLecture(prim)).toBe('mst');
+    const disset = LECTURES.find((item) => item.id === 'ds-disset')!;
+    expect(theorySceneForLecture(disset)).toBe('union-find');
+  });
 });
 
 describe('精读内容的关键语义', () => {

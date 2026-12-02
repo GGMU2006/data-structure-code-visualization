@@ -65,6 +65,18 @@ const PROGRAMMING_LINKS: Record<string, string[]> = {
   'prog-ch4-array-string': ['search/binary-search', 'sort/bubble', 'sort/select', 'array-string/kmp'],
 };
 
+const DS_LINKS: Record<string, string[]> = {
+  'ds-linear': ['linear/sequence-insert', 'linear/singly-tail', 'linear/reverse', 'linear/doubly-insert'],
+  'ds-stack-queue': ['stack-queue/bracket-match', 'stack-queue/infix-to-postfix', 'stack-queue/postfix-eval', 'stack-queue/circular-queue', 'stack-queue/queue-link'],
+  'ds-string': ['array-string/kmp', 'array-string/naive-match'],
+  'ds-tree': ['tree/preorder', 'tree/inorder', 'tree/postorder', 'tree/level-order', 'tree/bst-insert', 'tree/bst-search', 'tree/avl-rotate'],
+  'ds-disset': ['graph/union-find'],
+  'ds-graph': ['graph/bfs', 'graph/dfs', 'graph/adj-matrix', 'graph/adj-list', 'graph/topological-sort'],
+  'ds-prim': ['graph/prim', 'graph/kruskal'],
+  'ds-dijkstra': ['graph/dijkstra'],
+  'ds-euler': ['graph/euler-circuit'],
+};
+
 export function linksForLecture(lecture: Lecture): LectureLinks {
   const text = [
     lecture.title,
@@ -76,6 +88,10 @@ export function linksForLecture(lecture: Lecture): LectureLinks {
   const ids = new Set<string>();
   if (lecture.course === 'prog') {
     for (const id of PROGRAMMING_LINKS[lecture.id] ?? []) {
+      if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+    }
+  } else if (lecture.course === 'ds' && DS_LINKS[lecture.id]) {
+    for (const id of DS_LINKS[lecture.id]) {
       if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
     }
   } else {

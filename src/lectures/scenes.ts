@@ -25,9 +25,22 @@ const PROG_SCENE_BY_ID: Record<string, string> = {
   'prog-ch10-templates': 'prog-template',
 };
 
-/** 理论课没有算法动画时，用独立图解补上；程序设计课走显式 ID 映射。 */
+const DS_SCENE_BY_ID: Record<string, string> = {
+  'ds-linear': 'linked-list',
+  'ds-stack-queue': 'stack',
+  'ds-string': 'string-match',
+  'ds-tree': 'tree-traversal',
+  'ds-disset': 'union-find',
+  'ds-graph': 'graph-traversal',
+  'ds-prim': 'mst',
+  'ds-dijkstra': 'shortest-path',
+  'ds-euler': 'graph-traversal',
+};
+
+/** 理论课没有算法动画时，用独立图解补上；课程主题走显式 ID 映射。 */
 export function theorySceneForLecture(lecture: Lecture): string | undefined {
   if (lecture.course === 'prog') return PROG_SCENE_BY_ID[lecture.id];
+  if (lecture.course === 'ds') return DS_SCENE_BY_ID[lecture.id] ?? THEORY_RULES.find((rule) => rule.pattern.test(lecture.title))?.scene;
   const text = [
     lecture.title,
     lecture.summary,
