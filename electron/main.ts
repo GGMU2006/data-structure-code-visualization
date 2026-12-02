@@ -120,9 +120,26 @@ function ensureEngineHost(): Electron.UtilityProcess {
       settleEngine(payload.reqId, (pending) => pending.reject(new Error(payload.message ?? '引擎执行失败')));
     }
   });
-  host.on('exit', () => {
+  host.on('exit', (code) => {
+    const message = `[engine] utility process exited: code=${code ?? 'null'}`;
+    console.error(message);
+    try {
+      fs.appendFileSync(path.join(app.getPath('userData'), 'engine.log'), `${new Date().toISOString()} ${message}\n`);
+    } catch {
+      // 日志失败不影响重试
+    }
     engineHost = null;
     rejectAllEngine('引擎进程已退出，请重试');
+  });
+  host.stderr?.on('data', (chunk) => {
+    const text = String(chunk).trim();
+    if (!text) return;
+    console.error(`[engine:stderr] ${text.slice(0, 4000)}`);
+    try {
+      fs.appendFileSync(path.join(app.getPath('userData'), 'engine.log'), `${new Date().toISOString()} ${text.slice(0, 4000)}\n`);
+    } catch {
+      // 忽略日志写入失败
+    }
   });
   engineHost = host;
   return host;
@@ -300,20 +317,33 @@ function wireIpc(): void {
     if (request.language !== 'c' && request.language !== 'cpp' && request.language !== 'python') {
       throw new Error('不支持的代码语言');
     }
-    const host = ensureEngineHost();
-    return await new Promise<Trace>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        settleEngine(request.reqId, (pending) => pending.reject(new Error('引擎响应超时（30 秒）')));
-      }, 30_000);
-      enginePending.set(request.reqId, { resolve, reject, timer });
-      try {
-        host.postMessage(request);
-      } catch (error) {
-        settleEngine(request.reqId, (pending) =>
-          pending.reject(error instanceof Error ? error : new Error(String(error))),
-        );
+    const runOnce = async (): Promise<Trace> => {
+      const host = ensureEngineHost();
+      return await new Promise<Trace>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          settleEngine(request.reqId, (pending) => pending.reject(new Error('引擎响应超时（30 秒）')));
+        }, 30_000);
+        enginePending.set(request.reqId, { resolve, reject, timer });
+        try {
+          host.postMessage(request);
+        } catch (error) {
+          settleEngine(request.reqId, (pending) =>
+            pending.reject(error instanceof Error ? error : new Error(String(error))),
+          );
+        }
+      });
+    };
+    try {
+      return await runOnce();
+    } catch (error) {
+      // 引擎宿主偶发退出（杀毒软件、系统回收、安装更新）时自动重启并重试一次
+      if (error instanceof Error && error.message.includes('引擎进程已退出')) {
+        console.error('[engine] host exited during run, retrying once');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        return await runOnce();
       }
-    });
+      throw error;
+    }
   });
 
   ipcMain.handle('engine:cancel', async (_event, reqId: unknown) => {
