@@ -8,7 +8,7 @@ describe('编辑器示例模板', () => {
 
   it.each(cTemplates.map((template) => [template.name, template] as const))('%s 可在 C 解释器上运行', (_name, template) => {
     const files = template.files.map((file) => ({ id: file.id, path: file.path, source: file.source }));
-    const trace = runC({ files, entry: template.entryId });
+    const trace = runC({ files, entry: template.entryId, stdin: template.stdin ?? '' });
     expect(trace.error, trace.error?.message).toBeUndefined();
     expect(trace.steps.length).toBeGreaterThan(5);
     const entry = template.files.find((file) => file.id === template.entryId) ?? template.files[0];

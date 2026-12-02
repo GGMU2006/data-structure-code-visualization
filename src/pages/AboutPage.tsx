@@ -16,7 +16,7 @@ const PARITY = [
 
 const LANG_MATRIX = [
   ['C', '本地执行（自研子集解释器）', 'ok'],
-  ['C++', '子集：new/delete、bool、nullptr、// 注释；STL/iostream 会明确报错', 'ok'],
+  ['C++', '子集：cout/cin、new/delete、bool、nullptr、// 注释；STL/class/template 会明确报错', 'ok'],
   ['Python', '本地执行（捆绑 CPython 3.12）', 'ok'],
   ['JavaScript', '暂不支持本地执行', 'no'],
   ['Java', '暂不支持本地执行', 'no'],

@@ -9,7 +9,15 @@ export interface VizItem {
   scene: Scene;
 }
 
-export function VizToolbar({ zoom, onZoom }: { zoom: number; onZoom: (value: number) => void }) {
+export function VizToolbar({
+  zoom,
+  onZoom,
+  onFit,
+}: {
+  zoom: number;
+  onZoom: (value: number) => void;
+  onFit?: () => void;
+}) {
   return (
     <div className="viz-toolbar">
       <span className="viz-toolbar__hint">
@@ -18,18 +26,38 @@ export function VizToolbar({ zoom, onZoom }: { zoom: number; onZoom: (value: num
         <span className="viz-dot viz-dot--focus" /> 焦点
       </span>
       <span className="viz-toolbar__spacer" />
+      {onFit && (
+        <button type="button" className="mini-btn" onClick={onFit} title="缩放到全部面板同时可见">
+          全览
+        </button>
+      )}
       <span className="viz-toolbar__label mono">ZOOM</span>
-      <button type="button" className="mini-btn" onClick={() => onZoom(Math.max(0.8, Number((zoom - 0.1).toFixed(2))))} title="缩小">
+      <button type="button" className="mini-btn" onClick={() => onZoom(Math.max(0.25, Number((zoom - 0.1).toFixed(2))))} title="缩小（最小 25%）">
         −
       </button>
       <button type="button" className="mini-btn" onClick={() => onZoom(1)} title="恢复 100%">
         {Math.round(zoom * 100)}%
       </button>
-      <button type="button" className="mini-btn" onClick={() => onZoom(Math.min(2, Number((zoom + 0.1).toFixed(2))))} title="放大">
+      <button type="button" className="mini-btn" onClick={() => onZoom(Math.min(4, Number((zoom + 0.1).toFixed(2))))} title="放大（最大 400%）">
         +
       </button>
     </div>
   );
+}
+
+/**
+ * 计算“全览”缩放：把当前 .viz-stack 的总高度压进可视容器。
+ * 图表高度随宽度线性缩放，因此目标比例 = 当前比例 × 可用高度 / 当前总高度。
+ */
+export function computeFitZoom(container: HTMLElement | null, zoom: number): number {
+  if (!container) return zoom;
+  const stack = container.querySelector('.viz-stack') as HTMLElement | null;
+  if (!stack) return zoom;
+  const available = container.clientHeight - 36;
+  const height = stack.scrollHeight;
+  if (available <= 0 || height <= 0) return zoom;
+  if (height <= available) return 1;
+  return Math.min(1, Math.max(0.25, Number(((available / height) * zoom).toFixed(2))));
 }
 
 export function VizCards({ items, zoom }: { items: VizItem[]; zoom: number }) {

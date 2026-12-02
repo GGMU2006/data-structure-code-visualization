@@ -12,6 +12,7 @@ import type { PpSourceFile } from './preprocess';
 import { parseFiles, parseSingleSource } from './parser';
 import type { CErrorInfo } from './errors';
 import { checkCppUnsupported } from './cppcheck';
+import { transformCppStreams } from './cppstream';
 import { executeProgram, type EngineLimits } from './exec';
 import type { LintDiagnostic } from '../../shared/lint';
 
@@ -175,7 +176,9 @@ export function runC(options: RunCOptions): Trace {
     );
   }
   try {
-    const ppFiles: PpSourceFile[] = files.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+    const workingFiles =
+      language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStreams(file.source) })) : files;
+    const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     if (language === 'cpp') {
       const issue = checkCppUnsupported(files);
       if (issue) return errorTrace(files, issue, language, limits);
@@ -194,7 +197,7 @@ export function runC(options: RunCOptions): Trace {
     }
     return executeProgram({
       program: parsed.program,
-      files,
+      files: workingFiles,
       limits,
       stdin: options?.stdin ?? '',
       entryFile: entryId,
@@ -273,7 +276,9 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
   }
   const entryId = options?.entry && files.some((file) => file.id === options.entry) ? options.entry : files[0].id;
   try {
-    const ppFiles: PpSourceFile[] = files.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+    const workingFiles =
+      language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStreams(file.source) })) : files;
+    const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     const parsed = parseFiles(ppFiles, entryId);
     if (parsed.error) {
       return [

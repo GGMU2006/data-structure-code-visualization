@@ -156,6 +156,8 @@ const BUILTIN_NAMES = new Set([
   'calloc',
   'realloc',
   'free',
+  '__codeverse_cout',
+  '__codeverse_cin',
 ]);
 
 function isBuiltin(name: string): boolean {
@@ -1640,6 +1642,58 @@ export class Interp {
   private callBuiltin(name: string, args: CValue[], file: string, line: number): CValue {
     const loc = { file, line };
     switch (name) {
+      case '__codeverse_cout': {
+        let text = '';
+        for (const value of args) {
+          if (value.k === 'num') {
+            if (isFloatType(value.t)) text += String(value.n);
+            else if (value.t.kind === 'char') text += String.fromCharCode(value.n & 0xff);
+            else text += String(value.n);
+          } else if (value.k === 'ptr') {
+            if (value.id === null) text += '0';
+            else if (value.elem.kind === 'char') text += this.readStringValue(value, file, line);
+            else {
+              const obj = this.heap.get(value.id, loc);
+              text += value.off === 0 ? obj.addr : `${obj.addr}+${value.off}`;
+            }
+          } else if (value.k === 'obj' && value.t.kind === 'array' && arrayElemType(value.t)?.kind === 'char') {
+            text += this.readStringValue(value, file, line);
+          } else if (value.k === 'obj') {
+            text += '<object>';
+          } else {
+            text += '<object>';
+          }
+        }
+        this.emit(text);
+        this.record('io', file, line);
+        return VOID_VALUE;
+      }
+      case '__codeverse_cin': {
+        const targets = args.map((value) => this.asPointer(value, file, line));
+        for (const target of targets) {
+          const token = this.nextCppToken();
+          if (token === null) fail(file, line, 'cin 没有更多输入', '请在「输入数据」面板中补足输入。');
+          if (target.id === null) fail(file, line, 'cin 目标为空指针', '请先让指针指向有效变量。');
+          const obj = this.heap.get(target.id, loc);
+          const type = target.elem;
+          if (type.kind === 'char' && obj.elems && obj.elems.length > 1 && target.off === 0) {
+            this.writeStringThroughPointer(target, token, file, line);
+            continue;
+          }
+          if (type.kind === 'char') {
+            this.storeThroughPointer(target, type, num(utf8Encode(token)[0] ?? 0, type), file, line);
+          } else if (isFloatType(type)) {
+            this.storeThroughPointer(target, type, num(Number.parseFloat(token), type), file, line);
+          } else if (type.kind === 'bool') {
+            this.storeThroughPointer(target, type, num(token === 'true' || token === '1' ? 1 : 0, type), file, line);
+          } else if (type.kind === 'int' || type.kind === 'long' || type.kind === 'llong' || type.kind === 'short') {
+            this.storeThroughPointer(target, type, num(Number.parseInt(token, 10), type), file, line);
+          } else {
+            fail(file, line, `cin 暂不支持读取 ${typeName(type)} 类型`, '当前支持整数、浮点、char 与字符数组。');
+          }
+        }
+        return VOID_VALUE;
+      }
       case 'printf': {
         this.requireArgs(name, args, 1, file, line);
         const format = this.readStringValue(args[0], file, line);
@@ -1854,8 +1908,22 @@ export class Interp {
     }
   }
 
-  private writeScanValue(pointer: PtrValue, spec: ScanSpec, text: string, file: string, line: number): void {
-    const loc = { file, line };
+  /** 读取 cin 的下一个空白分隔 token；没有更多输入返回 null。 */
+  private nextCppToken(): string | null {
+    const text = this.stdinText;
+    let index = this.stdinPos;
+    while (index < text.length && /\s/.test(text[index])) index += 1;
+    if (index >= text.length) {
+      this.stdinPos = index;
+      return null;
+    }
+    const start = index;
+    while (index < text.length && !/\s/.test(text[index])) index += 1;
+    this.stdinPos = index;
+    return text.slice(start, index);
+  }
+
+  private writeScanValue(pointer: PtrValue, spec: ScanSpec, text: string, file: string, line: number): void {    const loc = { file, line };
     switch (spec.conv) {
       case 'd':
       case 'i':

@@ -35,6 +35,7 @@ const SHOTS = [
   { file: '21-beginner-greedy.png', query: 'route=algorithm&id=greedy/activity-select&section=beginner', wait: 5500 },
   { file: '22-about.png', query: 'route=about', wait: 1600 },
   { file: '23-editor-cpp.png', query: 'route=editor&template=cpp-sort&autorun=1', wait: 5200 },
+  { file: '24-editor-cpp-lcs.png', query: 'route=editor&template=cpp-lcs&autorun=1', wait: 5600 },
 ];
 
 let failed = 0;

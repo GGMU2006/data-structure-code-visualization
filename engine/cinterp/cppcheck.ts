@@ -10,19 +10,19 @@ interface CppFile {
 
 const UNSUPPORTED: Array<{ pattern: RegExp; feature: string; hint: string }> = [
   {
-    pattern: /\bstd::(?:cout|cin|cerr|clog|endl)\b/,
-    feature: 'iostream 流式输入输出（std::cout / std::cin）',
-    hint: 'C++ 子集没有流对象，请改用 printf / scanf；包含 <iostream> 本身不会报错，但不要使用 cout/cin。',
+    pattern: /\bcout\s*>>/,
+    feature: 'cout 的流方向',
+    hint: 'cout 是输出流，应写 cout << 值；从键盘读取请写 cin >> 变量。',
   },
   {
-    pattern: /\b(?:std::)?(?:vector|string|map|set|unordered_map|unordered_set|queue|stack|deque|pair|tuple)\s*</,
+    pattern: /\bcin\s*<</,
+    feature: 'cin 的流方向',
+    hint: 'cin 是输入流，应写 cin >> 变量；输出请写 cout << 值。',
+  },
+  {
+    pattern: /\b(?:std::)?(?:vector|map|set|unordered_map|unordered_set|queue|stack|deque|pair|tuple|string)\s*</,
     feature: 'STL 容器/模板',
     hint: '请改用 C 数组、结构体、malloc/free，或手写链表/栈/队列。',
-  },
-  {
-    pattern: /\busing\s+namespace\s+std\s*;/,
-    feature: 'using namespace std',
-    hint: '请删除该行：子集没有命名空间，printf/scanf 直接可用。',
   },
   {
     pattern: /\bclass\s+[A-Za-z_]\w*/,

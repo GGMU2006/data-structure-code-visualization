@@ -5,7 +5,7 @@ import { createTraceView, outputAt } from '@shared/trace';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
-import { VizCards, VizToolbar, useVizZoom } from '@/components/VizCards';
+import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
@@ -62,6 +62,7 @@ export function EditorPage() {
   const split = useSettings((state) => state.editorSplit);
   const setSplit = useSettings((state) => state.setEditorSplit);
   const [zoom, setZoom] = useVizZoom();
+  const vizRef = useRef<HTMLElement>(null);
 
   const [trace, setTrace] = useState<Trace | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
@@ -247,6 +248,7 @@ export function EditorPage() {
       const template = TEMPLATES.find((item) => item.id === templateId);
       if (!template) return;
       loadProject(projectFromTemplate(template));
+      setStdin(template.stdin ?? '');
       setTrace(null);
       setPanels([]);
       setDebugActive(false);
@@ -353,6 +355,7 @@ export function EditorPage() {
     const template = TEMPLATES.find((item) => item.id === templateId);
     if (!template) return;
     loadProject(projectFromTemplate(template));
+    setStdin(template.stdin ?? '');
     setTrace(null);
     setPanels([]);
     setDebugActive(false);
@@ -473,6 +476,8 @@ export function EditorPage() {
     [keyframes, player],
   );
 
+  const fitViz = useCallback(() => setZoom(computeFitZoom(vizRef.current, zoom)), [setZoom, zoom]);
+
   const activeLine = trace && !stale && step && step.file === activeFile?.id ? step.line : undefined;
   const note = debugNote ?? step?.explain?.note;
 
@@ -560,9 +565,8 @@ export function EditorPage() {
       {project.language === 'cpp' && (
         <div className="editor-lang-note">
           <strong>C++ 子集</strong>
-          支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>//</code> 注释、C 风格结构体与指针；
-          不支持 <code>iostream / std::cout</code>、STL 容器、<code>class</code>、<code>template</code>、<code>using namespace std</code>。
-          遇到这些写法会用红线和明确提示指出，不会静默当成 C 执行。
+          支持 <code>bool</code>、<code>new/delete</code>、<code>nullptr</code>、<code>//</code> 注释、<code>cin/cout</code>（含 <code>endl</code> 与 <code>using namespace std</code>）、C 风格结构体与指针；
+          不支持 STL 容器、<code>class</code>、<code>template</code>。流式 I/O 只支持基本类型与字符数组的 <code>&gt;&gt;</code>/<code>&lt;&lt;</code>，格式控制（setw/hex）暂不支持。
         </div>
       )}
 
@@ -691,8 +695,8 @@ export function EditorPage() {
 
         <Splitter value={split} onChange={setSplit} label="调整编辑器与可视化的宽度" />
 
-        <section className="editor-vizpane">
-          <VizToolbar zoom={zoom} onZoom={setZoom} />
+        <section className="editor-vizpane" ref={vizRef}>
+          <VizToolbar zoom={zoom} onZoom={setZoom} onFit={fitViz} />
           {debugActive && (
             <div className="debug-bar">
               <span className="debug-bar__state">

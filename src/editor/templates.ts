@@ -13,6 +13,8 @@ export interface Template {
   description: string;
   files: TemplateFile[];
   entryId: string;
+  /** 模板自带的示例 stdin，载入时填入输入面板 */
+  stdin?: string;
 }
 
 const LIST_C = `#include <stdio.h>
@@ -90,6 +92,40 @@ int main() {
     }
     preorder(root);
     printf("\\n");
+    return 0;
+}
+`;
+
+const CPP_LCS = `#include <iostream>
+using namespace std;
+
+// @panel dp kind=matrix label=dp 表 trim=1
+int dp[20][20];
+
+int main() {
+    char s[20];
+    char t[20];
+    cin >> s >> t;
+    int n = 0;
+    int m = 0;
+    while (s[n] != 0) n++;
+    while (t[m] != 0) m++;
+    // @note 边界：空串的 LCS 为 0，dp 表第 0 行/列保持 0
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m; j++) {
+            // @kind compare
+            // @focus dp[i][j], s[i - 1], t[j - 1]
+            if (s[i - 1] == t[j - 1]) {
+                // @kind write
+                dp[i][j] = dp[i - 1][j - 1] + 1;
+            } else {
+                int up = dp[i - 1][j];
+                int left = dp[i][j - 1];
+                dp[i][j] = up > left ? up : left;
+            }
+        }
+    }
+    cout << "LCS = " << dp[n][m] << endl;
     return 0;
 }
 `;
@@ -222,7 +258,8 @@ for i in range(1, len(arr)):
 print(arr)
 `;
 
-const CPP_SORT = `#include <cstdio>
+const CPP_SORT = `#include <iostream>
+using namespace std;
 
 // @panel A kind=array label=数组 A bars=1 count=n
 int A[50];
@@ -232,7 +269,7 @@ int main() {
     int data[6] = {5, 2, 4, 1, 3, 6};
     for (int i = 0; i < n; i++) A[i] = data[i];
     bool swapped = true;
-    // @note C++ 子集：bool / new / delete / nullptr；不支持 iostream 与 STL
+    // @note C++ 子集：bool / new / delete / nullptr；cout/cin 已按 C++ 风格支持
     int *count = new int(0);
     while (swapped) {
         swapped = false;
@@ -250,13 +287,13 @@ int main() {
             }
         }
     }
-    for (int i = 0; i < n; i++) printf("%d ", A[i]);
-    printf("\\n");
+    for (int i = 0; i < n; i++) cout << A[i] << " ";
+    cout << endl;
     int swaps = *count;
     delete count;
     int *p = nullptr;
     // @note 空指针判断，避免解引用
-    if (p == nullptr) printf("swaps: %d\\n", swaps);
+    if (p == nullptr) cout << "swaps: " << swaps << endl;
     return 0;
 }
 `;
@@ -268,7 +305,8 @@ export const TEMPLATES: Template[] = [
   { id: 'dp', name: '不同路径 DP', language: 'c', description: '二维 DP 表', files: [{ id: 'main.c', path: 'main.c', source: DP_C }], entryId: 'main.c' },
   { id: 'recursion', name: '记忆化斐波那契', language: 'c', description: '递归 + 记忆化数组', files: [{ id: 'main.c', path: 'main.c', source: RECURSION_C }], entryId: 'main.c' },
   { id: 'pointer', name: '指针交换', language: 'c', description: '指针参数与取地址', files: [{ id: 'main.c', path: 'main.c', source: POINTER_C }], entryId: 'main.c' },
-  { id: 'cpp-sort', name: 'C++：指针与布尔', language: 'cpp', description: 'C++ 子集：new/delete、bool、nullptr', files: [{ id: 'main.cpp', path: 'main.cpp', source: CPP_SORT }], entryId: 'main.cpp' },
+  { id: 'cpp-sort', name: 'C++：iostream 冒泡排序', language: 'cpp', description: 'C++ 子集：cin/cout、new/delete、bool、nullptr', files: [{ id: 'main.cpp', path: 'main.cpp', source: CPP_SORT }], entryId: 'main.cpp' },
+  { id: 'cpp-lcs', name: 'C++：LCS（cin/cout）', language: 'cpp', description: '真实 C++ 风格输入输出 + 二维 DP', files: [{ id: 'main.cpp', path: 'main.cpp', source: CPP_LCS }], entryId: 'main.cpp', stdin: 'ABCDBA BDCABA\n' },
   { id: 'py-lcs', name: 'Python：LCS', language: 'python', description: 'Python 二维 DP', files: [{ id: 'main.py', path: 'main.py', source: PY_LCS }], entryId: 'main.py' },
   { id: 'py-sort', name: 'Python：插入排序', language: 'python', description: 'Python 列表原地更新', files: [{ id: 'main.py', path: 'main.py', source: PY_SORT }], entryId: 'main.py' },
 ];

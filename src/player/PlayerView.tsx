@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PanelSpec } from '@shared/scene';
 import type { Trace } from '@shared/trace';
 import { createTraceView, outputAt } from '@shared/trace';
 import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
-import { VizCards, VizToolbar, useVizZoom } from '@/components/VizCards';
+import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
@@ -123,6 +123,8 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
   const split = useSettings((state) => state.codeVizSplit);
   const setSplit = useSettings((state) => state.setCodeVizSplit);
   const [zoom, setZoom] = useVizZoom();
+  const vizRef = useRef<HTMLElement>(null);
+  const fitViz = useCallback(() => setZoom(computeFitZoom(vizRef.current, zoom)), [setZoom, zoom]);
 
   return (
     <div className="player" style={{ ['--code-split' as string]: String(split) }}>
@@ -151,8 +153,8 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent 
 
       <Splitter value={split} onChange={setSplit} label="调整代码与可视化的宽度" />
 
-      <section className="player__viz">
-        <VizToolbar zoom={zoom} onZoom={setZoom} />
+      <section className="player__viz" ref={vizRef}>
+        <VizToolbar zoom={zoom} onZoom={setZoom} onFit={fitViz} />
         {trace.error && (
           <div className="player__error">
             <strong>运行出错</strong>

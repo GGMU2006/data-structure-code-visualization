@@ -24,18 +24,21 @@ describe('C/C++ 语法诊断', () => {
     expect(trace.error).toBeUndefined();
   });
 
-  it('std::cout 给出明确的 C++ 子集提示而不是泛化 include 错误', () => {
-    const source = '#include <iostream>\nint main() { std::cout << 1; return 0; }';
-    const diagnostics = lintC({ files: files(source) });
-    expect(diagnostics[0].message).toContain('C++ 子集');
-    expect(diagnostics[0].message).toContain('iostream');
-    const trace = runC({ files: files(source), entry: 'main.c' });
-    expect(trace.error?.message).toContain('iostream');
+  it('std::cout / using namespace std 属于支持范围，不再报错', () => {
+    const source = [
+      '#include <iostream>',
+      'using namespace std;',
+      'int main() { std::cout << "ok" << endl; return 0; }',
+    ].join('\n');
+    expect(lintC({ files: files(source), language: 'cpp' })).toEqual([]);
+    const trace = runC({ files: files(source), entry: 'main.c', language: 'cpp' });
+    expect(trace.error).toBeUndefined();
+    expect(trace.steps.map((step) => step.out ?? '').join('')).toBe('ok\n');
   });
 
-  it('class / using namespace std 也会被拦截', () => {
+  it('class / template 会被拦截', () => {
     expect(lintC({ files: files('class A { int x; };\nint main(){return 0;}') })[0].message).toContain('class');
-    expect(lintC({ files: files('using namespace std;\nint main(){return 0;}') })[0].message).toContain('namespace');
+    expect(lintC({ files: files('template <typename T>\nT id(T x){ return x; }\nint main(){return 0;}') })[0].message).toContain('模板');
   });
 
   it('本地头文件包含会被预处理并解析', () => {
