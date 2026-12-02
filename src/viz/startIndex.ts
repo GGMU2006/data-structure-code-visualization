@@ -78,6 +78,12 @@ function isMeaningful(spec: PanelSpec, step: Step, objects: Map<ObjId, Obj>): bo
       if (count !== undefined && count <= 0) return false;
       return hasNonZero(obj.elems, count);
     }
+    case 'stairs': {
+      if (!obj.elems) return false;
+      const count = resolveCount(step, spec);
+      if (count !== undefined && count <= 0) return false;
+      return hasNonZero(obj.elems, count);
+    }
     default:
       return true;
   }
