@@ -13,6 +13,7 @@ import { parseFiles, parseSingleSource } from './parser';
 import type { CErrorInfo } from './errors';
 import { checkCppUnsupported } from './cppcheck';
 import { transformCppStreams } from './cppstream';
+import { transformCppStl } from './cppstl';
 import { executeProgram, type EngineLimits } from './exec';
 import type { LintDiagnostic } from '../../shared/lint';
 
@@ -177,10 +178,12 @@ export function runC(options: RunCOptions): Trace {
   }
   try {
     const workingFiles =
-      language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStreams(file.source) })) : files;
+      language === 'cpp'
+        ? files.map((file) => ({ ...file, source: transformCppStreams(transformCppStl(file.source)) }))
+        : files;
     const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     if (language === 'cpp') {
-      const issue = checkCppUnsupported(files);
+      const issue = checkCppUnsupported(workingFiles);
       if (issue) return errorTrace(files, issue, language, limits);
     }
     const parsed = parseFiles(ppFiles, entryId);
@@ -259,8 +262,10 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
     : [];
   if (files.length === 0) return [];
   const language = options?.language ?? detectLanguage(files);
+  const transformedFiles =
+    language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStl(file.source) })) : files;
   if (language === 'cpp') {
-    const issue = checkCppUnsupported(files);
+    const issue = checkCppUnsupported(transformedFiles);
     if (issue) {
       const known = files.some((file) => file.id === issue.file) ? issue.file : files[0].id;
       return [
@@ -277,7 +282,9 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
   const entryId = options?.entry && files.some((file) => file.id === options.entry) ? options.entry : files[0].id;
   try {
     const workingFiles =
-      language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStreams(file.source) })) : files;
+      language === 'cpp'
+        ? transformedFiles.map((file) => ({ ...file, source: transformCppStreams(file.source) }))
+        : files;
     const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     const parsed = parseFiles(ppFiles, entryId);
     if (parsed.error) {

@@ -49,7 +49,7 @@ describe('矩阵逻辑尺寸', () => {
       stdin: `${'A'.repeat(60)} ${'A'.repeat(60)}`,
       language: 'cpp',
     });
-    expect(trace.output).toContain('string length must be <= 50');
+    expect(trace.output).toMatch(/(?:string|char\*) length must be <= 50/);
     expect(trace.error?.message ?? '').not.toContain('越界');
   });
 });

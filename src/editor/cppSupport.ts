@@ -3,8 +3,8 @@
  * 编译运行，而不是把解释器的“缺少类型说明符”当成用户代码的语法错误。
  */
 export function needsRealCompiler(source: string): boolean {
-  return /\b(?:std::)?string\b|\b(?:vector|map|set|unordered_map|unordered_set|queue|stack|deque|pair|tuple)\s*<|\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source);
+  return /\bvector\s*<\s*string\b|\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source);
 }
 
 export const CXX_ANIMATION_SUPPORT =
-  '动画生成仅支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while。STL 容器、string、class、template 只能真实编译运行，不能生成逐行动画。';
+  '动画生成支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while；常见 string 与 vector<int/long long> 会先降级为数组再生成轨迹。vector<string>、class、template 只能真实编译运行。';

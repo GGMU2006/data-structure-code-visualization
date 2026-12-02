@@ -162,6 +162,16 @@ const BUILTIN_NAMES = new Set([
   'min',
   'max',
   'atoi',
+  '__cv_substr',
+  '__cv_concat',
+  '__cv_sort_int',
+  '__cv_sort_ll',
+  '__cv_sort_double',
+  '__cv_reverse_int',
+  '__cv_reverse_ll',
+  '__cv_reverse_double',
+  '__cv_sort_concat_str',
+  '__cv_read_str',
   'malloc',
   'calloc',
   'realloc',
@@ -1855,6 +1865,7 @@ export class Interp {
       }
       case 'abs': {
         this.requireArgs(name, args, 1, file, line);
+        if (args[0].k === 'num') return num(Math.abs(args[0].n), args[0].t);
         return num(Math.abs(intOf(args[0], file, line)), { kind: 'int' });
       }
       case 'sqrt': {
@@ -1896,6 +1907,64 @@ export class Interp {
       case 'max': {
         this.requireArgs(name, args, 2, file, line);
         return num(Math.max(intOf(args[0], file, line), intOf(args[1], file, line)), { kind: 'int' });
+      }
+      case '__cv_substr': {
+        this.requireArgs(name, args, 2, file, line);
+        const text = this.readStringValue(args[0], file, line);
+        const start = Math.max(0, intOf(args[1], file, line));
+        const length = args.length >= 3 ? intOf(args[2], file, line) : text.length - start;
+        return this.heap.createStringLiteral(text.substr(start, Math.max(0, length)));
+      }
+      case '__cv_concat': {
+        this.requireArgs(name, args, 2, file, line);
+        const left = this.readStringValue(args[0], file, line);
+        const right = this.readStringValue(args[1], file, line);
+        return this.heap.createStringLiteral(left + right);
+      }
+      case '__cv_sort_concat_str': {
+        this.requireArgs(name, args, 2, file, line);
+        const ptr = this.asPointer(args[0], file, line);
+        const count = Math.max(0, intOf(args[1], file, line));
+        if (ptr.id === null) return VOID_VALUE;
+        const obj = this.heap.get(ptr.id, loc);
+        const values: CValue[] = [];
+        for (let i = 0; i < count; i += 1) values.push(this.heap.readElement(obj, ptr.off + i, loc));
+        const textOf = (value: CValue) => this.heap.readCString(this.asPointer(value, file, line), loc);
+        values.sort((a, b) => {
+          const left = textOf(a);
+          const right = textOf(b);
+          return (right + left).localeCompare(left + right);
+        });
+        for (let i = 0; i < count; i += 1) this.heap.writeElement(obj, ptr.off + i, values[i], loc);
+        return VOID_VALUE;
+      }
+      case '__cv_read_str': {
+        this.requireArgs(name, args, 1, file, line);
+        const token = this.nextCppToken();
+        if (token === null) fail(file, line, 'cin 没有更多输入', '请补足输入。');
+        this.writeStringThroughPointer(this.asPointer(args[0], file, line), token, file, line);
+        return VOID_VALUE;
+      }
+      case '__cv_sort_int':
+      case '__cv_sort_ll':
+      case '__cv_sort_double':
+      case '__cv_reverse_int':
+      case '__cv_reverse_ll':
+      case '__cv_reverse_double': {
+        this.requireArgs(name, args, 2, file, line);
+        const ptr = this.asPointer(args[0], file, line);
+        const count = Math.max(0, intOf(args[1], file, line));
+        if (ptr.id === null) return VOID_VALUE;
+        const obj = this.heap.get(ptr.id, loc);
+        const values: CValue[] = [];
+        for (let i = 0; i < count; i += 1) values.push(this.heap.readElement(obj, ptr.off + i, loc));
+        if (name.startsWith('__cv_sort')) {
+          values.sort((a, b) => numOf(a, file, line) - numOf(b, file, line));
+        } else {
+          values.reverse();
+        }
+        for (let i = 0; i < count; i += 1) this.heap.writeElement(obj, ptr.off + i, values[i], loc);
+        return VOID_VALUE;
       }
       case 'atoi': {
         this.requireArgs(name, args, 1, file, line);

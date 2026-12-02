@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.7 — 2026-12-03
+
+- 新增 C++ `string` / `vector<int|long long|double>` 动画适配：把常见 `substr`、`+`、`strcmp`、`push_back`、`size`、`sort`、范围 for 降级成教学子集数组，直接生成逐行轨迹。
+- 解释器补 `abs` 的 64 位语义、`__cv_substr` / `__cv_concat` / 数组排序与反转 builtin；ECNU 728 的递归字符串、vector 排序题可生成代码动画。
+- `vector<string>`、`class`、`template` 仍明确走真实 g++，不伪装动画。
+- 正式安装版 `CodeVerse-Setup-1.0.7.exe` 与便携版 `CodeVerse-1.0.7-portable.exe`。
+
 ## v1.0.6 — 2026-12-03
 
 - 题库参考代码新增「复制代码」；点击代码行可在逐行讲解中高亮对应行，并从代码面板直接跳到对应算法/知识点动画。

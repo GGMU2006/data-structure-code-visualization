@@ -69,6 +69,13 @@ function collectArrayNames(source: string): Set<string> {
   const regex = /\b(?:int|char|double|float|long|short|bool|unsigned|signed)\s+([A-Za-z_]\w*)\s*\[/g;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(source))) names.add(match[1]);
+  // `char a[..], b[..];` 这类一条声明多个数组
+  for (const declaration of source.matchAll(/\b(?:int|char|double|float|long|short|bool|unsigned|signed)\s+([^;]+);/g)) {
+    for (const part of declaration[1].split(',')) {
+      const name = /^\s*([A-Za-z_]\w*)\s*\[/.exec(part);
+      if (name) names.add(name[1]);
+    }
+  }
   return names;
 }
 
@@ -136,21 +143,24 @@ export function transformCppStreams(source: string): string {
     if (/^\s*using\s+namespace\s+std\s*;?\s*$/.test(code)) return comment ? ` ${comment}` : '';
 
     const cleaned = code.replace(/\bstd::/g, '');
-    const rebuilt = cleaned !== code ? `${cleaned}${comment ? ` ${comment}` : ''}` : line;
-    // 允许 `if (...) cout << ...;` / `for (...) cout << ...;` 这种内联写法
-    const streamMatch = /\b(cout|cin)\s*(<<|>>)/.exec(cleaned);
-    if (!streamMatch) return rebuilt;
-    const [, stream, operator] = streamMatch;
-    if (stream === 'cout' && operator === '>>') return line;
-    if (stream === 'cin' && operator === '<<') return line;
-    const afterOperator = streamMatch.index + streamMatch[0].length;
-    const semicolon = findTopLevelSemicolon(cleaned, afterOperator);
-    if (semicolon < 0) return line;
-    const prefix = cleaned.slice(0, streamMatch.index);
-    const expr = cleaned.slice(afterOperator, semicolon);
-    const suffix = cleaned.slice(semicolon + 1);
-    const transformed = stream === 'cout' ? transformCout(expr, arrays) : transformCin(expr, arrays);
-    return `${prefix}${transformed}${suffix}${comment ? ` ${comment}` : ''}`;
+    let rebuilt = cleaned !== code ? `${cleaned}${comment ? ` ${comment}` : ''}` : line;
+    // 允许 `if (...) cout << ...;` / `for (...) cout << ...;`，也允许一行两条流语句。
+    for (let guard = 0; guard < 8; guard += 1) {
+      const streamMatch = /\b(cout|cin)\s*(<<|>>)/.exec(rebuilt);
+      if (!streamMatch) break;
+      const [, stream, operator] = streamMatch;
+      if (stream === 'cout' && operator === '>>') break;
+      if (stream === 'cin' && operator === '<<') break;
+      const afterOperator = streamMatch.index + streamMatch[0].length;
+      const semicolon = findTopLevelSemicolon(rebuilt, afterOperator);
+      if (semicolon < 0) break;
+      const prefix = rebuilt.slice(0, streamMatch.index);
+      const expr = rebuilt.slice(afterOperator, semicolon);
+      const suffix = rebuilt.slice(semicolon + 1);
+      const transformed = stream === 'cout' ? transformCout(expr, arrays) : transformCin(expr, arrays);
+      rebuilt = `${prefix}${transformed}${suffix}`;
+    }
+    return rebuilt;
   });
   return output.join('\n');
 }

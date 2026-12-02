@@ -129,11 +129,11 @@ describe('cinterp 不支持的语法', () => {
   });
 
   it('C++ STL', () => {
-    expectRuntimeError('int main() { std::vector<int> v; return 0; }', 'STL');
+    expectRuntimeError('int main() { std::vector<string> v; return 0; }', 'STL');
   });
 
   it('C++ 模板容器', () => {
-    expectRuntimeError('int main() { vector<int> v; return 0; }', 'STL');
+    expectRuntimeError('int main() { vector<string> v; return 0; }', 'STL');
   });
 
   it('C++ 引用声明', () => {
