@@ -17,6 +17,7 @@ import { projectFromTemplate, useProject, type Project } from '@/state/project';
 import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
+import { CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
 import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
@@ -43,6 +44,8 @@ function requestId(): string {
 function breakpointKey(file: string, line: number): string {
   return `${file}:${line}`;
 }
+
+/** 这些 C++ 特性只有真实 g++ 能处理，动画子集无法执行。 */
 
 function findBreakpointHit(trace: Trace, fromIndex: number, breakpoints: Set<string>): number {
   for (let index = Math.max(0, fromIndex); index < trace.steps.length; index += 1) {
@@ -100,6 +103,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   const [renameValue, setRenameValue] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
   const requestRef = useRef<string | null>(null);
+  const realCompileRef = useRef<() => Promise<void>>(async () => undefined);
   const playerRef = useRef<ReturnType<typeof usePlayer> | null>(null);
 
   useEffect(() => {
@@ -186,6 +190,17 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   const run = useCallback(
     async (debug: boolean) => {
       if (!runFile) return;
+      if (project.language === 'cpp' && needsRealCompiler(runFile.source)) {
+        setMarkers([]);
+        setStale(false);
+        if (!cxxReady) {
+          setError('这段代码使用 STL/string/class/template，动画子集不支持；请安装 g++ 后用「编译运行」。');
+          return;
+        }
+        setError(`这段代码使用 STL/string/class/template，${CXX_ANIMATION_SUPPORT} 已改用真实 g++ 编译运行。`);
+        await realCompileRef.current();
+        return;
+      }
       const needsInput = /\bscanf\s*\(|cin\s*>>/.test(runFile.source);
       if (needsInput && stdin.trim() === '') {
         setStdinOpen(true);
@@ -238,7 +253,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
         if (requestRef.current === reqId) setRunning(false);
       }
     },
-    [project, runFile, stdin, breakpointSet],
+    [project, runFile, stdin, breakpointSet, cxxReady],
   );
 
   const stop = useCallback(() => {
@@ -260,7 +275,8 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   );
 
   const realCompile = useCallback(async () => {
-    if (!runFile || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
+    const target = runFile;
+    if (!target || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
     setCompileBusy(true);
     setCompileOutput('正在调用 g++（真实 C++17，不生成动画）…');
     try {
@@ -293,6 +309,8 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
       setCompileBusy(false);
     }
   }, [runFile, project, stdin, activeFile?.id]);
+
+  realCompileRef.current = realCompile;
 
   const toggleLanguage = useCallback(
     (language: LanguageId) => {
