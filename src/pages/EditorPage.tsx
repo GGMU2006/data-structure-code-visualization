@@ -18,6 +18,7 @@ import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
 import { CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
+import { copyText } from '@/utils/clipboard';
 import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
@@ -91,6 +92,14 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   const [cxxReady, setCxxReady] = useState(false);
   const [compileBusy, setCompileBusy] = useState(false);
   const [compileOutput, setCompileOutput] = useState<string | null>(null);
+  const [outputCopied, setOutputCopied] = useState(false);
+  const [showEditorGuide, setShowEditorGuide] = useState(() => {
+    try {
+      return localStorage.getItem('codeverse:editor-guide-v1') !== 'done';
+    } catch {
+      return true;
+    }
+  });
   const [stdinOpen, setStdinOpen] = useState(false);
   const [stdin, setStdin] = useState('');
   const [debugActive, setDebugActive] = useState(false);
@@ -642,6 +651,22 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
 
   const activeLine = trace && !stale && step && step.file === activeFile?.id ? step.line : undefined;
   const note = debugNote ?? step?.explain?.note;
+  const usesRealCompiler = project.language === 'cpp' && needsRealCompiler(runFile?.source ?? '');
+  const dismissEditorGuide = () => {
+    setShowEditorGuide(false);
+    try {
+      localStorage.setItem('codeverse:editor-guide-v1', 'done');
+    } catch {
+      // 隐私模式仍可关闭
+    }
+  };
+  const copyOutput = async () => {
+    const text = compileOutput ?? displayOutput ?? '';
+    if (!text) return;
+    const ok = await copyText(text);
+    setOutputCopied(ok);
+    window.setTimeout(() => setOutputCopied(false), 1600);
+  };
 
   return (
     <div className="page page--editor-page">
@@ -656,6 +681,16 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
               title={runTarget.fallbackReason ?? '运行/调试会优先执行当前文件'}
             >
               {runTarget.fallbackReason ? '当前文件无 main · 运行入口' : runIsCurrent ? '运行当前文件' : '运行入口文件'}
+            </Chip>
+            <Chip
+              tone={usesRealCompiler ? (cxxReady ? 'amber' : 'rose') : 'cyan'}
+              title={
+                usesRealCompiler
+                  ? '这段代码使用 STL/string/class/template，动画子集无法生成轨迹；运行时会切换真实 g++。'
+                  : '当前代码在动画子集内，运行时生成逐行轨迹。'
+              }
+            >
+              {project.language === 'python' ? 'Python 跟踪' : usesRealCompiler ? (cxxReady ? '真实 g++ · 无动画' : '需要 g++') : '动画子集'}
             </Chip>
             {stale && <Chip tone="amber">代码已修改 · 请重新运行</Chip>}
             {!stale && trace && <Chip tone="green">已生成 {trace.steps.length} 步轨迹</Chip>}
@@ -736,6 +771,28 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
           )}
         </div>
       </header>
+
+      {showEditorGuide && (
+        <section className="editor-guide" aria-label="编辑器入门">
+          <div className="editor-guide__head">
+            <strong>3 步开始</strong>
+            <button type="button" className="mini-btn" onClick={dismissEditorGuide}>
+              知道了
+            </button>
+          </div>
+          <ol>
+            <li>
+              <b>1</b> 左侧写代码，点「运行」看执行轨迹；没有 main 的文件会使用入口文件。
+            </li>
+            <li>
+              <b>2</b> 行号点断点，按 F5 / F10 / F11 单步、继续，右侧看变量和调用栈。
+            </li>
+            <li>
+              <b>3</b> STL/string 代码会标成「真实 g++ · 无动画」，点「编译运行」查看输出。
+            </li>
+          </ol>
+        </section>
+      )}
 
       {project.language === 'cpp' && (
         <div className="editor-lang-note">
@@ -863,12 +920,19 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
           </div>
           <div className={`editor-console${compileOutput ? ' editor-console--compile' : ''}`}>
             <header>
-              <span>{compileOutput ? 'REAL C++ / g++' : showFinalOutput ? 'OUTPUT · 完整执行' : 'OUTPUT'}</span>
-              {compileOutput && (
-                <button type="button" className="mini-btn" onClick={() => setCompileOutput(null)}>
-                  返回动画输出
-                </button>
-              )}
+              <span>{compileOutput ? 'REAL C++ / stdout + stderr' : showFinalOutput ? 'OUTPUT · 完整执行' : 'OUTPUT'}</span>
+              <div className="editor-console__actions">
+                {(compileOutput || displayOutput) && (
+                  <button type="button" className="mini-btn" onClick={() => void copyOutput()}>
+                    {outputCopied ? '已复制' : '复制输出'}
+                  </button>
+                )}
+                {compileOutput && (
+                  <button type="button" className="mini-btn" onClick={() => setCompileOutput(null)}>
+                    返回动画输出
+                  </button>
+                )}
+              </div>
               {error && <span className="editor-console__error">{error}</span>}
             </header>
             <pre>{compileOutput ?? displayOutput ?? (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>

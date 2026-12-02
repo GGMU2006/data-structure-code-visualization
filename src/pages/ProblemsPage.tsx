@@ -132,6 +132,21 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
 
   const openProblem = openId ? PROBLEMS.find((problem) => problem.id === openId) : undefined;
   const openConcepts = openProblem ? conceptsForProblem(openProblem) : [];
+  const openAlgorithms = openProblem ? algorithmsForProblem(openProblem) : [];
+  const animationTarget = openAlgorithms[0]
+    ? { kind: 'algorithm' as const, id: openAlgorithms[0] }
+    : openConcepts[0]
+      ? { kind: 'concept' as const, id: openConcepts[0] }
+      : undefined;
+  const openProblemAnimation = () => {
+    if (!animationTarget) return;
+    setOpenId(null);
+    navigate(
+      animationTarget.kind === 'algorithm'
+        ? { name: 'algorithm', id: animationTarget.id }
+        : { name: 'concept', id: animationTarget.id },
+    );
+  };
 
   useEffect(() => {
     if (!openProblem) return;
@@ -401,7 +416,12 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
 
                 {openProblem.solution && (
                   <Panel title="参考代码与逐行讲解" subtitle="先看代码结构，再对照样例和行号理解每一步">
-                    <ProblemSolutionView solution={openProblem.solution} />
+                    <ProblemSolutionView
+                      solution={openProblem.solution}
+                      sampleInput={openProblem.samples[0]?.input ?? ''}
+                      onOpenAnimation={animationTarget ? openProblemAnimation : undefined}
+                      animationLabel={animationTarget?.kind === 'algorithm' ? '看对应算法动画' : '看对应知识点动画'}
+                    />
                   </Panel>
                 )}
 

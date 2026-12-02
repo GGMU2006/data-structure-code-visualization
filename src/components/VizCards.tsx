@@ -1,5 +1,6 @@
 /** 可视化卡片列表 + 缩放/图例工具栏，算法详情页与编辑器共用。 */
 
+import { useRef, useState } from 'react';
 import type { PanelSpec, Scene } from '@shared/scene';
 import { SceneSvg } from '@/viz/SceneSvg';
 import { useSettings } from '@/state/settings';
@@ -83,21 +84,78 @@ export function computeFitZoom(container: HTMLElement | null, zoom: number): num
 }
 
 export function VizCards({ items, zoom }: { items: VizItem[]; zoom: number }) {
+  const [framesCollapsed, setFramesCollapsed] = useState(false);
+  const [framesFullscreen, setFramesFullscreen] = useState(false);
+  const [framesOffset, setFramesOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+
   return (
     <div className="viz-stack">
-      {items.map(({ spec, scene }) => (
-        <article key={spec.id} className="viz-card">
-          <header className="viz-card__head">
-            <span className="viz-card__title">{spec.label ?? spec.id}</span>
-            <span className="viz-card__caption mono">{scene.caption ?? spec.kind}</span>
-          </header>
-          <div className="viz-card__body">
-            <div className="scene-zoom" style={{ width: `${zoom * 100}%` }}>
-              <SceneSvg scene={scene} />
-            </div>
-          </div>
-        </article>
-      ))}
+      {items.map(({ spec, scene }) => {
+        const isFrames = spec.kind === 'frames';
+        const isCollapsed = isFrames && framesCollapsed;
+        const isFullscreen = isFrames && framesFullscreen;
+        return (
+          <article
+            key={spec.id}
+            className={`viz-card${isFrames ? ' viz-card--frames' : ''}${isCollapsed ? ' is-collapsed' : ''}${isFullscreen ? ' is-fullscreen' : ''}`}
+            style={isFrames && !isFullscreen ? { transform: `translate(${framesOffset.x}px, ${framesOffset.y}px)` } : undefined}
+          >
+            <header className="viz-card__head">
+              <span className="viz-card__title">{spec.label ?? spec.id}</span>
+              <span className="viz-card__caption mono">{scene.caption ?? spec.kind}</span>
+              {isFrames && (
+                <div className="viz-card__actions">
+                  <button
+                    type="button"
+                    className="mini-btn viz-drag"
+                    title="按住拖动调用栈"
+                    onPointerDown={(event) => {
+                      dragRef.current = {
+                        x: event.clientX,
+                        y: event.clientY,
+                        ox: framesOffset.x,
+                        oy: framesOffset.y,
+                      };
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    }}
+                    onPointerMove={(event) => {
+                      if (!dragRef.current) return;
+                      setFramesOffset({
+                        x: dragRef.current.ox + event.clientX - dragRef.current.x,
+                        y: dragRef.current.oy + event.clientY - dragRef.current.y,
+                      });
+                    }}
+                    onPointerUp={() => {
+                      dragRef.current = null;
+                    }}
+                  >
+                    拖动
+                  </button>
+                  <button type="button" className="mini-btn" onClick={() => setFramesCollapsed((value) => !value)}>
+                    {framesCollapsed ? '展开' : '折叠'}
+                  </button>
+                  <button type="button" className="mini-btn" onClick={() => setFramesFullscreen((value) => !value)}>
+                    {framesFullscreen ? '退出全屏' : '全屏'}
+                  </button>
+                  {(framesOffset.x !== 0 || framesOffset.y !== 0) && (
+                    <button type="button" className="mini-btn" onClick={() => setFramesOffset({ x: 0, y: 0 })}>
+                      复位
+                    </button>
+                  )}
+                </div>
+              )}
+            </header>
+            {!isCollapsed && (
+              <div className="viz-card__body">
+                <div className="scene-zoom" style={{ width: `${zoom * 100}%` }}>
+                  <SceneSvg scene={scene} />
+                </div>
+              </div>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import type { EngineRequest } from '@shared/engine';
+import type { PanelSpec } from '@shared/scene';
+import type { Trace } from '@shared/trace';
+import { collectPanels, parseDirectives } from '@shared/directives';
+import { PlayerView } from '@/player/PlayerView';
+import { inferPanels } from '@/viz/inferPanels';
+import type { ProblemSolution } from '@content/problems/types';
+
+function nextRequestId(): string {
+  return `problem-code-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function ProblemCodeAnimation({ solution, sampleInput }: { solution: ProblemSolution; sampleInput: string }) {
+  const [open, setOpen] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [trace, setTrace] = useState<Trace | null>(null);
+  const [panels, setPanels] = useState<PanelSpec[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const generate = async () => {
+    setRunning(true);
+    setMessage(null);
+    setTrace(null);
+    try {
+      if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
+      const request: EngineRequest = {
+        reqId: nextRequestId(),
+        language: 'cpp',
+        files: [{ id: 'main.cpp', path: 'main.cpp', source: solution.code }],
+        entry: 'main.cpp',
+        stdin: sampleInput.startsWith('（') ? '' : sampleInput,
+        limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },
+      };
+      const result = await window.codeverse.runEngine(request);
+      if (result.error) {
+        setMessage(`${result.error.message}${result.error.hint ? `\n${result.error.hint}` : ''}`);
+        return;
+      }
+      const declared = collectPanels(parseDirectives(solution.code));
+      setPanels(declared.length > 0 ? declared : inferPanels(result));
+      setTrace(result);
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="mini-btn"
+        onClick={() => {
+          setOpen(true);
+          if (!trace && !running) void generate();
+        }}
+      >
+        {running ? '生成中…' : '用本题代码生成动画'}
+      </button>
+      {open && (
+        <div className="problem-code-player" role="dialog" aria-modal="true" aria-label="本题代码动画">
+          <div className="problem-code-player__head">
+            <div>
+              <strong>本题代码动画</strong>
+              <span className="dim">用参考代码和第一个样例运行；没有专属轨迹时这是最接近本题的动画。</span>
+            </div>
+            <div className="problem-code-player__actions">
+              {trace && <span className="dim">已生成 {trace.steps.length} 步</span>}
+              <button type="button" className="mini-btn" onClick={() => setOpen(false)}>关闭</button>
+            </div>
+          </div>
+          {message && (
+            <div className="problem-code-player__error">
+              <strong>这段代码暂时无法生成动画</strong>
+              <p>{message}</p>
+              <p className="dim">动画生成支持：C++ 教学子集（基本类型、数组、指针/引用、struct、函数/递归、cin/cout、if/for/while）。STL/string/class/template 只能真实编译运行。</p>
+            </div>
+          )}
+          {trace ? (
+            <div className="problem-code-player__body">
+              <PlayerView
+                trace={trace}
+                files={[{ id: 'main.cpp', path: 'main.cpp', source: solution.code }]}
+                panels={panels}
+                title="本题参考代码"
+                subtitle="代码行、变量、数组与调用栈同步；可单步、断点、拖动/全屏调用栈。"
+              />
+            </div>
+          ) : (
+            !message && (
+              <div className="problem-code-player__empty">
+                {running ? '正在运行参考代码…' : '点击「用本题代码生成动画」开始'}
+              </div>
+            )
+          )}
+        </div>
+      )}
+    </>
+  );
+}

@@ -73,12 +73,26 @@ function collectArrayNames(source: string): Set<string> {
 }
 
 function transformCout(expr: string, arrays: Set<string>): string {
-  const args = splitTopLevel(expr, '<<').map((arg) => {
-    if (arg === 'endl' || arg === 'std::endl') return '"\\n"';
-    if (arg === 'flush' || arg === 'std::flush') return '""';
-    return arg;
-  });
+  let precision: string | null = null;
+  const args = splitTopLevel(expr, '<<')
+    .filter((arg) => {
+      // 动画不模拟流格式状态；提取 setprecision(n)，其余 manipulator 直接丢弃。
+      const precisionMatch = /^(?:std::)?setprecision\s*\(\s*(\d+)\s*\)$/.exec(arg);
+      if (precisionMatch) {
+        precision = precisionMatch[1];
+        return false;
+      }
+      if (/^(?:std::)?(?:fixed|scientific|left|right|boolalpha|showpoint|noshowpoint|hex|dec|oct)$/.test(arg)) return false;
+      if (/^(?:std::)?set(?:w|fill)\s*\(/.test(arg)) return false;
+      return true;
+    })
+    .map((arg) => {
+      if (arg === 'endl' || arg === 'std::endl') return '"\\n"';
+      if (arg === 'flush' || arg === 'std::flush') return '""';
+      return arg;
+    });
   void arrays;
+  if (precision !== null) return `${COUT}_precision(${precision}, ${args.join(', ')});`;
   return `${COUT}(${args.join(', ')});`;
 }
 

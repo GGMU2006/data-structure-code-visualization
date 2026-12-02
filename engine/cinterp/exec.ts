@@ -151,12 +151,23 @@ const BUILTIN_NAMES = new Set([
   'srand',
   'rand',
   'abs',
+  'sqrt',
+  'log',
+  'log10',
+  'pow',
+  'fabs',
+  'floor',
+  'ceil',
+  'round',
+  'min',
+  'max',
   'atoi',
   'malloc',
   'calloc',
   'realloc',
   'free',
   '__codeverse_cout',
+  '__codeverse_cout_precision',
   '__codeverse_cin',
 ]);
 
@@ -1682,6 +1693,31 @@ export class Interp {
         this.record('io', file, line);
         return VOID_VALUE;
       }
+      case '__codeverse_cout_precision': {
+        this.requireArgs(name, args, 1, file, line);
+        const precision = Math.max(0, intOf(args[0], file, line));
+        let text = '';
+        for (const value of args.slice(1)) {
+          if (value.k === 'num' && isFloatType(value.t)) text += value.n.toFixed(precision);
+          else if (value.k === 'num' && value.t.kind === 'char') text += String.fromCharCode(value.n & 0xff);
+          else if (value.k === 'num') text += String(value.n);
+          else if (value.k === 'ptr') {
+            if (value.id === null) text += '0';
+            else if (value.elem.kind === 'char') text += this.readStringValue(value, file, line);
+            else {
+              const obj = this.heap.get(value.id, loc);
+              text += value.off === 0 ? obj.addr : `${obj.addr}+${value.off}`;
+            }
+          } else if (value.k === 'obj' && value.t.kind === 'array' && arrayElemType(value.t)?.kind === 'char') {
+            text += this.readStringValue(value, file, line);
+          } else {
+            text += '<object>';
+          }
+        }
+        this.emit(text);
+        this.record('io', file, line);
+        return VOID_VALUE;
+      }
       case '__codeverse_cin': {
         const targets = args.map((value) => this.asPointer(value, file, line));
         for (const target of targets) {
@@ -1820,6 +1856,46 @@ export class Interp {
       case 'abs': {
         this.requireArgs(name, args, 1, file, line);
         return num(Math.abs(intOf(args[0], file, line)), { kind: 'int' });
+      }
+      case 'sqrt': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.sqrt(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'log': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.log(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'log10': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.log10(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'pow': {
+        this.requireArgs(name, args, 2, file, line);
+        return num(Math.pow(numOf(args[0], file, line), numOf(args[1], file, line)), { kind: 'double' });
+      }
+      case 'fabs': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.abs(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'floor': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.floor(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'ceil': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.ceil(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'round': {
+        this.requireArgs(name, args, 1, file, line);
+        return num(Math.round(numOf(args[0], file, line)), { kind: 'double' });
+      }
+      case 'min': {
+        this.requireArgs(name, args, 2, file, line);
+        return num(Math.min(intOf(args[0], file, line), intOf(args[1], file, line)), { kind: 'int' });
+      }
+      case 'max': {
+        this.requireArgs(name, args, 2, file, line);
+        return num(Math.max(intOf(args[0], file, line), intOf(args[1], file, line)), { kind: 'int' });
       }
       case 'atoi': {
         this.requireArgs(name, args, 1, file, line);

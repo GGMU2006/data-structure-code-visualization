@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import type { ProblemSolution } from '@content/problems/types';
+import { copyText } from '@/utils/clipboard';
+import { ProblemCodeAnimation } from './ProblemCodeAnimation';
 
 function describeLine(line: string): { text: string; key: boolean } {
   const trimmed = line.trim();
@@ -21,33 +24,87 @@ function describeLine(line: string): { text: string; key: boolean } {
   return { text: '执行语句：按当前变量和分支完成一次计算/赋值；对照样例手推这一步。', key: false };
 }
 
-export function ProblemSolutionView({ solution }: { solution: ProblemSolution }) {
+export function ProblemSolutionView({
+  solution,
+  onOpenAnimation,
+  animationLabel = '看对应知识点动画',
+  sampleInput = '',
+}: {
+  solution: ProblemSolution;
+  onOpenAnimation?: () => void;
+  animationLabel?: string;
+  sampleInput?: string;
+}) {
   const lines = solution.code.replace(/\r\n/g, '\n').split('\n');
   const notes = lines
     .map((line, index) => ({ line: index + 1, code: line, ...describeLine(line) }))
     .filter((item) => item.code.trim().length > 0);
+  const [copied, setCopied] = useState(false);
+  const [selectedLine, setSelectedLine] = useState<number | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+
+  const copyCode = async () => {
+    const ok = await copyText(solution.code);
+    setCopied(ok);
+    setCopyFailed(!ok);
+    window.setTimeout(() => {
+      setCopied(false);
+      setCopyFailed(false);
+    }, 1800);
+  };
+
+  const selectLine = (line: number) => {
+    setSelectedLine((current) => (current === line ? null : line));
+  };
+
   return (
     <div className="problem-solution">
       <div className="problem-solution__head">
         <strong>参考代码（C++17）</strong>
-        <span className="dim">共 {lines.length} 行 · 重难点行已标黄</span>
+        <span className="dim">共 {lines.length} 行 · 点击行号看讲解 · 重难点标黄</span>
+        <div className="problem-solution__actions">
+          <ProblemCodeAnimation solution={solution} sampleInput={sampleInput} />
+          {onOpenAnimation && (
+            <button type="button" className="mini-btn" onClick={onOpenAnimation}>
+              {animationLabel} →
+            </button>
+          )}
+          <button type="button" className="mini-btn" onClick={() => void copyCode()}>
+            {copied ? '已复制' : copyFailed ? '复制失败' : '复制代码'}
+          </button>
+        </div>
       </div>
       <div className="problem-solution__code" role="region" aria-label="参考代码">
         {lines.map((line, index) => {
-          const key = notes.some((note) => note.line === index + 1 && note.key);
+          const lineNo = index + 1;
+          const key = notes.some((note) => note.line === lineNo && note.key);
+          const selected = selectedLine === lineNo;
           return (
-            <div key={index} className={`problem-solution__line${key ? ' is-key' : ''}`}>
-              <span className="problem-solution__num">{index + 1}</span>
+            <button
+              key={index}
+              type="button"
+              className={`problem-solution__line${key ? ' is-key' : ''}${selected ? ' is-selected' : ''}`}
+              onClick={() => selectLine(lineNo)}
+              aria-pressed={selected}
+              title="点击查看这一行的讲解"
+            >
+              <span className="problem-solution__num">{lineNo}</span>
               <code>{line || ' '}</code>
-            </div>
+            </button>
           );
         })}
       </div>
       <details className="problem-solution__notes" open>
-        <summary>逐行讲解（按上面行号）</summary>
+        <summary>
+          逐行讲解（按上面行号）
+          {selectedLine !== null && <span className="problem-solution__selected">当前 L{selectedLine}</span>}
+        </summary>
         <ol>
           {notes.map((note) => (
-            <li key={note.line} className={note.key ? 'is-key' : undefined}>
+            <li
+              key={note.line}
+              className={`${note.key ? 'is-key' : ''}${selectedLine === note.line ? ' is-selected' : ''}`.trim() || undefined}
+            >
               <span className="mono">L{note.line}</span>
               <code>{note.code.trim()}</code>
               <p>{note.text}</p>
