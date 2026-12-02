@@ -29,7 +29,7 @@ pnpm build           通过
 |---|---|---|---|---|
 | C01 | 已修复 | `engine/cinterp/cppstl.ts` | 数字降序比较器、字符串默认字典序、拼接比较器 | 回归测试：`321`、`31 33 34`、`343331`；`eoj728-1062` 首组为 `7 30 -15 100 0` |
 | C02 | 已修复 | `engine/cinterp/parser.ts`、`lexer.ts` | `cout << 'B'`；C 模式 `sizeof('A')` | C++ 输出 `B`；C 输出 `66 4`；1026/1028/1029 恢复 `38/B/20` |
-| C03 | 明确拒绝（精确 BigInt 未实现） | `lexer.ts`、`exec.ts`、`values.ts` | `2^53`、`LLONG_MAX`、20 位输入、整数乘法溢出 | 超范围返回“整数超出动画精确范围（2^53）”，不再返回错误数值并标成功；`eoj728-1008` 因此明确拒绝动画 |
+| C03 | 明确拒绝不可精确表示的整数 | `lexer.ts`、`exec.ts`、`values.ts` | `2^53`、`2^53+1`、`2^63`、`LLONG_MAX`、20 位输入、整数乘法溢出 | 可无损往返 BigInt 的值（含 `2^53`、`2^63`）保留；`2^53+1`、`LLONG_MAX` 等明确拒绝；`eoj728-1008` 因此拒绝动画 |
 | C04 | 已修复基础词法保护 | `engine/cinterp/cppstl.ts` | `cout << "string"`、注释关键字、引用 range-for 中字符串 | 输出 `string`；字面量/行注释/块注释不被替换；字符串中的变量名不再被引用循环改写 |
 | C05 | 部分修复，超范围明确降级 | `cppstl.ts`、`cppSupport.ts` | `string b=a` 后修改；`for(int &x:v)`；`string` 传值函数 | `ab zb`；`11 12`；`string` 传值函数返回 `needsRealCompiler=true`，不再用指针别名冒充 |
 | C06 | 已修复基础容器槽位 | `cppstl.ts`、`exec.ts` | `map[1]=7; erase(1); m[2]`；`vector resize(1)→resize(2)` | 均输出 `0`；map 新 key 写入默认 value；vector 扩展区间写默认 0 |
@@ -46,7 +46,7 @@ pnpm build           通过
 
 ## 未完成/主动收紧
 
-1. **C03** 没有实现完整 BigInt 运算链；超出 `2^53` 的字面量、输入和整数加减乘会明确拒绝动画，而不是返回错误值。要真正支持 `LLONG_MAX` 动画需要把 `NumValue` 改为 BigInt 并重做格式化/比较/序列化，工作量明显大于本轮。
+1. **C03** 采用“Number 可无损往返 BigInt”的精确表示策略：`2^53`、`2^63` 等可保留，`2^53+1`、`LLONG_MAX` 等明确拒绝动画。要支持任意 BigInt 运算链仍需重构 `NumValue` 和序列化。
 2. **C04** 是词法层保护，不是完整 C++ 作用域/类型分析；同名变量和复杂宏仍可能被正则误判。当前已覆盖字符串、字符、行/块注释和常见引用 range-for。
 3. **C05** 只支持 `string` 复制、引用 range-for 和常见函数；`string` 传值函数参数会明确走真实编译器，不生成动画。
 4. **C06/C07** 使用固定教学容量（约 128 项、字符串槽 64 字节）；超限明确报错，不做动态容器。
