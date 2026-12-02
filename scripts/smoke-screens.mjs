@@ -54,6 +54,9 @@ const SHOTS = [
   { file: '40-graph-no-result.png', query: 'route=knowledge&q=zzzx-no-match', wait: 2200 },
   { file: '41-editor-import.png', query: 'route=editor&algo=dp/lcs', wait: 3500 },
   { file: '42-prim-theory.png', query: 'route=knowledge&lecture=ds-prim&theory=1', wait: 3800 },
+  { file: '43-summer-graph.png', query: 'route=knowledge&lecture=summer-io&read=1', wait: 2800 },
+  { file: '44-problems-ecnu.png', query: 'route=problems', wait: 2200 },
+  { file: '45-summer-course.png', query: 'route=knowledge&lecture=summer-io', wait: 2400 },
 ];
 
 let failed = 0;

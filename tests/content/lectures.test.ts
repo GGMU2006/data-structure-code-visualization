@@ -8,17 +8,20 @@ import { theorySceneForLecture } from '@/lectures/scenes';
 import { sceneFor } from '@content/concepts/scenes';
 
 describe('讲义知识图谱数据', () => {
-  it('程序设计 10 份、数据结构 9 份、算法 27 份，顺序连续', () => {
+  it('程序设计 10 份、数据结构 9 份、算法 27 份、暑期实践 8 份，顺序连续', () => {
     const prog = LECTURES.filter((lecture) => lecture.course === 'prog').sort((a, b) => a.order - b.order);
     const ds = LECTURES.filter((lecture) => lecture.course === 'ds').sort((a, b) => a.order - b.order);
     const algo = LECTURES.filter((lecture) => lecture.course === 'algo').sort((a, b) => a.order - b.order);
+    const summer = LECTURES.filter((lecture) => lecture.course === 'summer').sort((a, b) => a.order - b.order);
     expect(prog).toHaveLength(10);
     expect(ds).toHaveLength(9);
     expect(algo).toHaveLength(27);
-    for (const list of [prog, ds, algo]) {
+    expect(summer).toHaveLength(8);
+    for (const list of [prog, ds, algo, summer]) {
       list.forEach((lecture, index) => expect(lecture.order).toBe(index + 1));
     }
     expect(new Set(LECTURES.map((lecture) => lecture.id)).size).toBe(LECTURES.length);
+    expect(LECTURES).toHaveLength(54);
   });
 
   it('每份讲义都有知识点与例题，且内容非空', () => {
@@ -49,7 +52,7 @@ describe('讲义知识图谱数据', () => {
       const links = linksForLecture(lecture);
       return links.algorithms.length > 0 || Boolean(theorySceneForLecture(lecture));
     });
-    expect(covered.length).toBeGreaterThanOrEqual(43);
+    expect(covered.length).toBeGreaterThanOrEqual(51);
     for (const lecture of LECTURES) {
       const links = linksForLecture(lecture);
       const specific = links.missing.filter((label) => label !== '该讲义的动画尚未覆盖');

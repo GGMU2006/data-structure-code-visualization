@@ -4,6 +4,8 @@ import type { Lecture } from '@content/lectures/types';
 import type { AlgorithmMeta } from '@content/catalog/types';
 import { ALGORITHMS } from '@content/catalog/registry';
 import { problemsForAlgorithm } from '@content/problems/links';
+import { PROBLEM_MAP } from '@content/problems/index';
+import type { ProblemEntry } from '@content/problems/types';
 
 interface Rule {
   pattern: RegExp;
@@ -77,6 +79,24 @@ const DS_LINKS: Record<string, string[]> = {
   'ds-euler': ['graph/euler-circuit'],
 };
 
+const SUMMER_LINKS: Record<string, string[]> = {
+  'summer-sort': ['sort/quick', 'sort/merge', 'sort/insert'],
+  'summer-string': ['array-string/kmp', 'array-string/naive-match'],
+  'summer-dp': ['dp/knapsack-01', 'dp/climb-stairs'],
+};
+
+/** 讲义 → ECNU OJ 题目的显式推荐（比关键词匹配更可靠）。 */
+const CURATED_PROBLEMS: Record<string, string[]> = {
+  'summer-io': ['eoj728-1001', 'eoj728-1002', 'eoj728-1005', 'eoj728-1015'],
+  'summer-base': ['eoj728-1018', 'eoj728-1020', 'eoj728-1021', 'eoj728-1024'],
+  'summer-sort': ['eoj728-1060', 'eoj728-1061', 'eoj728-1062', 'eoj728-1067', 'eoj728-1068'],
+  'summer-string': ['eoj728-1046', 'eoj728-1049'],
+  'summer-bigint': ['eoj728-1025', 'eoj728-1054', 'eoj728-1057'],
+  'summer-set': ['eoj728-1034'],
+  'summer-dp': ['eoj728-1032', 'eoj728-1052', 'eoj728-1063'],
+  'summer-project': ['eoj728-1068'],
+};
+
 export function linksForLecture(lecture: Lecture): LectureLinks {
   const text = [
     lecture.title,
@@ -94,6 +114,10 @@ export function linksForLecture(lecture: Lecture): LectureLinks {
     for (const id of DS_LINKS[lecture.id]) {
       if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
     }
+  } else if (lecture.course === 'summer') {
+    for (const id of SUMMER_LINKS[lecture.id] ?? []) {
+      if (ALGORITHMS.some((meta) => meta.id === id)) ids.add(id);
+    }
   } else {
     for (const rule of RULES) {
       if (!rule.pattern.test(text)) continue;
@@ -102,8 +126,12 @@ export function linksForLecture(lecture: Lecture): LectureLinks {
   }
 
   const algorithms = ALGORITHMS.filter((meta) => ids.has(meta.id));
-  const problemMap = new Map<string, ReturnType<typeof problemsForAlgorithm>[number]>();
+  const problemMap = new Map<string, ProblemEntry>();
   for (const meta of algorithms) for (const problem of problemsForAlgorithm(meta)) problemMap.set(problem.id, problem);
+  for (const problemId of CURATED_PROBLEMS[lecture.id] ?? []) {
+    const problem = PROBLEM_MAP.get(problemId);
+    if (problem) problemMap.set(problem.id, problem);
+  }
 
   const missing: string[] = [];
   for (const hint of MISSING_HINTS) if (hint.pattern.test(text)) missing.push(hint.label);

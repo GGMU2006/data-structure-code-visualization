@@ -1786,6 +1786,11 @@ input {
   border-color: color-mix(in srgb, var(--accent-2) 40%, transparent);
 }
 
+.platform--ecnu {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+}
+
 .problem-card__title {
   margin: 0;
   font-size: 14px;

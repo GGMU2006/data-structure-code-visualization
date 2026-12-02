@@ -1,6 +1,6 @@
 /** OJ 题库：只保存原创摘要、样例与外链，不复制平台题面。 */
 
-export type Platform = 'leetcode' | 'luogu' | 'nowcoder';
+export type Platform = 'leetcode' | 'luogu' | 'nowcoder' | 'ecnu';
 
 export interface ProblemSample {
   input: string;
@@ -33,4 +33,5 @@ export const PLATFORM_NAMES: Record<Platform, string> = {
   leetcode: 'LeetCode',
   luogu: '洛谷',
   nowcoder: '牛客',
+  ecnu: 'ECNU OJ',
 };

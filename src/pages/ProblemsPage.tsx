@@ -21,6 +21,7 @@ const PLATFORMS: Array<{ key: Platform | 'all'; label: string }> = [
   { key: 'leetcode', label: 'LeetCode' },
   { key: 'luogu', label: '洛谷' },
   { key: 'nowcoder', label: '牛客' },
+  { key: 'ecnu', label: 'ECNU OJ' },
 ];
 
 const DIFFICULTIES: Array<{ key: 'all' | 1 | 2 | 3; label: string }> = [
@@ -39,7 +40,7 @@ const STATUSES: Array<{ key: 'all' | 'mastered' | 'unmastered'; label: string }>
 const TAG_OPTIONS = ['动态规划', '贪心', '回溯', '进阶', '图论', '树', '排序', '查找', '链表', '字符串'];
 
 const isPlatform = (value: unknown): value is Platform | 'all' =>
-  value === 'all' || value === 'leetcode' || value === 'luogu' || value === 'nowcoder';
+  value === 'all' || value === 'leetcode' || value === 'luogu' || value === 'nowcoder' || value === 'ecnu';
 const isDifficulty = (value: unknown): value is 'all' | 1 | 2 | 3 => value === 'all' || value === 1 || value === 2 || value === 3;
 const isStatus = (value: unknown): value is 'all' | 'mastered' | 'unmastered' =>
   value === 'all' || value === 'mastered' || value === 'unmastered';

@@ -13,6 +13,7 @@ describe('图谱课程/讲义记忆', () => {
   it('按前缀识别课程', () => {
     expect(courseOfLecture('prog-ch1-intro')).toBe('prog');
     expect(courseOfLecture('algo-p1-sorting')).toBe('algo');
+    expect(courseOfLecture('summer-io')).toBe('summer');
     expect(courseOfLecture('ds-stack-queue')).toBe('ds');
     expect(courseOfLecture(undefined)).toBe('ds');
   });
@@ -21,6 +22,8 @@ describe('图谱课程/讲义记忆', () => {
     rememberCourse('ds', 'ds-stack-queue');
     expect(readCourse()).toBe('ds');
     expect(readSelected('ds')).toBe('ds-stack-queue');
+    rememberCourse('summer', 'summer-base');
+    expect(readSelected('summer')).toBe('summer-base');
     localStorage.setItem('codeverse:knowledge:course', 'unknown');
     expect(readCourse()).toBe('ds');
     localStorage.setItem('codeverse:knowledge:selected:ds', 'missing');

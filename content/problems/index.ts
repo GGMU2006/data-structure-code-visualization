@@ -1,4 +1,6 @@
 import type { ProblemEntry } from './types';
+import { ECNU728_PROBLEMS } from './ecnu728';
+import { ECNU1040_PROBLEMS } from './ecnu1040';
 
 /**
  * 内置题库：只收录原创中文摘要、小样例与外链，题面请前往对应平台查看。
@@ -799,6 +801,8 @@ export const PROBLEMS: ProblemEntry[] = [
     ],
     relatedAlgorithms: ['graph/dfs', 'backtracking/n-queens'],
   },
+  ...ECNU728_PROBLEMS,
+  ...ECNU1040_PROBLEMS,
 ];
 
 export const PROBLEM_MAP = new Map(PROBLEMS.map((problem) => [problem.id, problem]));

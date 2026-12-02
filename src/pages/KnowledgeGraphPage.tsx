@@ -17,13 +17,14 @@ const SELECTED_PREFIX = 'codeverse:knowledge:selected:';
 export function courseOfLecture(id: string | undefined): LectureCourse {
   if (id?.startsWith('prog-')) return 'prog';
   if (id?.startsWith('algo-')) return 'algo';
+  if (id?.startsWith('summer-')) return 'summer';
   return 'ds';
 }
 
 export function readCourse(): LectureCourse {
   try {
     const value = localStorage.getItem(COURSE_KEY);
-    return value === 'prog' || value === 'ds' || value === 'algo' ? value : 'ds';
+    return value === 'prog' || value === 'ds' || value === 'algo' || value === 'summer' ? value : 'ds';
   } catch {
     return 'ds';
   }
@@ -190,7 +191,7 @@ export function KnowledgeGraphPage() {
 
       <div className="knowledge-import-note">
         <strong>来源</strong>
-        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX；程序设计部分来自第 1–10 章 PDF。46 份讲义都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清，不再挂「待补全」。来源顺序按课程/课件编号排列；P7、P16 出现两次是两份不同课件，没有自动重排，先修推荐见每讲「自学步骤」。
+        数据结构部分来自你提供的 14 份 PDF（去重后 6 章 + 3 份图算法补充）；算法部分来自《算法设计与分析》27 份 PPTX；程序设计部分来自第 1–10 章 PDF；暑期编程综合实践来自 2025 级课程资料与 EOJ 专题。当前共 {LECTURES.length} 份讲义，都已有算法动画或理论图解；不需要代码的理论课用独立图解讲清。来源顺序按课程/课件编号排列；P7、P16 出现两次是两份不同课件，没有自动重排，先修推荐见每讲「自学步骤」。
       </div>
 
       <div className="knowledge-course-tabs">
@@ -251,7 +252,7 @@ export function KnowledgeGraphPage() {
           <div className="knowledge-detail__head">
             <div>
               <div className="kicker">
-                {course === 'prog' ? 'PROGRAMMING' : course === 'ds' ? 'DATA STRUCTURES' : 'ALGORITHM DESIGN'} / {String(lecture.order).padStart(2, '0')}
+                {course === 'prog' ? 'PROGRAMMING' : course === 'ds' ? 'DATA STRUCTURES' : course === 'summer' ? 'SUMMER PRACTICE' : 'ALGORITHM DESIGN'} / {String(lecture.order).padStart(2, '0')}
               </div>
               <h2>{lecture.title}</h2>
               <p>{lecture.summary}</p>

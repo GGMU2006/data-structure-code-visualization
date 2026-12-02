@@ -37,10 +37,22 @@ const DS_SCENE_BY_ID: Record<string, string> = {
   'ds-euler': 'graph-traversal',
 };
 
+const SUMMER_SCENE_BY_ID: Record<string, string> = {
+  'summer-io': 'prog-control',
+  'summer-base': 'prog-memory',
+  'summer-sort': 'sorting',
+  'summer-string': 'string-match',
+  'summer-bigint': 'prog-array',
+  'summer-set': 'union-find',
+  'summer-dp': 'dp',
+  'summer-project': 'prog-control',
+};
+
 /** 理论课没有算法动画时，用独立图解补上；课程主题走显式 ID 映射。 */
 export function theorySceneForLecture(lecture: Lecture): string | undefined {
   if (lecture.course === 'prog') return PROG_SCENE_BY_ID[lecture.id];
   if (lecture.course === 'ds') return DS_SCENE_BY_ID[lecture.id] ?? THEORY_RULES.find((rule) => rule.pattern.test(lecture.title))?.scene;
+  if (lecture.course === 'summer') return SUMMER_SCENE_BY_ID[lecture.id];
   const text = [
     lecture.title,
     lecture.summary,
