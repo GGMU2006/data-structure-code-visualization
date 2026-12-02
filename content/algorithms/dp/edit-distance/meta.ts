@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：一行两个不含空格的字符串',
+    label: '输入格式：一行两个不含空格的字符串（长度 ≤ 50）',
     presets: [
       { name: 'horse / ros（3）', text: 'horse ros' },
       { name: 'kitten / sitting（3）', text: 'kitten sitting' },

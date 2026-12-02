@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：一行两个不含空格的字符串',
+    label: '输入格式：一行两个不含空格的字符串（长度 ≤ 50）',
     presets: [
       { name: 'ABCBDA / BDCABA（4）', text: 'ABCBDA BDCABA' },
       { name: 'ABCDE / ACE（3）', text: 'ABCDE ACE' },

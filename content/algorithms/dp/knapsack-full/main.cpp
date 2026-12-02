@@ -1,13 +1,21 @@
 #include <iostream>
 using namespace std;
 // @panel dp kind=matrix label=dp 表 trim=1
-int dp[105][1005];
+int dp[12][205];
 int w[105];
 int v[105];
 
 int main() {
     int n, cap;
     cin >> n >> cap;
+    if (n < 0 || n > 10) {
+        cout << "n must be 0..10" << endl;
+        return 0;
+    }
+    if (cap < 0 || cap > 200) {
+        cout << "cap must be 0..200" << endl;
+        return 0;
+    }
     // @note 读入每种物品的重量 w[i] 与价值 v[i]，物品下标从 1 开始
     for (int i = 1; i <= n; i++) {
         cin >> w[i] >> v[i];

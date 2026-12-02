@@ -47,6 +47,8 @@ const SHOTS = [
   { file: '33-stairs.png', query: 'route=algorithm&id=dp/climb-stairs', wait: 4800 },
   { file: '34-houses.png', query: 'route=algorithm&id=dp/house-robber', wait: 4800 },
   { file: '35-lecture-detail.png', query: 'route=knowledge&lecture=ds-linear&read=1', wait: 2600 },
+  { file: '36-knapsack-full.png', query: 'route=algorithm&id=dp/knapsack-full', wait: 9000 },
+  { file: '37-knapsack-01.png', query: 'route=algorithm&id=dp/knapsack-01', wait: 7000 },
 ];
 
 let failed = 0;

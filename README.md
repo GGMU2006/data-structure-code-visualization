@@ -69,7 +69,7 @@ pnpm.cmd icon             # 生成 resources/icon.ico（需要 Electron）
 pnpm.cmd dist             # 打包 NSIS 安装包 + 便携版到 release/
 ```
 
-打包产物：`release/CodeVerse-Setup-0.5.0.exe`（安装版）与 `release/CodeVerse-0.5.0-portable.exe`（便携版），约 130–150 MB，自带 Python 运行时；真实 C++ 编译需要系统安装 g++（MinGW-w64）。
+打包产物：`release/CodeVerse-Setup-0.5.1.exe`（安装版）与 `release/CodeVerse-0.5.1-portable.exe`（便携版），约 130–150 MB，自带 Python 运行时；真实 C++ 编译需要系统安装 g++（MinGW-w64）。
 
 ## 技术架构
 

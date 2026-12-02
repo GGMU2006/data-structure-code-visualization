@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：第一行 n 与容量 cap，接下来 n 行每行 w[i] v[i]',
+    label: '输入格式：第一行 n 与容量 cap（n≤10，cap≤200），接下来 n 行每行 w[i] v[i]',
     presets: [
       { name: '3 种物品 / 容量 10', text: '3 10\n2 3\n3 4\n4 5' },
       { name: '2 种物品 / 容量 10', text: '2 10\n3 4\n5 7' },

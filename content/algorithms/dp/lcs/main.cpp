@@ -2,14 +2,18 @@
 #include <cstring>
 using namespace std;
 // @panel dp kind=matrix label=dp 表 trim=1
-char s1[105];
-char s2[105];
-int dp[105][105];
+char s1[55];
+char s2[55];
+int dp[55][55];
 
 int main() {
     cin >> s1 >> s2;
     int n = strlen(s1);
     int m = strlen(s2);
+    if (n > 50 || m > 50) {
+        cout << "string length must be <= 50" << endl;
+        return 0;
+    }
     // @note 状态定义：dp[i][j] 表示 s1 前 i 个字符与 s2 前 j 个字符的最长公共子序列长度；第 0 行第 0 列为 0
     for (int i = 1; i <= n; i++) {
         // @note 填表顺序：i 从上到下、j 从左到右，保证左、上、左上三格都已算好

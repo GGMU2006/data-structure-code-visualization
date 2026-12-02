@@ -1,11 +1,15 @@
 #include <iostream>
 using namespace std;
 // @panel dp kind=matrix label=dp 表 trim=1
-int dp[105][105];
+int dp[55][55];
 
 int main() {
     int m, n;
     cin >> m >> n;
+    if (m < 1 || n < 1 || m > 50 || n > 50) {
+        cout << "m, n must be 1..50" << endl;
+        return 0;
+    }
     // @note 状态定义：dp[i][j] 表示从左上角走到第 i 行第 j 列的不同路径条数
     for (int j = 1; j <= n; j++) {
         // @note 边界（第一行）：只能一直往右走，每条路都只有 1 条

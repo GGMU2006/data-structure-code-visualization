@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：一行两个整数 m 与 n（行数 列数）',
+    label: '输入格式：一行两个整数 m 与 n（行数 列数，1..50）',
     presets: [
       { name: '3 行 6 列（21）', text: '3 6' },
       { name: '2 行 2 列（2）', text: '2 2' },
