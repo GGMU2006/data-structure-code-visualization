@@ -64,6 +64,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   const project = useProject((state) => state.project);
   const projectRef = useRef(project);
   projectRef.current = project;
+  const importBackupStdinRef = useRef('');
   const [importBackup, setImportBackup] = useState<Project | null>(pendingImportBackup);
   const consumedAlgoRef = useRef<string | null>(null);
   const consumedTemplateRef = useRef<string | null>(null);
@@ -116,6 +117,8 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
       // 隐私模式下仅保留内存状态
     }
   }, []);
+  const stdinRef = useRef(stdin);
+  stdinRef.current = stdin;
   const [debugActive, setDebugActive] = useState(false);
   const [debugNote, setDebugNote] = useState<string | null>(null);
   const [pendingDebug, setPendingDebug] = useState<{ index: number; note: string } | null>(null);
@@ -493,6 +496,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
     if (!meta) return;
     setImportBackup(projectRef.current);
     pendingImportBackup = projectRef.current;
+    importBackupStdinRef.current = stdinRef.current;
     loadProject({
       name: meta.title,
       language: 'cpp',
@@ -519,6 +523,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
     if (!item) return;
     setImportBackup(projectRef.current);
     pendingImportBackup = projectRef.current;
+    importBackupStdinRef.current = stdinRef.current;
     loadProject(projectFromTemplate(item));
     setStdin(item.stdin ?? '');
     setTrace(null);
@@ -535,6 +540,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
   const restoreImportBackup = () => {
     if (!importBackup) return;
     loadProject(importBackup);
+    setStdin(importBackupStdinRef.current);
     setImportBackup(null);
     pendingImportBackup = null;
     setTrace(null);

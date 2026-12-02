@@ -54,11 +54,14 @@ int main(){vector<string> a; a.push_back("31"); a.push_back("33"); a.push_back("
     expect(c.output).toBe('66 4');
   });
 
-  it('C03 超出 2^53 的整数明确拒绝', () => {
+  it('C03 整数精确范围边界与超范围拒绝', () => {
+    const limit = 2 ** 53;
     expect(run('int main(){ long long x = 9007199254740991; return 0; }').error).toBeUndefined();
-    expect(run('int main(){ long long x = 9007199254740992; return 0; }').error?.message).toContain('2^53');
+    expect(run('int main(){ long long x = 9007199254740992; return 0; }').error).toBeUndefined();
+    expect(run('int main(){ long long x = 9007199254740993; return 0; }').error?.message).toContain('2^53');
     expect(run('int main(){ long long x = 123456789012345678; return 0; }').error?.message).toContain('2^53');
-    expect(run('int main(){ long long x = 9007199254740991; x = x + 1; return 0; }').error?.message).toContain('2^53');
+    expect(run('int main(){ long long x = 9007199254740991; x = x + 2; return 0; }').error?.message).toContain('2^53');
+    expect(run(`int main(){ long long x = 1; x = x << 53; return x == ${limit}; }`).error).toBeUndefined();
     const e1008 = run(ECNU728_SOLUTIONS['eoj728-1008'].code);
     expect(e1008.error?.message).toContain('2^53');
   });

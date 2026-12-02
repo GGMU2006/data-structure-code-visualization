@@ -1,3 +1,5 @@
+import { maskCppLiterals } from '@shared/cppLexical';
+
 export interface CppCapability {
   mode: 'animate' | 'real';
   reason?: string;
@@ -12,20 +14,27 @@ export const CXX_ANIMATION_SUPPORT =
  * 这是保守的源码特征判断，不冒充完整 C++ 类型检查。
  */
 export function analyzeCppSource(source: string): CppCapability {
+  const masked = maskCppLiterals(source);
   const features: string[] = [];
   const add = (name: string) => {
     if (!features.includes(name)) features.push(name);
   };
-  if (/\bclass\s+[A-Za-z_]\w*/.test(source)) add('class');
-  if (/\btemplate\s*</.test(source)) add('template');
-  if (/\b(?:unordered_set|multiset|deque)\b/.test(source)) add('复杂 STL 容器');
-  if (/\b(?:vector|map|set|list|stack|queue)\s*<\s*(?:vector|map|set|list|pair)\b/.test(source)) add('嵌套 STL 容器');
-  if (/\bmap\s*<[^>]*,\s*string\b/.test(source)) add('map<string,string>');
-  if (/\bpriority_queue\s*<[^>]*greater/.test(source)) add('priority_queue 自定义比较器');
-  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(source)) add('string 传值参数');
-  if (/\b(?:LLONG_MAX|ULLONG_MAX|LONG_MAX|ULONG_MAX)\b/.test(source)) add('64 位极限值');
-  for (const match of source.matchAll(/\b\d{16,}\b/g)) {
-    if (!Number.isSafeInteger(Number(match[0]))) {
+  if (/\bclass\s+[A-Za-z_]\w*/.test(masked)) add('class');
+  if (/\btemplate\s*</.test(masked)) add('template');
+  if (/\b(?:unordered_set|multiset|deque)\b/.test(masked)) add('复杂 STL 容器');
+  if (/\b(?:vector|map|set|list|stack|queue)\s*<\s*(?:vector|map|set|list|pair)\b/.test(masked)) add('嵌套 STL 容器');
+  if (/\bmap\s*<[^>]*,\s*string\b/.test(masked)) add('map<string,string>');
+  if (/\bpriority_queue\s*<[^>]*greater/.test(masked)) add('priority_queue 自定义比较器');
+  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(masked)) add('string 传值参数');
+  if (/\b(?:LLONG_MAX|ULLONG_MAX|LONG_MAX|ULONG_MAX)\b/.test(masked)) add('64 位极限值');
+  for (const match of masked.matchAll(/\b\d{16,}\b/g)) {
+    try {
+      const exact = BigInt(match[0]);
+      if (exact > 2n ** 53n || exact < -(2n ** 53n)) {
+        add('超出 2^53 的整数');
+        break;
+      }
+    } catch {
       add('超出 2^53 的整数');
       break;
     }

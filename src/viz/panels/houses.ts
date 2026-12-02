@@ -73,13 +73,15 @@ export function buildHousesPanel(ctx: PanelContext): Scene {
     const skip = numericValue(dpObj.elems[houseIndex]) ?? 0;
     const take = (houseIndex > 0 ? numericValue(dpObj.elems[houseIndex - 1]) ?? 0 : 0) + a;
     const current = numericValue(dpObj.elems[houseIndex + 1]);
-    const writeLine = Number(spec.options.writeLine ?? 0);
     const compareLine = Number(spec.options.compareLine ?? 0);
-    const committed = Number.isFinite(writeLine) && writeLine > 0
-      ? step.line >= writeLine
-      : ctx.changes.writeCells.get(dpObj.id)?.has(String(houseIndex + 1)) ?? false;
-    void compareLine;
+    const writeEvent =
+      (step.touches ?? []).some(
+        (touch) => touch.objId === dpObj.id && touch.kind === 'write' && touch.at.includes(houseIndex + 1),
+      ) ||
+      (ctx.changes.writeCells.get(dpObj.id)?.has(String(houseIndex + 1)) ?? false);
     const win = current ?? Math.max(skip, take);
+    // 比较行上的 write 是 dp[i] = dp[i-1] 的初始化，不是“取较大者”的提交。
+    const committed = writeEvent && current !== undefined && current === win && step.line !== compareLine;
     const x = PAD + houseIndex * (houseW + gap);
     const y = 160;
     scene.nodes.push(

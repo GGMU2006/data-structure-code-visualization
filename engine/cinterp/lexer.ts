@@ -164,8 +164,27 @@ function scanNumberAt(
     value = Number(body);
   }
   if (!Number.isFinite(value)) fail(file, line, '数字字面量超出范围', '请使用更小的字面量。');
-  if (!isFloat && !Number.isSafeInteger(value)) {
-    fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
+  if (!isFloat) {
+    try {
+      const exact = isHex
+        ? BigInt(`0x${body.slice(2)}`)
+        : /^0[0-7]+$/.test(body)
+          ? BigInt(`0o${body.slice(1)}`)
+          : BigInt(body);
+      const limit = 2n ** 53n;
+      if (exact > limit || exact < -limit) {
+        // 2^53 以上仍允许“可无损转成 Number”的整数值（例如 2^63），
+        // 但 2^53+1 这类会被舍入的值必须明确拒绝。
+        const number = Number(exact);
+        if (!Number.isFinite(number) || BigInt(number) !== exact) {
+          fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
+        }
+      }
+      value = Number(exact);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('2^53')) throw error;
+      fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
+    }
   }
   return {
     token: {

@@ -4,6 +4,8 @@
  * 也能生成逐行动画；无法降级的代码会保留原样，由真实 g++ 路径兜底。
  */
 
+import { maskCppLiterals } from '../../shared/cppLexical';
+
 interface VectorInfo {
   name: string;
   type: string;
@@ -73,12 +75,13 @@ function protectLiterals(line: string, state: { block: boolean }, shared?: strin
 }
 
 export function transformCppStl(source: string): string {
+  const masked = maskCppLiterals(source);
   // class / template / string 传值参数需要完整 C++ 语义，交给真实 g++ 路径。
-  if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source)) return source;
-  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(source)) return source;
+  if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(masked)) return source;
+  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(masked)) return source;
   const stringVars = new Set<string>();
-  for (const match of source.matchAll(/\bstring\s*(?:&\s*)?([A-Za-z_]\w*)/g)) stringVars.add(match[1]);
-  for (const match of source.matchAll(/\bstring\s+([^;=()]+);/g)) {
+  for (const match of masked.matchAll(/\bstring\s*(?:&\s*)?([A-Za-z_]\w*)/g)) stringVars.add(match[1]);
+  for (const match of masked.matchAll(/\bstring\s+([^;=()]+);/g)) {
     for (const name of match[1].split(',')) {
       const cleaned = name.replace(/&/g, '').trim();
       if (/^[A-Za-z_]\w*$/.test(cleaned)) stringVars.add(cleaned);
@@ -86,20 +89,23 @@ export function transformCppStl(source: string): string {
   }
 
   const arrayStrings = new Set<string>();
-  for (const match of source.matchAll(/\bstring\s+([^;=()]+);/g)) {
+  for (const match of masked.matchAll(/\bstring\s+([^;=()]+);/g)) {
     for (const name of match[1].split(',')) {
       const cleaned = name.replace(/&/g, '').trim();
       if (/^[A-Za-z_]\w*$/.test(cleaned)) arrayStrings.add(cleaned);
     }
   }
+  for (const match of masked.matchAll(/\bstring\s+([A-Za-z_]\w*)\s*=/g)) {
+    arrayStrings.add(match[1]);
+  }
   const vectors: VectorInfo[] = [];
-  for (const match of source.matchAll(/\bvector\s*<\s*([^>]+)\s*>\s+([A-Za-z_]\w*)\s*(?:\(\s*([^,)]+)\s*\))?\s*;/g)) {
+  for (const match of masked.matchAll(/\bvector\s*<\s*([^>]+)\s*>\s+([A-Za-z_]\w*)\s*(?:\(\s*([^,)]+)\s*\))?\s*;/g)) {
     vectors.push({ name: match[2], type: match[1].trim(), size: match[3]?.trim() ?? '0' });
   }
   const vectorNames = new Set(vectors.map((item) => item.name));
 
   const containers: ContainerInfo[] = [];
-  for (const match of source.matchAll(/\b(?:std::)?(stack|queue|priority_queue|set|list)\s*<\s*([^,>]+)\s*(?:,[^>]*)?>\s+([A-Za-z_]\w*)\s*;/g)) {
+  for (const match of masked.matchAll(/\b(?:std::)?(stack|queue|priority_queue|set|list)\s*<\s*([^,>]+)\s*(?:,[^>]*)?>\s+([A-Za-z_]\w*)\s*;/g)) {
     if (match[1] === 'set' && match[2].trim() === 'string') {
       containers.push({ kind: 'set', name: match[3], type: 'string' });
       continue;
@@ -111,10 +117,10 @@ export function transformCppStl(source: string): string {
       type: match[2].trim(),
     });
   }
-  for (const match of source.matchAll(/\bpriority_queue\s*<\s*([^,>]+)\s*,[^;]*?greater\s*<[^>]*>\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
+  for (const match of masked.matchAll(/\bpriority_queue\s*<\s*([^,>]+)\s*,[^;]*?greater\s*<[^>]*>\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
     containers.push({ kind: 'pq', name: match[2], type: match[1].trim(), min: true });
   }
-  for (const match of source.matchAll(/\b(?:std::)?(map|unordered_map)\s*<\s*([^,>]+)\s*,\s*([^>]+)\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
+  for (const match of masked.matchAll(/\b(?:std::)?(map|unordered_map)\s*<\s*([^,>]+)\s*,\s*([^>]+)\s*>\s+([A-Za-z_]\w*)\s*;/g)) {
     containers.push({
       kind: match[1] === 'map' ? 'map' : 'umap',
       name: match[4],
@@ -126,6 +132,7 @@ export function transformCppStl(source: string): string {
   const setNames = new Set(containers.filter((item) => item.kind === 'set').map((item) => item.name));
   const listNames = new Set(containers.filter((item) => item.kind === 'list').map((item) => item.name));
   const stringSetNames = new Set(containers.filter((item) => item.kind === 'set' && item.type === 'string').map((item) => item.name));
+  const stringRefVars = new Set<string>();
 
   let rangeIndex = 0;
   let sortIndex = 0;
@@ -321,6 +328,11 @@ export function transformCppStl(source: string): string {
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
+        if (type === 'string') {
+          stringVars.add(variable);
+          arrayStrings.add(variable);
+          if (ref) stringRefVars.add(variable);
+        }
         const declaration = type === 'string'
           ? ref
             ? `char* ${variable} = ${value};`
@@ -337,6 +349,11 @@ export function transformCppStl(source: string): string {
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const value = type === 'string' && stringSetNames.has(vector) ? `${vector} + ${index} * 64` : `${vector}[${index}]`;
+        if (type === 'string') {
+          stringVars.add(variable);
+          arrayStrings.add(variable);
+          if (ref) stringRefVars.add(variable);
+        }
         const declaration = type === 'string'
           ? ref
             ? `char* ${variable} = ${value};`
@@ -362,8 +379,10 @@ export function transformCppStl(source: string): string {
     for (const name of stringVars) {
       if (arrayStrings.has(name)) {
         const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        text = text.replace(new RegExp(`\\b${escaped}\\s*=\\s*([^;]+);`, 'g'), `strcpy(${name}, $1);`);
+        text = text.replace(new RegExp(`(?<!\\* )(?<!\\*  )\\b${escaped}\\s*=(?!=)\\s*([^;]+);`, 'g'), stringRefVars.has(name) ? `__cv_assign_str_slot(${name}, $1);` : `strcpy(${name}, $1);`);
       }
+      const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      text = text.replace(new RegExp(`\\breturn\\s+${escapedName}\\s*;`, 'g'), `return __cv_strdup(${name});`);
     }
 
     // 字符串成员函数
@@ -383,14 +402,18 @@ export function transformCppStl(source: string): string {
 
     // 只有非数组的字符串变量才需要显式读入（数组已被 cin 直接处理）
     for (const name of stringVars) {
-      if (arrayStrings.has(name)) continue;
+      if (arrayStrings.has(name) && !stringRefVars.has(name)) continue;
       const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       text = text.replace(new RegExp(`\\bcin\\s*>>\\s*${escaped}\\b`, 'g'), `__cv_read_str(${name})`);
     }
 
     // 字符串拼接比较器：a+b > b+a 等价于 b+a < a+b。
-    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*>\s*\2\s*\+\s*\1\b/g, '__cv_concat_gt($2, $1)');
-    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*<\s*\2\s*\+\s*\1\b/g, '__cv_concat_gt($1, $2)');
+    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*>\s*\2\s*\+\s*\1\b/g, (all, left: string, right: string) =>
+      stringVars.has(left) && stringVars.has(right) ? `__cv_concat_gt(${right}, ${left})` : all,
+    );
+    text = text.replace(/\b([A-Za-z_]\w*)\s*\+\s*([A-Za-z_]\w*)\s*<\s*\2\s*\+\s*\1\b/g, (all, left: string, right: string) =>
+      stringVars.has(left) && stringVars.has(right) ? `__cv_concat_gt(${left}, ${right})` : all,
+    );
 
     // 只有确认是字符串变量时才改比较 / 拼接
     const names = [...stringVars].filter((name) => name !== 'normalize');

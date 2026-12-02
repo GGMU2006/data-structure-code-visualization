@@ -55,6 +55,38 @@ import {
 } from './values';
 import { Rng, formatPrintf, scanInput, type ScanSpec } from './builtins';
 
+const MAX_EXACT_INTEGER_BIGINT = 2n ** 53n;
+
+function formatIntegerValue(n: number): string {
+  if (!Number.isInteger(n)) return String(n);
+  return BigInt(n).toString();
+}
+
+/** 所有整数文本入口（cin / scanf / atoi）共用同一精确范围校验。 */
+function parseExactIntegerText(text: string, base: 0 | 10 | 16, file: string, line: number): number {
+  const clean = text.trim();
+  const sign = clean.startsWith('-') ? -1n : 1n;
+  const body = clean.replace(/^[+-]/, '');
+  let value: bigint;
+  try {
+    if (base === 16 || /^0[xX]/.test(body)) {
+      value = BigInt(`0x${body.replace(/^0[xX]/, '')}`);
+    } else if (base === 0 && /^0[0-7]+$/.test(body)) {
+      value = BigInt(`0o${body.slice(1)}`);
+    } else {
+      value = BigInt(body || '0');
+    }
+  } catch {
+    fail(file, line, '整数格式无效', '请检查输入中的整数格式。');
+  }
+  value *= sign;
+  const number = Number(value);
+  if (!Number.isFinite(number) || BigInt(number) !== value) {
+    fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小整数范围。');
+  }
+  return number;
+}
+
 export interface EngineFile {
   id: string;
   path: string;
@@ -164,6 +196,8 @@ const BUILTIN_NAMES = new Set([
   'atoi',
   '__cv_substr',
   '__cv_concat',
+  '__cv_strdup',
+  '__cv_assign_str_slot',
   '__cv_sort_int',
   '__cv_sort_ll',
   '__cv_sort_double',
@@ -1704,7 +1738,7 @@ export class Interp {
           if (value.k === 'num') {
             if (isFloatType(value.t)) text += String(value.n);
             else if (value.t.kind === 'char') text += String.fromCharCode(value.n & 0xff);
-            else text += String(value.n);
+            else text += formatIntegerValue(value.n);
           } else if (value.k === 'ptr') {
             if (value.id === null) text += '0';
             else if (value.elem.kind === 'char') text += this.readStringValue(value, file, line);
@@ -1731,7 +1765,7 @@ export class Interp {
         for (const value of args.slice(1)) {
           if (value.k === 'num' && isFloatType(value.t)) text += value.n.toFixed(precision);
           else if (value.k === 'num' && value.t.kind === 'char') text += String.fromCharCode(value.n & 0xff);
-          else if (value.k === 'num') text += String(value.n);
+          else if (value.k === 'num') text += formatIntegerValue(value.n);
           else if (value.k === 'ptr') {
             if (value.id === null) text += '0';
             else if (value.elem.kind === 'char') text += this.readStringValue(value, file, line);
@@ -1768,10 +1802,7 @@ export class Interp {
           } else if (type.kind === 'bool') {
             this.storeThroughPointer(target, type, num(token === 'true' || token === '1' ? 1 : 0, type), file, line);
           } else if (type.kind === 'int' || type.kind === 'long' || type.kind === 'llong' || type.kind === 'short') {
-            const parsed = Number.parseInt(token, 10);
-            if (!Number.isSafeInteger(parsed)) {
-              fail(file, line, '输入整数超出动画精确范围（2^53）', '请改用真实编译器运行，或改用较小的整数。');
-            }
+            const parsed = parseExactIntegerText(token, 10, file, line);
             this.storeThroughPointer(target, type, num(parsed, type), file, line);
           } else {
             fail(file, line, `cin 暂不支持读取 ${typeName(type)} 类型`, '当前支持整数、浮点、char 与字符数组。');
@@ -1945,6 +1976,19 @@ export class Interp {
         const left = this.readStringValue(args[0], file, line);
         const right = this.readStringValue(args[1], file, line);
         return this.heap.createStringLiteral(left + right);
+      }
+      case '__cv_strdup': {
+        this.requireArgs(name, args, 1, file, line);
+        return this.heap.createStringLiteral(this.readStringValue(args[0], file, line));
+      }
+      case '__cv_assign_str_slot': {
+        this.requireArgs(name, args, 2, file, line);
+        const text = this.readStringValue(args[1], file, line);
+        if (utf8ByteLength(text) + 1 > 64) {
+          fail(file, line, '字符串超出动画槽容量（最多 63 字节）', '请改用真实编译器运行，或缩短字符串。');
+        }
+        this.writeStringThroughPointer(this.asPointer(args[0], file, line), text, file, line);
+        return VOID_VALUE;
       }
       case '__cv_sort_concat_str': {
         this.requireArgs(name, args, 2, file, line);
@@ -2279,7 +2323,7 @@ export class Interp {
         this.requireArgs(name, args, 1, file, line);
         const text = this.readStringValue(args[0], file, line);
         const match = /^[\s]*([+-]?\d+)/.exec(text);
-        return num(match ? Number(match[1]) : 0, { kind: 'int' });
+        return num(match ? parseExactIntegerText(match[1], 10, file, line) : 0, { kind: 'int' });
       }
       case 'malloc': {
         this.requireArgs(name, args, 1, file, line);
@@ -2431,10 +2475,11 @@ export class Interp {
       case 'X': {
         let value: number;
         if (spec.conv === 'x' || spec.conv === 'X') {
-          value = /^0[xX]/.test(text) ? parseInt(text.replace(/^[+-]?0[xX]/, ''), 16) : parseInt(text, 10);
-          if (text.startsWith('-')) value = -value;
+          value = parseExactIntegerText(text, 16, file, line);
+        } else if (spec.conv === 'i') {
+          value = parseExactIntegerText(text, 0, file, line);
         } else {
-          value = parseInt(text, 10);
+          value = parseExactIntegerText(text, 10, file, line);
         }
         const type: CType =
           spec.length === 'll'

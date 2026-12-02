@@ -325,8 +325,10 @@ export function scanInput(
     let match: RegExpExecArray | null = null;
     switch (spec.conv) {
       case 'd':
-      case 'i':
         match = /^[+-]?\d+/.exec(rest);
+        break;
+      case 'i':
+        match = /^[+-]?(?:0[xX][0-9a-fA-F]+|0[0-7]+|\d+)/.exec(rest);
         break;
       case 'u':
         match = /^\d+/.exec(rest);

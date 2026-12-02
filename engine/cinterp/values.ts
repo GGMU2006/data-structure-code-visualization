@@ -312,10 +312,29 @@ export function numOf(v: CValue, file: string, line: number): number {
   fail(file, line, '该表达式不是数值', '不能对指针或结构体做数值运算。');
 }
 
+export const MAX_EXACT_INTEGER = 2 ** 53;
+
+/** 动画可精确表示的整数：Number 能无损往返 BigInt。 */
+export function isExactIntegerNumber(value: number): boolean {
+  return Number.isInteger(value) && Number.isFinite(value);
+}
+
+export function ensureExactInteger(value: number, file: string, line: number): number {
+  if (!isExactIntegerNumber(value)) {
+    fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小整数范围。');
+  }
+  return value;
+}
+
 export function intOf(v: CValue, file: string, line: number): number {
   if (v.k === 'num') {
-    if (v.f) return Math.trunc(v.n);
-    return v.n;
+    if (v.f) {
+      if (Math.abs(v.n) > MAX_EXACT_INTEGER) {
+        fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小整数范围。');
+      }
+      return ensureExactInteger(Math.trunc(v.n), file, line);
+    }
+    return ensureExactInteger(v.n, file, line);
   }
   if (v.k === 'ptr' && v.id === null) return 0;
   fail(file, line, '需要整数表达式', '指针/结构体不能直接当作整数使用。');
@@ -598,7 +617,11 @@ export function bitOp(op: '&' | '|' | '^' | '<<' | '>>', a: number, b: number, t
       if (b < 0 || b >= 64) fail(file, line, '移位位数超出范围', '64 位整数的移位位数必须在 0–63 之间。');
       r = ba >> bb;
     }
-    return wrapInteger(Number(r), t);
+    const number = Number(r);
+    if (!Number.isFinite(number) || BigInt(number) !== r) {
+      fail(file, line, '整数超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小整数范围。');
+    }
+    return number;
   }
   if (op === '<<' || op === '>>') {
     if (b < 0 || b >= 32) fail(file, line, '移位位数超出范围', '32 位整数的移位位数必须在 0–31 之间。');
@@ -679,19 +702,23 @@ export function applyBinary(op: BinaryOpLike, left: CValue, right: CValue, file:
   const t = usualArithmeticType(a.t, b.t);
   const x = toArithmeticNum(a, t, file, line);
   const y = toArithmeticNum(b, t, file, line);
-  const checked = (value: number) => {
-    if (!isFloatType(t) && !Number.isSafeInteger(value)) {
-      fail(file, line, '整数运算超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小数据范围。');
+  const checked = (value: number, exact: () => bigint) => {
+    if (!isFloatType(t)) {
+      const result = exact();
+      const number = Number(result);
+      if (!Number.isFinite(number) || BigInt(number) !== result) {
+        fail(file, line, '整数运算超出动画精确范围（2^53）', '请改用真实编译器运行，或缩小数据范围。');
+      }
     }
     return value;
   };
   switch (op) {
     case '+':
-      return num(checked(x + y), t);
+      return num(checked(x + y, () => BigInt(x) + BigInt(y)), t);
     case '-':
-      return num(checked(x - y), t);
+      return num(checked(x - y, () => BigInt(x) - BigInt(y)), t);
     case '*':
-      return num(checked(x * y), t);
+      return num(checked(x * y, () => BigInt(x) * BigInt(y)), t);
     case '/':
       if (isFloatType(t)) {
         // IEEE754：浮点除以零产生 inf / nan，不按运行时错误处理
