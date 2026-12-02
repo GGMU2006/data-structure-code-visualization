@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
 
 describe('C++ 编辑器能力边界', () => {
-  it('可降级的 string/vector<int> 不强制走真实编译器', () => {
+  it('可降级的 string/vector 不强制走真实编译器', () => {
     const normalize = `string normalize(const string& s, size_t start, size_t len) {
   if (len == 1 || len % 2 == 1) return s.substr(start, len);
   return normalize(s, start, len / 2);
 }`;
     expect(needsRealCompiler(normalize)).toBe(false);
     expect(needsRealCompiler('vector<int> a;')).toBe(false);
-    expect(needsRealCompiler('vector<string> a;')).toBe(true);
+    expect(needsRealCompiler('vector<string> a;')).toBe(false);
     expect(needsRealCompiler('class BankAccount { private: int x; };')).toBe(true);
   });
 

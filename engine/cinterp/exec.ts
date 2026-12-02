@@ -171,6 +171,7 @@ const BUILTIN_NAMES = new Set([
   '__cv_reverse_ll',
   '__cv_reverse_double',
   '__cv_sort_concat_str',
+  '__cv_concat_gt',
   '__cv_read_str',
   'malloc',
   'calloc',
@@ -1944,6 +1945,12 @@ export class Interp {
         if (token === null) fail(file, line, 'cin 没有更多输入', '请补足输入。');
         this.writeStringThroughPointer(this.asPointer(args[0], file, line), token, file, line);
         return VOID_VALUE;
+      }
+      case '__cv_concat_gt': {
+        this.requireArgs(name, args, 2, file, line);
+        const left = this.readStringValue(args[0], file, line);
+        const right = this.readStringValue(args[1], file, line);
+        return num((left + right) < (right + left) ? 1 : 0, { kind: 'bool' });
       }
       case '__cv_sort_int':
       case '__cv_sort_ll':

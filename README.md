@@ -28,19 +28,19 @@
 
 **下载地址**
 
-到 [GitHub Releases · v1.0.7](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.7) 下载：
+到 [GitHub Releases · v1.0.8](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.0.8) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.0.7.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.7/CodeVerse-Setup-1.0.7.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.0.7-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.7/CodeVerse-1.0.7-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| 安装版 | [CodeVerse-Setup-1.0.8.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.8/CodeVerse-Setup-1.0.8.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.0.8-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.0.8/CodeVerse-1.0.8-portable.exe) | 放到 U 盘/任意目录，双击即用 |
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.0.7.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.0.7-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+1. 安装版：双击 `CodeVerse-Setup-1.0.8.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.0.8-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
 3. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
@@ -84,7 +84,7 @@ pnpm.cmd dev              # 开发模式（Electron + Vite）
 
 ```powershell
 pnpm.cmd typecheck        # TypeScript 类型检查
-pnpm.cmd test             # 48 个测试文件、1079 个用例
+pnpm.cmd test             # 49 个测试文件、1080 个用例
 pnpm.cmd build            # 生产构建：dist/renderer + dist/main
 pnpm.cmd smoke            # 启动构建产物并截图到 docs/screenshots
 pnpm.cmd dist             # 打包 NSIS 安装版 + 便携版到 release/
@@ -171,11 +171,11 @@ CodeVerse 面向三类人：
 - **断点调试**：行号槽点击断点，F5 继续、F10 跳过、F11 进入、Shift+F11 跳出、F9 断点；运行后生成动画。
 - **stdin 输入**：每个工程独立保存输入，运行/调试使用当前输入；输入变化会提示旧轨迹，避免误读。
 - **真实 C++17**：检测系统 g++，提供语法红线与「编译运行」，支持完整 STL / class / template；这条路径不生成动画。
-- **常用 string / vector 动画适配**：`string` 的 `substr`、拼接、比较，以及 `vector<int/long long/double>` 的 `push_back`、`size`、`sort`、范围 for 会先降级为数组，再生成轨迹。
+- **常用 string / vector 动画适配**：`string` 的 `substr`、拼接、比较，`vector<int/long long/double>` 的 `push_back`、`size`、`sort`、范围 for，以及常见 `vector<string>` 的读入、拼接排序会先降级为数组，再生成轨迹。
 - **Python**：内置 CPython 运行时，支持断点、单步、变量查看和轨迹动画。
 - **自动补全 / 语法红线**：VS Code 风格补全、错误定位、诊断标记。
 
-> 动画解释器是教学子集：支持常见 `string` / `vector<int|long long|double>` 适配；`vector<string>`、`class`、`template` 和复杂 STL 容器不生成动画，需要真实编译时用「编译运行」，两者不混为一谈。
+> 动画解释器是教学子集：支持常见 `string` / `vector<int|long long|double>` / `vector<string>` 适配；`class`、`template` 和复杂 STL 容器不生成动画，需要真实编译时用「编译运行」，两者不混为一谈。
 
 ### 2.5 OJ 题库
 
@@ -186,7 +186,7 @@ CodeVerse 面向三类人：
 - 55 道 LeetCode / 洛谷题 + **68 道 ECNU OJ 728 程序设计入门题** + **9 道 ECNU 算法分析 1040 题** + **11 道数据结构/图论补充题**，保留原创摘要、原题样例和外链，不复制题面；143 道题的样例都有实际答案，不再出现“见题面”占位。
 - 没有专属动画的题，详情页提供**可运行的 C++17 参考代码 + 逐行讲解**；参考代码面板会高亮输入、循环、分支、输出等重难点行。
 - 类与对象这一讲没有 OJ，新增一个完整可运行的 **BankAccount 小型项目代码**，把封装、构造、成员函数、异常与不变量串起来。
-- 算法详情页不再提供「修改输入」：统一点「去编辑器改输入」，在编辑器里修改 stdin 后运行/调试，输入会随工程保存。使用 `string` / `vector<int|long long|double>` 的常见写法会走动画适配；`vector<string>`/class/template/复杂 STL 会自动改用真实 g++ 编译运行并明确提示。
+- 算法详情页不再提供「修改输入」：统一点「去编辑器改输入」，在编辑器里修改 stdin 后运行/调试，输入会随工程保存。使用 `string` / `vector<int|long long|double>` / 常见 `vector<string>` 写法会走动画适配；class/template/复杂 STL 会自动改用真实 g++ 编译运行并明确提示。
 - 类与对象这一讲没有 OJ，新增一个完整可运行的 **BankAccount 小型项目代码**，把封装、构造、成员函数、异常与不变量串起来。
 - 没有专属算法轨迹的基础/综合题，详情页同时提供**可播放的知识点图解**入口（数组、字符串、排序、查找、DP、集合、图、程序控制流等）；详情抽屉可上下滚动，底部“解题思路”不会被裁掉。
 - **ECNU 适用性**：728 题单覆盖输入输出、表达式、分支循环、数组、字符串、函数、结构体、排序、查找、递归与基础 DP；1040 题单覆盖集合、排序、递归字符串、贪心、区间 DP、概率与数据结构题，适合作为程序设计/算法分析课程的课后题。数据结构和暑期短学期原 OJ 已丢失，本版用 EOJ 公开题与上述题单中符合课程要求的题目替代；不声称覆盖原始课程的全部题号。
@@ -260,7 +260,7 @@ CodeVerse 面向三类人：
 | C/C++ | 自研 C99 子集解释器 + 系统 g++（C++17 真实编译） |
 | Python | 捆绑 CPython 3.12 embeddable + `sys.settrace` |
 | 构建 | esbuild（主进程/引擎宿主）+ Vite（渲染层）+ electron-builder |
-| 测试 | Vitest，48 个测试文件、1079 个用例 |
+| 测试 | Vitest，49 个测试文件、1080 个用例 |
 
 ### 3.2 目录结构
 
@@ -322,7 +322,7 @@ explain.md   小白向思路
 
 ### 3.5 测试与质量
 
-- **1079 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
+- **1080 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
 - 约 100 条算法用独立 JS 参考实现做随机输入交叉验证（确定性种子），不是只比对作者自己写的期望输出。
 - 关键用户路径有回归：算法导入编辑器、深链只消费一次、轨迹截断仍保留 stdout、图谱无结果恢复、损坏存储回退、OJ 样例适配、矩阵逻辑尺寸、楼梯/房屋规模。
 - 类型检查：`pnpm.cmd typecheck`；完整测试：`pnpm.cmd test`。

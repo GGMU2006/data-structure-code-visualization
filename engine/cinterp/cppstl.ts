@@ -20,8 +20,8 @@ function typeKind(type: string): 'int' | 'll' | 'double' | 'char' | 'str' {
 }
 
 export function transformCppStl(source: string): string {
-  // vector<string> / class / template 需要更完整的容器模型，交给真实 g++ 路径。
-  if (/\bvector\s*<\s*string\b|\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source)) return source;
+  // class / template 需要更完整的类型系统，交给真实 g++ 路径。
+  if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(source)) return source;
   const stringVars = new Set<string>();
   for (const match of source.matchAll(/\bstring\s*(?:&\s*)?([A-Za-z_]\w*)/g)) stringVars.add(match[1]);
   for (const match of source.matchAll(/\bstring\s+([^;=()]+);/g)) {
@@ -79,8 +79,10 @@ export function transformCppStl(source: string): string {
       text = text.replace(new RegExp(`${escaped}\\.resize\\s*\\(([^;]+)\\)`, 'g'), `${n}_size = $1`);
       const kind = typeKind(vector.type);
       text = text.replace(
-        new RegExp(`sort\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)(?:\\s*,\\s*[A-Za-z_]\\w*)?\\s*\\)`, 'g'),
-        kind === 'str' ? `__cv_sort_concat_str(${n}, ${n}_size)` : `__cv_sort_${kind}(${n}, ${n}_size)`,
+        new RegExp(`sort\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)(?:\\s*,\\s*[A-Za-z_]\\w*)?\\s*\\)\\s*;`, 'g'),
+        kind === 'str'
+          ? `for (int __cv_s_i = 0; __cv_s_i < ${n}_size; ++__cv_s_i) { for (int __cv_s_j = 0; __cv_s_j + 1 < ${n}_size - __cv_s_i; ++__cv_s_j) { if (__cv_concat_gt(${n}[__cv_s_j], ${n}[__cv_s_j + 1])) { char __cv_tmp[1005]; strcpy(__cv_tmp, ${n}[__cv_s_j]); strcpy(${n}[__cv_s_j], ${n}[__cv_s_j + 1]); strcpy(${n}[__cv_s_j + 1], __cv_tmp); } } }`
+          : `__cv_sort_${kind}(${n}, ${n}_size);`,
       );
       text = text.replace(
         new RegExp(`reverse\\s*\\(\\s*${escaped}\\.begin\\s*\\(\\s*\\)\\s*,\\s*${escaped}\\.end\\s*\\(\\s*\\)\\s*\\)`, 'g'),

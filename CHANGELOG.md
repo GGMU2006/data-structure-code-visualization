@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.8 — 2026-12-03
+
+- 新增 `vector<string>` 动画适配：声明、读入、范围 for、拼接比较与排序，样例“拼接最大整数”输出 `39343331`。
+- `class` / `template` / 复杂 STL 仍走真实 g++，不伪装动画。
+- 正式安装版 `CodeVerse-Setup-1.0.8.exe` 与便携版 `CodeVerse-1.0.8-portable.exe`。
+
 ## v1.0.7 — 2026-12-03
 
 - 新增 C++ `string` / `vector<int|long long|double>` 动画适配：把常见 `substr`、`+`、`strcmp`、`push_back`、`size`、`sort`、范围 for 降级成教学子集数组，直接生成逐行轨迹。
