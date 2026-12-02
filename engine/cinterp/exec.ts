@@ -172,6 +172,11 @@ const BUILTIN_NAMES = new Set([
   '__cv_reverse_double',
   '__cv_sort_concat_str',
   '__cv_concat_gt',
+  '__cv_pq_push',
+  '__cv_pq_pop',
+  '__cv_set_insert',
+  '__cv_set_erase',
+  '__cv_set_count',
   '__cv_read_str',
   'malloc',
   'calloc',
@@ -1952,6 +1957,108 @@ export class Interp {
         const right = this.readStringValue(args[1], file, line);
         return num((left + right) < (right + left) ? 1 : 0, { kind: 'bool' });
       }
+      case '__cv_pq_push': {
+        this.requireArgs(name, args, 3, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        const sizePtr = this.asPointer(args[1], file, line);
+        if (arrayPtr.id === null || sizePtr.id === null) return VOID_VALUE;
+        const array = this.heap.get(arrayPtr.id, loc);
+        const sizeObj = this.heap.get(sizePtr.id, loc);
+        let size = this.readIntPointer(sizePtr, file, line);
+        this.heap.writeElement(array, arrayPtr.off + size, args[2], loc);
+        size += 1;
+        let index = size - 1;
+        while (index > 0) {
+          const parent = Math.floor((index - 1) / 2);
+          const a = this.heap.readElement(array, arrayPtr.off + index, loc);
+          const b = this.heap.readElement(array, arrayPtr.off + parent, loc);
+          if (numOf(a, file, line) <= numOf(b, file, line)) break;
+          this.heap.writeElement(array, arrayPtr.off + index, b, loc);
+          this.heap.writeElement(array, arrayPtr.off + parent, a, loc);
+          index = parent;
+        }
+        this.writeIntPointer(sizePtr, size, file, line);
+        return VOID_VALUE;
+      }
+      case '__cv_pq_pop': {
+        this.requireArgs(name, args, 2, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        const sizePtr = this.asPointer(args[1], file, line);
+        if (arrayPtr.id === null || sizePtr.id === null) return VOID_VALUE;
+        const array = this.heap.get(arrayPtr.id, loc);
+        const sizeObj = this.heap.get(sizePtr.id, loc);
+        let size = this.readIntPointer(sizePtr, file, line);
+        if (size <= 0) return VOID_VALUE;
+        size -= 1;
+        const last = this.heap.readElement(array, arrayPtr.off + size, loc);
+        if (size > 0) {
+          this.heap.writeElement(array, arrayPtr.off, last, loc);
+          let index = 0;
+          while (true) {
+            const left = index * 2 + 1;
+            const right = left + 1;
+            if (left >= size) break;
+            let larger = left;
+            if (right < size) {
+              const lv = this.heap.readElement(array, arrayPtr.off + left, loc);
+              const rv = this.heap.readElement(array, arrayPtr.off + right, loc);
+              if (numOf(rv, file, line) > numOf(lv, file, line)) larger = right;
+            }
+            const current = this.heap.readElement(array, arrayPtr.off + index, loc);
+            const child = this.heap.readElement(array, arrayPtr.off + larger, loc);
+            if (numOf(current, file, line) >= numOf(child, file, line)) break;
+            this.heap.writeElement(array, arrayPtr.off + index, child, loc);
+            this.heap.writeElement(array, arrayPtr.off + larger, current, loc);
+            index = larger;
+          }
+        }
+        this.writeIntPointer(sizePtr, size, file, line);
+        return VOID_VALUE;
+      }
+      case '__cv_set_insert':
+      case '__cv_set_erase': {
+        this.requireArgs(name, args, 3, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        const sizePtr = this.asPointer(args[1], file, line);
+        if (arrayPtr.id === null || sizePtr.id === null) return VOID_VALUE;
+        const array = this.heap.get(arrayPtr.id, loc);
+        const sizeObj = this.heap.get(sizePtr.id, loc);
+        let size = this.readIntPointer(sizePtr, file, line);
+        const target = numOf(args[2], file, line);
+        let position = 0;
+        while (position < size && numOf(this.heap.readElement(array, arrayPtr.off + position, loc), file, line) < target) position += 1;
+        const found = position < size && numOf(this.heap.readElement(array, arrayPtr.off + position, loc), file, line) === target;
+        if (name === '__cv_set_insert') {
+          if (!found) {
+            for (let i = size; i > position; i -= 1) {
+              const value = this.heap.readElement(array, arrayPtr.off + i - 1, loc);
+              this.heap.writeElement(array, arrayPtr.off + i, value, loc);
+            }
+            this.heap.writeElement(array, arrayPtr.off + position, args[2], loc);
+            size += 1;
+          }
+        } else if (found) {
+          for (let i = position; i + 1 < size; i += 1) {
+            const value = this.heap.readElement(array, arrayPtr.off + i + 1, loc);
+            this.heap.writeElement(array, arrayPtr.off + i, value, loc);
+          }
+          size -= 1;
+        }
+        this.writeIntPointer(sizePtr, size, file, line);
+        return VOID_VALUE;
+      }
+      case '__cv_set_count': {
+        this.requireArgs(name, args, 3, file, line);
+        const arrayPtr = this.asPointer(args[0], file, line);
+        if (arrayPtr.id === null) return num(0, { kind: 'int' });
+        const array = this.heap.get(arrayPtr.id, loc);
+        const size = intOf(args[1], file, line);
+        const target = numOf(args[2], file, line);
+        for (let i = 0; i < size; i += 1) {
+          if (numOf(this.heap.readElement(array, arrayPtr.off + i, loc), file, line) === target) return num(1, { kind: 'int' });
+        }
+        return num(0, { kind: 'int' });
+      }
       case '__cv_sort_int':
       case '__cv_sort_ll':
       case '__cv_sort_double':
@@ -2065,6 +2172,24 @@ export class Interp {
       }
       default:
         fail(file, line, `未实现的内建函数 ${name}`, '请检查函数名。');
+    }
+  }
+
+  private readIntPointer(pointer: PtrValue, file: string, line: number): number {
+    if (pointer.id === null) return 0;
+    const obj = this.heap.get(pointer.id, { file, line });
+    if (obj.scalar) return intOf(obj.scalar, file, line);
+    return intOf(this.heap.readElement(obj, pointer.off, { file, line }), file, line);
+  }
+
+  private writeIntPointer(pointer: PtrValue, value: number, file: string, line: number): void {
+    if (pointer.id === null) return;
+    const obj = this.heap.get(pointer.id, { file, line });
+    if (obj.scalar) {
+      obj.scalar = num(value, { kind: 'int' });
+      this.heap.touch(obj);
+    } else {
+      this.heap.writeElement(obj, pointer.off, num(value, { kind: 'int' }), { file, line });
     }
   }
 

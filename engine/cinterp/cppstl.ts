@@ -10,6 +10,12 @@ interface VectorInfo {
   size: string;
 }
 
+interface ContainerInfo {
+  kind: 'stack' | 'queue' | 'pq' | 'set';
+  name: string;
+  type: string;
+}
+
 function typeKind(type: string): 'int' | 'll' | 'double' | 'char' | 'str' {
   const t = type.replace(/\s+/g, ' ').trim();
   if (t === 'string') return 'str';
@@ -44,12 +50,66 @@ export function transformCppStl(source: string): string {
   }
   const vectorNames = new Set(vectors.map((item) => item.name));
 
+  const containers: ContainerInfo[] = [];
+  for (const match of source.matchAll(/\b(?:std::)?(stack|queue|priority_queue|set)\s*<\s*([^,>]+)\s*(?:,[^>]*)?>\s+([A-Za-z_]\w*)\s*;/g)) {
+    if (match[2].trim() === 'string') continue;
+    containers.push({
+      kind: match[1] === 'priority_queue' ? 'pq' : (match[1] as ContainerInfo['kind']),
+      name: match[3],
+      type: match[2].trim(),
+    });
+  }
+  const setNames = new Set(containers.filter((item) => item.kind === 'set').map((item) => item.name));
+
   let rangeIndex = 0;
   const lines = source.split(/\r?\n/);
   const output = lines.map((line) => {
     let text = line;
     if (/^\s*ios\s*::\s*sync_with_stdio\s*\(/.test(text)) return '';
     if (/^\s*cin\s*\.\s*tie\s*\(/.test(text)) return '';
+
+    // 课程涉及的基础 STL 容器
+    for (const container of containers) {
+      const { name, type, kind } = container;
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const declaration = new RegExp(
+        `\\b(?:std::)?(?:stack|queue|priority_queue|set)\\s*<\\s*${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:,[^>]*)?>\\s+${escaped}\\s*;`,
+      );
+      const storage =
+        kind === 'stack'
+          ? `${type} ${name}[10005]; int ${name}_top = 0;`
+          : kind === 'queue'
+            ? `${type} ${name}[10005]; int ${name}_head = 0; int ${name}_tail = 0;`
+            : `${type} ${name}[10005]; int ${name}_size = 0;`;
+      text = text.replace(declaration, storage);
+
+      if (kind === 'stack') {
+        text = text.replace(new RegExp(`\\b${escaped}\\.push\\s*\\(([^;]+)\\)`, 'g'), `${name}[${name}_top++] = $1`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop\\s*\\(\\s*\\)`, 'g'), `--${name}_top`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.top\\s*\\(\\s*\\)`, 'g'), `${name}[${name}_top - 1]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_top`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_top == 0)`);
+      } else if (kind === 'queue') {
+        text = text.replace(new RegExp(`\\b${escaped}\\.push\\s*\\(([^;]+)\\)`, 'g'), `${name}[${name}_tail++] = $1`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop\\s*\\(\\s*\\)`, 'g'), `++${name}_head`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.front\\s*\\(\\s*\\)`, 'g'), `${name}[${name}_head]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.back\\s*\\(\\s*\\)`, 'g'), `${name}[${name}_tail - 1]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `(${name}_tail - ${name}_head)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_head == ${name}_tail)`);
+      } else if (kind === 'pq') {
+        text = text.replace(new RegExp(`\\b${escaped}\\.push\\s*\\(([^;]+)\\)`, 'g'), `__cv_pq_push(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.pop\\s*\\(\\s*\\)`, 'g'), `__cv_pq_pop(${name}, &${name}_size)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.top\\s*\\(\\s*\\)`, 'g'), `${name}[0]`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
+      } else {
+        text = text.replace(new RegExp(`\\b${escaped}\\.insert\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_insert(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.erase\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_erase(${name}, &${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.count\\s*\\(([^;]+)\\)`, 'g'), `__cv_set_count(${name}, ${name}_size, $1)`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.size\\s*\\(\\s*\\)`, 'g'), `${name}_size`);
+        text = text.replace(new RegExp(`\\b${escaped}\\.empty\\s*\\(\\s*\\)`, 'g'), `(${name}_size == 0)`);
+      }
+    }
 
     // vector 声明：固定容量数组 + 逻辑长度
     for (const vector of vectors) {
@@ -94,11 +154,22 @@ export function transformCppStl(source: string): string {
     text = text.replace(
       /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/,
       (_all, type: string, variable: string, vector: string) => {
-        if (!vectorNames.has(vector)) return _all;
+        if (!vectorNames.has(vector) && !setNames.has(vector)) return _all;
         rangeIndex += 1;
         const index = `__cv_i_${rangeIndex}`;
         const declarator = type === 'string' ? 'char*' : type;
         return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${vector}[${index}];`;
+      },
+    );
+    // 无花括号的范围 for：for (int x : s) cout << x;
+    text = text.replace(
+      /for\s*\(\s*(?:const\s+)?(long long|int|double|float|char|string)\s*&?\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*([^{\n].*)$/,
+      (_all, type: string, variable: string, vector: string, body: string) => {
+        if (!vectorNames.has(vector) && !setNames.has(vector)) return _all;
+        rangeIndex += 1;
+        const index = `__cv_i_${rangeIndex}`;
+        const declarator = type === 'string' ? 'char*' : type;
+        return `for (int ${index} = 0; ${index} < ${vector}_size; ++${index}) { ${declarator} ${variable} = ${vector}[${index}]; ${body} }`;
       },
     );
 

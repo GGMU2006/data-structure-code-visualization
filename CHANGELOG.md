@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.9 — 2026-12-03
+
+- 新增课程常用 STL 容器动画适配：`stack`、`queue`、`priority_queue`、`set` 的声明、push/pop、top/front/back、size/empty、insert/erase/count 和范围 for。
+- `priority_queue` 使用数组堆，`set` 使用有序数组，轨迹中能看到堆调整/有序插入。
+- 正式安装版 `CodeVerse-Setup-1.0.9.exe` 与便携版 `CodeVerse-1.0.9-portable.exe`。
+
 ## v1.0.8 — 2026-12-03
 
 - 新增 `vector<string>` 动画适配：声明、读入、范围 for、拼接比较与排序，样例“拼接最大整数”输出 `39343331`。
