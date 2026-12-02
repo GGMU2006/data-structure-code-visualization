@@ -17,7 +17,7 @@ describe('可视化全览缩放', () => {
     expect(computeFitZoom(fakeContainer(600, 400), 1)).toBe(1);
   });
 
-  it('最小不低于 25%', () => {
-    expect(computeFitZoom(fakeContainer(200, 4000), 1)).toBe(0.25);
+  it('最小不低于 10%', () => {
+    expect(computeFitZoom(fakeContainer(200, 4000), 1)).toBe(0.1);
   });
 });

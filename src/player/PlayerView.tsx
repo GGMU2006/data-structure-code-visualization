@@ -41,6 +41,15 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
     return hasFrames ? panels : [...panels, { id: 'frames', kind: 'frames', label: '调用栈', options: {} }];
   }, [panels]);
 
+  const [activePanel, setActivePanel] = useState('all');
+  const visiblePanels = useMemo(
+    () => (activePanel === 'all' ? effectivePanels : effectivePanels.filter((panel) => panel.id === activePanel)),
+    [effectivePanels, activePanel],
+  );
+  useEffect(() => {
+    if (activePanel !== 'all' && !effectivePanels.some((panel) => panel.id === activePanel)) setActivePanel('all');
+  }, [effectivePanels, activePanel]);
+
   const startIndex = useMemo(() => findFirstMeaningfulStep(trace, effectivePanels), [trace, effectivePanels]);
   const player = usePlayer(trace, startIndex);
   const step = player.step;
@@ -57,11 +66,11 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
 
   const scenes = useMemo(() => {
     if (!step) return [];
-    return effectivePanels.map((spec) => ({
+    return visiblePanels.map((spec) => ({
       spec,
       scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }),
     }));
-  }, [effectivePanels, step, player.index, objects, focus, changes]);
+  }, [visiblePanels, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => outputAt(trace.steps, player.index), [trace.steps, player.index]);
   const keyframes = useMemo(() => buildKeyframes(trace.steps), [trace.steps]);
@@ -160,7 +169,14 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
       )}
 
       <section className="player__viz" ref={vizRef}>
-        <VizToolbar zoom={zoom} onZoom={setZoom} onFit={fitViz} />
+        <VizToolbar
+          zoom={zoom}
+          onZoom={setZoom}
+          onFit={fitViz}
+          panels={effectivePanels.map((panel) => ({ id: panel.id, label: panel.label ?? panel.id }))}
+          activePanel={activePanel}
+          onPanelChange={setActivePanel}
+        />
         {trace.error && (
           <div className="player__error">
             <strong>运行出错</strong>

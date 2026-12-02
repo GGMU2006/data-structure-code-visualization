@@ -41,6 +41,11 @@ void encode(HTNode *p, int depth) {
 int main() {
     int n;
     scanf("%d", &n);
+    // @note 输入保护：没有读到 n 或 n 非正时直接提示，避免后面 cnt-1 越界
+    if (n <= 0) {
+        printf("input n first\n");
+        return 0;
+    }
     // @note 每个权值先各自成为一棵只有一个结点的树
     for (int i = 0; i < n; i++) {
         scanf("%d", &wt[i]);

@@ -7,7 +7,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'catalog'; category?: CategoryId }
   | { name: 'algorithm'; id: string }
-  | { name: 'editor' }
+  | { name: 'editor'; algo?: string }
   | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'concepts' }
   | { name: 'concept'; id: string }
@@ -40,7 +40,7 @@ function initialRoute(): Route {
       return id ? { name: 'algorithm', id } : { name: 'home' };
     }
     case 'editor':
-      return { name: 'editor' };
+      return { name: 'editor', algo: params.get('algo') ?? undefined };
     case 'problems':
       return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
     case 'concepts':

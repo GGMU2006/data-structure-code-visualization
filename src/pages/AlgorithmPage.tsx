@@ -130,6 +130,7 @@ export function AlgorithmPage({ id }: { id: string }) {
           <NeonButton variant="primary" onClick={() => void run(input)} disabled={running}>
             {running ? '运行中…' : trace ? '重新运行' : '运行'}
           </NeonButton>
+          <NeonButton onClick={() => navigate({ name: 'editor', algo: meta.id })}>在编辑器打开</NeonButton>
           <NeonButton onClick={() => setInputOpen((open) => !open)}>
             {inputOpen ? '收起输入' : '修改输入'}
           </NeonButton>

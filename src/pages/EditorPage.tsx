@@ -9,6 +9,7 @@ import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/V
 import { Chip, EmptyState, NeonButton } from '@/components/ui';
 import { TEMPLATES } from '@/editor/templates';
 import { projectFromTemplate, useProject } from '@/state/project';
+import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
 import type { EditorMarker } from '@/editor/diagnostics';
@@ -63,6 +64,7 @@ export function EditorPage() {
   const setSplit = useSettings((state) => state.setEditorSplit);
   const [zoom, setZoom] = useVizZoom();
   const vizRef = useRef<HTMLElement>(null);
+  const [activePanel, setActivePanel] = useState('all');
 
   const [trace, setTrace] = useState<Trace | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
@@ -140,10 +142,17 @@ export function EditorPage() {
     [step],
   );
 
+  const visibleSpecs = useMemo(
+    () => (activePanel === 'all' ? specs : specs.filter((spec) => spec.id === activePanel)),
+    [specs, activePanel],
+  );
+  useEffect(() => {
+    if (activePanel !== 'all' && !specs.some((spec) => spec.id === activePanel)) setActivePanel('all');
+  }, [specs, activePanel]);
   const scenes = useMemo(() => {
     if (!step) return [];
-    return specs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }) }));
-  }, [specs, step, player.index, objects, focus, changes]);
+    return visibleSpecs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }) }));
+  }, [visibleSpecs, step, player.index, objects, focus, changes]);
 
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
   const keyframes = useMemo(() => (trace ? buildKeyframes(trace.steps) : []), [trace]);
@@ -161,6 +170,11 @@ export function EditorPage() {
   const run = useCallback(
     async (debug: boolean) => {
       if (!runFile) return;
+      const needsInput = /\bscanf\s*\(|cin\s*>>/.test(runFile.source);
+      if (needsInput && stdin.trim() === '') {
+        setStdinOpen(true);
+        setError('当前程序包含 scanf/cin，但输入为空：请先在「输入数据」中填写，否则会读到 0 或直接报错。');
+      }
       const reqId = requestId();
       requestRef.current = reqId;
       setRunning(true);
@@ -414,6 +428,30 @@ export function EditorPage() {
   runRef.current = run;
   const compileRef = useRef(realCompile);
   compileRef.current = realCompile;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const algoId = params.get('algo');
+    if (!algoId) return;
+    const meta = getAlgorithm(algoId);
+    if (!meta) return;
+    loadProject({
+      name: meta.title,
+      language: 'c',
+      entryId: meta.entry,
+      files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+    });
+    const presetIndex = meta.input?.defaultIndex ?? 0;
+    setStdin(meta.input?.presets[presetIndex]?.text ?? '');
+    setTrace(null);
+    setPanels([]);
+    setDebugActive(false);
+    setDebugNote(null);
+    setStale(false);
+    setError(null);
+    setMarkers([]);
+    setBreakpoints([]);
+  }, [loadProject]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const templateId = params.get('template');
@@ -781,7 +819,14 @@ export function EditorPage() {
         <Splitter value={split} onChange={setSplit} label="调整编辑器与可视化的宽度" />
 
         <section className="editor-vizpane" ref={vizRef}>
-          <VizToolbar zoom={zoom} onZoom={setZoom} onFit={fitViz} />
+          <VizToolbar
+            zoom={zoom}
+            onZoom={setZoom}
+            onFit={fitViz}
+            panels={specs.map((panel) => ({ id: panel.id, label: panel.label ?? panel.id }))}
+            activePanel={activePanel}
+            onPanelChange={setActivePanel}
+          />
           {debugActive && (
             <div className="debug-bar">
               <span className="debug-bar__state">

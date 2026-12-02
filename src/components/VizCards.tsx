@@ -13,11 +13,18 @@ export function VizToolbar({
   zoom,
   onZoom,
   onFit,
+  panels,
+  activePanel = 'all',
+  onPanelChange,
 }: {
   zoom: number;
   onZoom: (value: number) => void;
   onFit?: () => void;
+  panels?: Array<{ id: string; label: string }>;
+  activePanel?: string;
+  onPanelChange?: (id: string) => void;
 }) {
+  const step = zoom <= 0.3 ? 0.05 : zoom <= 1 ? 0.1 : 0.25;
   return (
     <div className="viz-toolbar">
       <span className="viz-toolbar__hint">
@@ -25,20 +32,35 @@ export function VizToolbar({
         <span className="viz-dot viz-dot--write" /> 修改
         <span className="viz-dot viz-dot--focus" /> 焦点
       </span>
+      {panels && panels.length > 0 && onPanelChange && (
+        <select
+          className="viz-panel-select"
+          value={activePanel}
+          title="只显示一个面板，避免多图挤在一起"
+          onChange={(event) => onPanelChange(event.target.value)}
+        >
+          <option value="all">全部面板（{panels.length}）</option>
+          {panels.map((panel) => (
+            <option key={panel.id} value={panel.id}>
+              {panel.label}
+            </option>
+          ))}
+        </select>
+      )}
       <span className="viz-toolbar__spacer" />
       {onFit && (
-        <button type="button" className="mini-btn" onClick={onFit} title="缩放到全部面板同时可见">
+        <button type="button" className="mini-btn" onClick={onFit} title="缩放到当前面板全部可见">
           全览
         </button>
       )}
       <span className="viz-toolbar__label mono">ZOOM</span>
-      <button type="button" className="mini-btn" onClick={() => onZoom(Math.max(0.25, Number((zoom - 0.1).toFixed(2))))} title="缩小（最小 25%）">
+      <button type="button" className="mini-btn" onClick={() => onZoom(Math.max(0.1, Number((zoom - step).toFixed(2))))} title="缩小（最小 10%）">
         −
       </button>
       <button type="button" className="mini-btn" onClick={() => onZoom(1)} title="恢复 100%">
         {Math.round(zoom * 100)}%
       </button>
-      <button type="button" className="mini-btn" onClick={() => onZoom(Math.min(4, Number((zoom + 0.1).toFixed(2))))} title="放大（最大 400%）">
+      <button type="button" className="mini-btn" onClick={() => onZoom(Math.min(4, Number((zoom + step).toFixed(2))))} title="放大（最大 400%）">
         +
       </button>
     </div>
@@ -57,7 +79,7 @@ export function computeFitZoom(container: HTMLElement | null, zoom: number): num
   const height = stack.scrollHeight;
   if (available <= 0 || height <= 0) return zoom;
   if (height <= available) return 1;
-  return Math.min(1, Math.max(0.25, Number(((available / height) * zoom).toFixed(2))));
+  return Math.min(1, Math.max(0.1, Number(((available / height) * zoom).toFixed(2))));
 }
 
 export function VizCards({ items, zoom }: { items: VizItem[]; zoom: number }) {

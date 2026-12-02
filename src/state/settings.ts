@@ -67,7 +67,7 @@ export const useSettings = create<SettingsState>()(  persist(
       setSkipNoChange: (skipNoChange) => set({ skipNoChange }),
       setCodeVizSplit: (codeVizSplit) => set({ codeVizSplit: clampSplit(codeVizSplit) }),
       setEditorSplit: (editorSplit) => set({ editorSplit: clampSplit(editorSplit) }),
-      setVizZoom: (vizZoom) => set({ vizZoom: Math.min(4, Math.max(0.25, vizZoom)) }),
+      setVizZoom: (vizZoom) => set({ vizZoom: Math.min(4, Math.max(0.1, vizZoom)) }),
       finishOnboarding: () => set({ onboardingDone: true }),
       resetAll: () => set({ ...DEFAULTS }),
     }),

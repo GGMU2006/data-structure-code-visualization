@@ -40,6 +40,7 @@ const SHOTS = [
   { file: '26-concept.png', query: 'route=concept&id=linked-list', wait: 4800 },
   { file: '27-knowledge.png', query: 'route=knowledge', wait: 1800 },
   { file: '28-editor-compile.png', query: 'route=editor&template=cpp-sort&autorun=1&compile=1', wait: 8500 },
+  { file: '29-editor-huffman.png', query: 'route=editor&algo=tree/huffman&autorun=1', wait: 5200 },
 ];
 
 let failed = 0;
