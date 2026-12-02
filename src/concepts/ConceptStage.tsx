@@ -142,6 +142,25 @@ export function ConceptStage({ scene }: { scene: ConceptScene }) {
     return () => window.clearInterval(timer);
   }, [playing, scene.frames.length]);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (event.code === 'Space') {
+        event.preventDefault();
+        setPlaying((value) => !value);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setFrame((value) => Math.min(scene.frames.length - 1, value + 1));
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setFrame((value) => Math.max(0, value - 1));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [scene.frames.length]);
+
   const current = scene.frames[Math.min(frame, scene.frames.length - 1)];
   const previous = frame > 0 ? scene.frames[frame - 1] : undefined;
   const focus = useMemo(() => (frame === 0 ? new Set<string>() : changedIds(current, previous)), [current, previous, frame]);
@@ -165,6 +184,7 @@ export function ConceptStage({ scene }: { scene: ConceptScene }) {
           <button type="button" className="mini-btn" onClick={() => setPlaying((value) => !value)}>
             {playing ? '暂停' : '播放'}
           </button>
+          <span className="dim concept-stage-v2__hint">Space 播放/暂停 · ← → 单步</span>
           <button type="button" className="mini-btn" onClick={() => setFrame((value) => Math.min(scene.frames.length - 1, value + 1))} disabled={frame >= scene.frames.length - 1}>
             下一步 →
           </button>

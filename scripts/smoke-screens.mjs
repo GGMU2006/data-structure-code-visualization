@@ -46,6 +46,7 @@ const SHOTS = [
   { file: '32-knowledge-theory.png', query: 'route=knowledge&lecture=algo-p13-linear-programming&theory=1', wait: 2200 },
   { file: '33-stairs.png', query: 'route=algorithm&id=dp/climb-stairs', wait: 4800 },
   { file: '34-houses.png', query: 'route=algorithm&id=dp/house-robber', wait: 4800 },
+  { file: '35-lecture-detail.png', query: 'route=knowledge&lecture=ds-linear&read=1', wait: 2600 },
 ];
 
 let failed = 0;

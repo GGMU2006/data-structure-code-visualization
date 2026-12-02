@@ -4328,6 +4328,11 @@ body.is-resizing {
   flex-wrap: wrap;
 }
 
+.concept-stage-v2__hint {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+
 .concept-stage-v2__dots {
   display: flex;
   align-items: center;
@@ -4542,6 +4547,106 @@ body.is-resizing {
   line-height: 1.7;
 }
 
+.lecture-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lecture-detail__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 10px;
+}
+
+.lecture-detail__intro {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-1));
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+
+.lecture-section {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-1) 48%, transparent);
+}
+
+.lecture-section__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+.lecture-section__head h3 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 13.5px;
+}
+
+.lecture-section__head .mono {
+  color: var(--accent);
+  font-size: 9px;
+}
+
+.lecture-section__key {
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent-3) 42%, transparent);
+  border-radius: 999px;
+  color: var(--accent-3);
+  font-size: 9px;
+}
+
+.lecture-section p {
+  margin: 7px 0 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.95;
+}
+
+.lecture-note {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-2) 58%, transparent);
+}
+
+.lecture-note__label {
+  display: inline-block;
+  margin-bottom: 3px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.lecture-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.lecture-note--example {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+}
+
+.lecture-note--tip {
+  border-color: color-mix(in srgb, var(--accent-3) 30%, var(--line));
+}
+
+.lecture-note--tip .lecture-note__label {
+  color: var(--accent-3);
+}
+
 .knowledge-points {
   margin: 0;
   padding-left: 20px;
@@ -4625,6 +4730,12 @@ body.is-resizing {
   border-radius: 999px;
   color: var(--accent-3);
   font-size: 10px;
+}
+
+.missing-chip--covered {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  color: var(--ok);
 }
 
 .knowledge-missing {

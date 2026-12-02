@@ -12,6 +12,25 @@ export interface LectureExample {
   description: string;
 }
 
+/** 精读章节：不是一句话总结，而是可以独立阅读的讲义正文。 */
+export interface LectureSection {
+  title: string;
+  paragraphs: string[];
+  /** 重难点 / 考试高频，渲染成醒目标记 */
+  key?: boolean;
+  /** 具体例子、手算过程或类比 */
+  example?: string;
+  /** 易错点 / 记忆提示 */
+  tip?: string;
+}
+
+export interface LectureDetail {
+  id: string;
+  /** 这一讲解决什么问题、先修什么 */
+  intro: string;
+  sections: LectureSection[];
+}
+
 export interface Lecture {
   id: string;
   course: LectureCourse;
