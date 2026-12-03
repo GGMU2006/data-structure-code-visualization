@@ -72,13 +72,14 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
   }
 
   let rows = obj.rows;
+  const autoVector = obj.type.startsWith('vector');
   if (spec.options.rows || spec.options.cols) {
     const rowLimit = resolveDim(step, spec.options.rows);
     const colLimit = resolveDim(step, spec.options.cols);
     if (rowLimit !== undefined && rowLimit > 0) rows = rows.slice(0, rowLimit);
     if (colLimit !== undefined && colLimit > 0) rows = rows.map((row) => row.slice(0, colLimit));
   }
-  if (spec.options.trim === '1') {
+  if (!autoVector && spec.options.trim === '1') {
     let maxRow = 0;
     let maxCol = 0;
     rows.forEach((row, rowIndex) => {

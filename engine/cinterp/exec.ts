@@ -122,6 +122,9 @@ interface Cell {
   value: CValue;
   scope: 'local' | 'param' | 'global';
   objId?: ObjId;
+  /** range-for T& / const T& 绑定的元素左值。 */
+  alias?: LValue;
+  readonly?: boolean;
   /** 变量所属作用域：取地址生成的 scalar 对象随该作用域销毁 */
   scopeRef?: Scope;
   /** static 局部变量的对象不随栈帧销毁 */
@@ -193,6 +196,7 @@ const BUILTIN_NAMES = new Set([
   'round',
   'min',
   'max',
+  'sort',
   'atoi',
   '__cv_substr',
   '__cv_concat',
@@ -644,6 +648,7 @@ export class Interp {
   }
 
   private readCell(cell: Cell): CValue {
+    if (cell.alias) return cell.alias.get();
     if (cell.objId !== undefined) {
       const obj = this.heap.objects.get(cell.objId);
       if (obj && obj.scalar) return obj.scalar;
@@ -652,6 +657,13 @@ export class Interp {
   }
 
   private writeCell(cell: Cell, value: CValue): void {
+    if (cell.readonly) {
+      fail(this.lastFile, this.lastLine, `不能修改 const 引用 ${cell.name}`, 'const 引用只读。');
+    }
+    if (cell.alias) {
+      cell.alias.set(value);
+      return;
+    }
     cell.value = value;
     if (cell.objId !== undefined) {
       const obj = this.heap.objects.get(cell.objId);
@@ -684,6 +696,12 @@ export class Interp {
   private buildCell(decl: VarDecl, frame: FrameState | null, frameDepth: number): Cell {
     const type = decl.type;
     const loc = { file: decl.file, line: decl.line };
+    if (type.kind === 'vector') {
+      const value = this.buildVectorValue(type, decl.init, frame, loc, frameDepth);
+      const cell: Cell = { name: decl.name, type, value, scope: 'local' };
+      if (value.k === 'obj' && frame && frameDepth >= 0) this.trackObject(value.id, frame);
+      return cell;
+    }
     if (type.kind === 'array' || type.kind === 'struct') {
       const value = this.heap.allocateVariable(type, {
         frameDepth,
@@ -731,6 +749,94 @@ export class Interp {
   private initializeAggregate(objId: ObjId, type: CType, init: Expr, frame: FrameState | null): void {
     if (type.kind === 'array') this.fillArray(objId, type, init, frame);
     else if (type.kind === 'struct') this.fillStruct(objId, type, init, frame);
+  }
+
+  private vectorDims(type: CType): number[] {
+    return type.base?.kind === 'vector' ? [0, 0] : [0];
+  }
+
+  private vectorLeafBase(type: CType): CType {
+    let base = type.base ?? { kind: 'int' as const };
+    while (base.kind === 'vector') base = base.base ?? { kind: 'int' };
+    return base;
+  }
+
+  private checkVectorShape(rows: number, cols: number, file: string, line: number): void {
+    const total = Math.max(0, rows) * Math.max(0, cols);
+    if (total > 10000) {
+      fail(file, line, 'vector 元素总数超过 10000', '请缩小教学样例；更大规模请使用真实编译运行。');
+    }
+  }
+
+  private vectorFill(type: CType, value: CValue | undefined): CValue {
+    const base = type.base ?? { kind: 'int' as const };
+    return value === undefined ? defaultValue(base) : convertValue(value, base, this.lastFile, this.lastLine);
+  }
+
+  private buildVectorValue(
+    type: CType,
+    init: Expr | undefined,
+    frame: FrameState | null,
+    loc: HeapLoc,
+    frameDepth: number,
+  ): CValue {
+    const is2d = type.base?.kind === 'vector';
+    const options = { frameDepth, isHeap: false, loc };
+    const runtimeType = (dims: number[]): CType => ({ ...type, base: this.vectorLeafBase(type), dims });
+    if (!init) {
+      const dims = this.vectorDims(type);
+      return this.heap.allocateVector(runtimeType(dims), dims, defaultValue(type.base ?? { kind: 'int' }), options);
+    }
+    if (init.t === 'vectorConstruct') {
+      if (init.args.length === 0) {
+        const dims = this.vectorDims(type);
+        return this.heap.allocateVector(runtimeType(dims), dims, defaultValue(type.base ?? { kind: 'int' }), options);
+      }
+      const n = intOf(this.evalExpr(init.args[0], frame), init.file, init.line);
+      if (n < 0) fail(init.file, init.line, 'vector 大小不能为负数', '请检查构造参数。');
+      if (!is2d) {
+        const fill = this.vectorFill(type, init.args[1] ? this.evalExpr(init.args[1], frame) : undefined);
+        this.checkVectorShape(1, n, init.file, init.line);
+        const dims = [n];
+        return this.heap.allocateVector(runtimeType(dims), dims, fill, options);
+      }
+      let m = 0;
+      let fill = defaultValue(type.base?.base ?? { kind: 'int' as const });
+      const inner = init.args[1];
+      if (inner?.t === 'vectorConstruct') {
+        m = intOf(this.evalExpr(inner.args[0], frame), inner.file, inner.line);
+        if (m < 0) fail(inner.file, inner.line, 'vector 行大小不能为负数', '请检查构造参数。');
+        if (inner.args[1]) {
+          fill = convertValue(this.evalExpr(inner.args[1], frame), type.base?.base ?? { kind: 'int' }, inner.file, inner.line);
+        }
+      } else if (inner) {
+        const value = this.evalExpr(inner, frame);
+        if (value.k !== 'obj') fail(inner.file, inner.line, '二维 vector 需要 vector<int> 行初值', '例如 vector<vector<int>> dp(n, vector<int>(m, 0))。');
+        const row = this.heap.get(value.id, { file: inner.file, line: inner.line });
+        m = row.elems?.length ?? 0;
+        if (row.elems?.[0]) fill = row.elems[0];
+      }
+      const dims = [n, m];
+      this.checkVectorShape(n, m, init.file, init.line);
+      return this.heap.allocateVector(runtimeType(dims), dims, fill, options);
+    }
+    if (init.t === 'initList') {
+      if (is2d) fail(init.file, init.line, '暂不支持二维 vector 的嵌套花括号初始化', '请使用 vector<vector<int>> dp(n, vector<int>(m, 0))。');
+      const base = type.base ?? { kind: 'int' as const };
+      const values = init.items.map((item) => convertValue(this.evalExpr(item, frame), base, item.file, item.line));
+      this.checkVectorShape(1, values.length, init.file, init.line);
+      const dims = [values.length];
+      const value = this.heap.allocateVector(runtimeType(dims), dims, defaultValue(base), options);
+      if (value.k !== 'obj') fail(init.file, init.line, 'vector 初始化失败', '请检查初始化列表。');
+      const obj = this.heap.get(value.id, loc);
+      obj.elems = values;
+      this.heap.touch(obj);
+      return value;
+    }
+    const source = this.evalExpr(init, frame);
+    if (source.k !== 'obj') fail(init.file, init.line, 'vector 复制需要同类型 vector', '请检查初始化表达式。');
+    const cloned = this.heap.cloneObjectTree(source, frameDepth, { file: init.file, line: init.line });
+    return cloned;
   }
 
   private flattenInit(expr: Expr): Expr[] {
@@ -897,6 +1003,8 @@ export class Interp {
         return this.execDoWhile(stmt, frame);
       case 'for':
         return this.execFor(stmt, frame);
+      case 'rangeFor':
+        return this.execRangeFor(stmt, frame);
       case 'switch':
         return this.execSwitch(stmt, frame);
       case 'break':
@@ -986,6 +1094,47 @@ export class Interp {
     } finally {
       this.popScope(frame, true);
     }
+  }
+
+  private execRangeFor(stmt: Extract<Stmt, { t: 'rangeFor' }>, frame: FrameState): Flow {
+    this.record('line', stmt.file, stmt.line, containsCompare(stmt.range) ? 'compare' : undefined);
+    const raw = this.evalExpr(stmt.range, frame);
+    if (raw.k !== 'obj') {
+      fail(stmt.file, stmt.line, 'range-for 需要 vector 或数组', '当前仅支持 vector<int> 的一维 range-for。');
+    }
+    const obj = this.heap.get(raw.id, { file: stmt.file, line: stmt.line });
+    if (!obj.elems) fail(stmt.file, stmt.line, 'range-for 对象没有元素', '请检查容器。');
+    if ((raw.t.dims ?? []).length >= 2 || raw.t.base?.kind === 'vector') {
+      fail(stmt.file, stmt.line, '二维 vector 的 range-for 暂不支持', '请使用行下标 + 列下标遍历，例如 dp[i][j]。');
+    }
+    const elementType = raw.t.base ?? { kind: 'int' as const };
+    const snapshot = [...obj.elems];
+    for (let i = 0; i < snapshot.length; i += 1) {
+      const scope = this.pushScope(frame);
+      const cell: Cell = {
+        name: stmt.declName,
+        type: elementType,
+        value: snapshot[i],
+        scope: 'local',
+        scopeRef: scope,
+        readonly: stmt.isConst,
+      };
+      if (stmt.isRef) {
+        const value = raw.k === 'obj' ? raw : null;
+        if (!value) fail(stmt.file, stmt.line, 'range-for 引用绑定失败', '请检查容器。');
+        cell.alias = this.indexLValue(value, i, stmt.file, stmt.line);
+      }
+      scope.vars.set(stmt.declName, cell);
+      if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
+      try {
+        const flow = this.execStmt(stmt.body, frame);
+        if (flow.t === 'break') return NORMAL;
+        if (flow.t === 'return') return flow;
+      } finally {
+        this.popScope(frame, true);
+      }
+    }
+    return NORMAL;
   }
 
   private execSwitch(stmt: Extract<Stmt, { t: 'switch' }>, frame: FrameState): Flow {
@@ -1172,8 +1321,10 @@ export class Interp {
         return this.evalNew(expr, frame);
       case 'delete':
         return this.evalDelete(expr, frame);
+      case 'vectorConstruct':
+        return this.buildVectorValue(expr.type, expr, frame, { file: expr.file, line: expr.line }, frame?.depth ?? -1);
       case 'initList':
-        fail(expr.file, expr.line, '初始化列表只能出现在变量声明中', '请把 { ... } 赋给字符串或数组。');
+        fail(expr.file, expr.line, '初始化列表只能出现在变量声明中', '请把 { ... } 赋给字符串、数组或 vector。');
         break;
       default:
         break;
@@ -1254,6 +1405,11 @@ export class Interp {
       fail(expr.file, expr.line, '该表达式不能被赋值', '请检查赋值左侧是否是可修改的变量或数组元素。');
     }
     if (expr.op === '=') {
+      if (lv.type.kind === 'vector') {
+        const raw = this.buildVectorValue(lv.type, expr.value, frame, { file: expr.file, line: expr.line }, frame?.depth ?? -1);
+        lv.set(raw);
+        return lv.get();
+      }
       const raw = this.evalExpr(expr.value, frame);
       if (lv.type.kind === 'struct') {
         const target = lv.get();
@@ -1278,6 +1434,9 @@ export class Interp {
   }
 
   private evalCall(expr: Extract<Expr, { t: 'call' }>, frame: FrameState | null): CValue {
+    if (expr.callee.t === 'member') {
+      return this.evalMemberCall(expr.callee, expr.args, frame);
+    }
     if (expr.callee.t !== 'ident') {
       fail(expr.callee.file, expr.callee.line, '暂不支持函数指针调用', '请直接调用具名函数。');
     }
@@ -1301,6 +1460,135 @@ export class Interp {
     }
     if (fn && !fn.body) fail(expr.file, expr.line, `函数 ${name} 只有声明没有定义`, '请补上函数体。');
     fail(expr.file, expr.line, `调用了未定义的函数 ${name}`, '请检查函数名拼写或是否忘记声明/定义。');
+  }
+
+  private sortVectorRange(args: CValue[], file: string, line: number): CValue {
+    if (args.length < 2 || args.length > 3) {
+      fail(file, line, 'sort 需要 begin/end 或 begin/end/比较器', '例如 sort(a.begin(), a.end())。');
+    }
+    const first = args[0];
+    const last = args[1];
+    if (first.k !== 'ptr' || last.k !== 'ptr' || first.id === null || last.id !== first.id) {
+      fail(file, line, 'sort 当前只支持同一 vector 的 begin/end 区间', '请使用 a.begin(), a.end()。');
+    }
+    const obj = this.heap.get(first.id, { file, line });
+    if (obj.kind !== 'vector' || !obj.elems) {
+      fail(file, line, 'sort 当前只支持一维 vector<int>', '二维 vector 或非 vector 暂不支持。');
+    }
+    const elemSize = Math.max(1, sizeofType(first.elem));
+    const start = Math.floor(first.off / elemSize);
+    const end = Math.floor(last.off / elemSize);
+    if (start < 0 || end > obj.elems.length || start > end) {
+      fail(file, line, 'sort 区间无效', '请检查 begin()/end()。');
+    }
+    const cmp = args[2];
+    let cmpFn: FuncDef | undefined;
+    if (cmp) {
+      if (cmp.k !== 'fn') fail(file, line, 'sort 当前只支持具名比较函数', '请先使用有名纯比较函数。');
+      cmpFn = this.functions.get(cmp.name);
+      if (!cmpFn?.body) fail(file, line, `找不到比较函数 ${cmp.name}`, '请检查函数名。');
+    }
+    const less = (a: CValue, b: CValue): boolean => {
+      this.tick();
+      if (cmpFn) return boolOf(this.callFunction(cmpFn, [a, b], { file, line }), file, line);
+      return boolOf(applyBinary('<', this.decayValue(a), this.decayValue(b), file, line), file, line);
+    };
+    // 教学用稳定插入排序，体积小、事件明确；不是 libstdc++ 的内部实现。
+    for (let i = start + 1; i < end; i += 1) {
+      let j = i;
+      while (j > start && less(obj.elems[j], obj.elems[j - 1])) {
+        const tmp = obj.elems[j];
+        obj.elems[j] = obj.elems[j - 1];
+        obj.elems[j - 1] = tmp;
+        j -= 1;
+      }
+    }
+    this.heap.touch(obj);
+    return VOID_VALUE;
+  }
+
+  private evalMemberCall(
+    member: Extract<Expr, { t: 'member' }>,
+    args: Expr[],
+    frame: FrameState | null,
+  ): CValue {
+    // dp[i].size()：二维矩阵的行视图只提供 size/empty。
+    if (member.base.t === 'index' && (member.name === 'size' || member.name === 'empty')) {
+      const parent = this.evalExpr(member.base.base, frame);
+      if (parent.k === 'obj' && (parent.t.kind === 'vector' || parent.t.kind === 'array') && (parent.t.dims?.length ?? 0) >= 2) {
+        const rowCount = parent.t.dims?.[1] ?? 0;
+        return num(member.name === 'size' ? rowCount : rowCount === 0 ? 1 : 0, { kind: 'long', unsigned: true });
+      }
+    }
+    const baseLv = this.resolveLValue(member.base, frame);
+    const value = baseLv.get();
+    if (value.k !== 'obj') {
+      fail(member.file, member.line, `对象没有成员函数 ${member.name}`, '受限 vector 成员调用需要 vector 变量。');
+    }
+    const obj = this.heap.get(value.id, { file: member.file, line: member.line });
+    const loc = { file: member.file, line: member.line };
+    const dims = value.t.dims ?? [];
+    const base = value.t.base ?? { kind: 'int' as const };
+    const is2d = value.t.base?.kind === 'vector' || dims.length >= 2;
+    const rowCount = dims.length >= 2 ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0);
+    const method = member.name;
+    if (method === 'size') return num(rowCount, { kind: 'long', unsigned: true });
+    if (method === 'empty') return num(rowCount === 0 ? 1 : 0, { kind: 'bool' });
+    if (method === 'at') {
+      fail(member.file, member.line, '当前 vector 动画暂不支持 at()', '请先使用 operator[] 并自行检查边界。');
+    }
+    if (method === 'front' || method === 'back') {
+      if (rowCount === 0) fail(member.file, member.line, `空 vector 不能调用 ${method}()`, '请先检查 empty()。');
+      const index = method === 'front' ? 0 : rowCount - 1;
+      return this.readLValue(this.indexLValue(value, index, member.file, member.line));
+    }
+    if (method === 'begin' || method === 'end') {
+      if (obj.kind !== 'vector') fail(member.file, member.line, '二维 vector 暂不支持 begin/end 行迭代', '请使用下标遍历。');
+      const off = method === 'end' ? (obj.elems?.length ?? 0) * Math.max(1, sizeofType(base)) : 0;
+      return makePtr(obj.id, off, base);
+    }
+    if (method === 'push_back') {
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 push_back', '请使用预分配和下标写入。');
+      if (args.length !== 1) fail(member.file, member.line, 'push_back 需要 1 个参数', '例如 a.push_back(3)。');
+      const item = convertValue(this.evalExpr(args[0], frame), base, member.file, member.line);
+      obj.elems ??= [];
+      if (obj.elems.length >= 10000) fail(member.file, member.line, 'vector 元素数超过 10000', '请缩小教学样例。');
+      obj.elems.push(item);
+      obj.dims = [obj.elems.length];
+      obj.cap = Math.max(obj.cap ?? 0, obj.elems.length);
+      this.heap.touch(obj);
+      return VOID_VALUE;
+    }
+    if (method === 'pop_back') {
+      if (is2d || !obj.elems?.length) fail(member.file, member.line, '空 vector 不能 pop_back', '请先检查 empty()。');
+      obj.elems.pop();
+      obj.dims = [obj.elems.length];
+      this.heap.touch(obj);
+      return VOID_VALUE;
+    }
+    if (method === 'clear') {
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 clear', '请重新构造。');
+      obj.elems = [];
+      obj.dims = [0];
+      this.heap.touch(obj);
+      return VOID_VALUE;
+    }
+    if (method === 'resize') {
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 resize', '请重新构造。');
+      if (args.length < 1 || args.length > 2) fail(member.file, member.line, 'resize 需要 1 或 2 个参数', '例如 a.resize(5, 0)。');
+      const n = intOf(this.evalExpr(args[0], frame), member.file, member.line);
+      if (n < 0) fail(member.file, member.line, 'resize 大小不能为负数', '请检查参数。');
+      if (n > 10000) fail(member.file, member.line, 'vector 元素数超过 10000', '请缩小教学样例。');
+      const fill = args[1] ? convertValue(this.evalExpr(args[1], frame), base, member.file, member.line) : defaultValue(base);
+      obj.elems ??= [];
+      if (n < obj.elems.length) obj.elems.length = n;
+      while (obj.elems.length < n) obj.elems.push(fill);
+      obj.dims = [n];
+      obj.cap = Math.max(obj.cap ?? 0, n);
+      this.heap.touch(obj);
+      return VOID_VALUE;
+    }
+    fail(member.file, member.line, `当前 vector 动画暂不支持 ${method}()`, '支持 size/empty/[]/push_back/pop_back/clear/resize/begin/end。');
   }
 
   private evalNew(expr: Extract<Expr, { t: 'new' }>, frame: FrameState | null): CValue {
@@ -1385,7 +1673,7 @@ export class Interp {
 
   private indexLValue(baseValue: CValue, index: number, file: string, line: number): LValue {
     const loc = { file, line };
-    if (baseValue.k === 'obj' && baseValue.t.kind === 'array') {
+    if (baseValue.k === 'obj' && (baseValue.t.kind === 'array' || baseValue.t.kind === 'vector')) {
       const obj = this.heap.get(baseValue.id, loc);
       const dims = baseValue.t.dims ?? [];
       const base = baseValue.t.base ?? { kind: 'int' as const };
@@ -1731,6 +2019,7 @@ export class Interp {
 
   private callBuiltin(name: string, args: CValue[], file: string, line: number): CValue {
     const loc = { file, line };
+    if (name === 'sort') return this.sortVectorRange(args, file, line);
     switch (name) {
       case '__codeverse_cout': {
         let text = '';

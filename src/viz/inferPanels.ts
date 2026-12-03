@@ -7,11 +7,12 @@ import { detectChildFields, detectField } from '@/viz/data';
 const MAX_PANELS = 6;
 
 function panelFor(variableName: string, obj: Obj): PanelSpec | null {
-  if (obj.kind === 'array') {
+  if (obj.kind === 'array' || obj.kind === 'vector') {
     return { id: variableName, kind: 'array', label: variableName, options: {} };
   }
   if (obj.kind === 'matrix') {
-    return { id: variableName, kind: 'matrix', label: variableName, options: { trim: '1' } };
+    // 自动 vector 矩阵必须保留全零行/列；只有手工 @panel 才使用 trim。
+    return { id: variableName, kind: 'matrix', label: variableName, options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
   }
   if (obj.kind === 'struct' || obj.kind === 'node' || obj.kind === 'pyobj' || obj.kind === 'list') {
     const fields = obj.fields ? Object.keys(obj.fields) : [];
@@ -54,7 +55,6 @@ export function inferPanels(trace: Trace): PanelSpec[] {
   const steps = trace.steps;
   for (let index = 0; index < steps.length; index += 1) {
     collect(steps[index]);
-    if (index > 24 && variablesInOrder.length > 0) break;
   }
 
   for (const variable of variablesInOrder) {

@@ -19,7 +19,7 @@ export type ScalarKind =
   | 'double'
   | 'bool';
 
-export type TypeKind = ScalarKind | 'ptr' | 'array' | 'struct' | 'enum' | 'func';
+export type TypeKind = ScalarKind | 'ptr' | 'array' | 'struct' | 'enum' | 'func' | 'vector';
 
 export interface StructField {
   name: string;
@@ -203,6 +203,13 @@ export interface InitListExpr extends Loc {
   items: Expr[];
 }
 
+/** 受限 vector 构造：a(n)、a(n, value)、vector<int>(n, value) */
+export interface VectorConstructExpr extends Loc {
+  t: 'vectorConstruct';
+  type: CType;
+  args: Expr[];
+}
+
 export type Expr =
   | NumLit
   | StrLit
@@ -221,7 +228,8 @@ export type Expr =
   | CastExpr
   | NewExpr
   | DeleteExpr
-  | InitListExpr;
+  | InitListExpr
+  | VectorConstructExpr;
 
 // ---------------------------------------------------------------------------
 // 声明与语句
@@ -234,6 +242,9 @@ export interface VarDecl extends Loc {
   type: CType;
   init?: Expr;
   storage: StorageClass;
+  /** range-for / auto 推断出的引用绑定 */
+  isRef?: boolean;
+  isConst?: boolean;
 }
 
 export interface FuncParam extends Loc {
@@ -283,6 +294,17 @@ export interface ForStmt extends Loc {
   body: Stmt;
 }
 
+/** 受限 range-for：for (T x : a)、for (auto& x : a) */
+export interface RangeForStmt extends Loc {
+  t: 'rangeFor';
+  declType: CType;
+  declName: string;
+  isRef: boolean;
+  isConst: boolean;
+  range: Expr;
+  body: Stmt;
+}
+
 export interface SwitchGroup {
   /** undefined 表示 default */
   value?: number;
@@ -321,6 +343,7 @@ export type Stmt =
   | WhileStmt
   | DoWhileStmt
   | ForStmt
+  | RangeForStmt
   | SwitchStmt
   | BreakStmt
   | ContinueStmt
@@ -368,6 +391,11 @@ export function ptrTo(base: CType): CType {
 
 export function arrayOf(base: CType, dims: number[]): CType {
   return { kind: 'array', base, dims };
+}
+
+/** vector<int> / vector<vector<int>> 的受限类型。dims 记录教学运行时的维度。 */
+export function vectorOf(base: CType, dims: number[] = []): CType {
+  return { kind: 'vector', base, dims };
 }
 
 export function isScalarKind(kind: TypeKind): kind is ScalarKind {

@@ -133,7 +133,8 @@ describe('cinterp 不支持的语法', () => {
   });
 
   it('C++ 模板容器', () => {
-    expectRuntimeError('int main() { vector<vector<int>> v; return 0; }', 'STL');
+    const trace = run('int main() { vector<vector<int>> v(2, vector<int>(3, 0)); v[0][1] = 7; return 0; }');
+    expect(trace.error?.message).toBeUndefined();
   });
 
   it('C++ 引用声明', () => {

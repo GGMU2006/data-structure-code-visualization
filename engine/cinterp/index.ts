@@ -141,6 +141,17 @@ function ensureKnownFileId(files: CFileInput[], id: string): string {
 }
 
 /**
+ * 只在错误明确属于旧 string/class 或非 int vector 元素类型时回退。
+ * 带 vector 语义的新错误保持新路径诊断，不静默改成旧正则动画。
+ */
+function isLegacyVectorFallback(error: CErrorInfo): boolean {
+  if (error.message.includes('只支持 vector<int>')) return true;
+  if (error.message.includes('暂不支持 C++ STL')) return true;
+  if (!error.message.includes('vector')) return true;
+  return false;
+}
+
+/**
  * 同步执行 C/C++ 子集程序并返回轨迹。
  * 任何错误（预处理/解析/运行时/预算）都写入 Trace.error，不向调用方抛异常。
  */
@@ -177,6 +188,30 @@ export function runC(options: RunCOptions): Trace {
     );
   }
   try {
+    // 先尝试原生 vector/typed AST；只做流转换，不进入 cppstl 正则降级。
+    if (language === 'cpp') {
+      const directFiles = files.map((file) => ({ ...file, source: transformCppStreams(file.source) }));
+      // 旧流方向错误保留原有诊断，不进入新执行路径。
+      if (files.some((file) => /\b(?:cout\s*>>|cin\s*<<)/.test(file.source))) {
+        // fall through to legacy
+      } else {
+        const directPp: PpSourceFile[] = directFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+        const direct = parseFiles(directPp, entryId, true);
+        if (direct.program) {
+          return executeProgram({
+            program: direct.program,
+            files: directFiles,
+            limits,
+            stdin: options?.stdin ?? '',
+            entryFile: entryId,
+            language,
+          });
+        }
+        if (direct.error && !isLegacyVectorFallback(direct.error)) {
+          return errorTrace(files, direct.error, language, limits);
+        }
+      }
+    }
     const workingFiles =
       language === 'cpp'
         ? files.map((file) => ({ ...file, source: transformCppStreams(transformCppStl(file.source)) }))
@@ -262,6 +297,23 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
     : [];
   if (files.length === 0) return [];
   const language = options?.language ?? detectLanguage(files);
+  if (language === 'cpp') {
+    const directFiles = files.map((file) => ({ ...file, source: transformCppStreams(file.source) }));
+    const directPp: PpSourceFile[] = directFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+    const direct = parseFiles(directPp, files.some((file) => file.id === options.entry) ? options.entry! : files[0].id, true);
+    if (direct.program) return [];
+    if (direct.error && !isLegacyVectorFallback(direct.error)) {
+      return [
+        {
+          file: files.some((file) => file.id === direct.error?.file) ? (direct.error.file as string) : files[0].id,
+          line: Math.max(1, direct.error.line),
+          message: direct.error.message,
+          hint: direct.error.hint,
+          severity: 'error',
+        },
+      ];
+    }
+  }
   const transformedFiles =
     language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStl(file.source) })) : files;
   if (language === 'cpp') {

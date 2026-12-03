@@ -7,7 +7,7 @@ export interface CppCapability {
 }
 
 export const CXX_ANIMATION_SUPPORT =
-  '动画生成支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while；常见 string、vector、stack、queue、priority_queue（含最小堆）、set/set<string>、map/unordered_map、list 会先降级为数组再生成轨迹（容量约 128/256 项）。class、template、map<string,string>、unordered_set、multiset、deque 等复杂 STL 只能真实编译运行。';
+  '动画生成支持 C++ 教学子集：基本类型、数组、指针/引用、struct、函数/递归、bool/new/delete/nullptr、cin/cout、if/for/while；常见 string、stack、queue、priority_queue（含最小堆）、set/set<string>、map/unordered_map、list 会先降级为数组再生成轨迹（容量约 128/256 项）；vector<int> / vector<vector<int>> 走专用受限运行时可生成数组/矩阵轨迹。class、template、map<string,string>、unordered_set、multiset、deque 等复杂 STL 只能真实编译运行。';
 
 /**
  * 动画能力分析：UI 徽章、编辑器运行路径、题库“本题动画”共用这一份判断。
@@ -22,7 +22,7 @@ export function analyzeCppSource(source: string): CppCapability {
   if (/\bclass\s+[A-Za-z_]\w*/.test(masked)) add('class');
   if (/\btemplate\s*</.test(masked)) add('template');
   if (/\b(?:unordered_set|multiset|deque)\b/.test(masked)) add('复杂 STL 容器');
-  if (/\b(?:vector|map|set|list|stack|queue)\s*<\s*(?:vector|map|set|list|pair)\b/.test(masked)) add('嵌套 STL 容器');
+  if (/\b(?:class|template)\b/.test(masked)) add('class/template');
   if (/\bmap\s*<[^>]*,\s*string\b/.test(masked)) add('map<string,string>');
   if (/\bpriority_queue\s*<[^>]*greater/.test(masked)) add('priority_queue 自定义比较器');
   if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(masked)) add('string 传值参数');

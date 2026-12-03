@@ -22,7 +22,7 @@ describe('C++ 编辑器能力边界', () => {
     expect(needsRealCompiler('unordered_set<int> x;')).toBe(true);
     expect(needsRealCompiler('deque<int> q;')).toBe(true);
     expect(needsRealCompiler('map<int,string> m;')).toBe(true);
-    expect(needsRealCompiler('vector<vector<int>> g;')).toBe(true);
+    expect(needsRealCompiler('vector<vector<int>> g;')).toBe(false);
   });
 
   it('能力说明包含不支持项和替代路径', () => {

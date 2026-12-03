@@ -46,6 +46,7 @@ export type ObjKind =
   | 'scalar'
   | 'array'
   | 'matrix'
+  | 'vector'
   | 'struct'
   | 'node'
   | 'list'

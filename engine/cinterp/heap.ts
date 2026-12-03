@@ -239,6 +239,33 @@ export class Heap {
   }
 
   /** 堆内存块：malloc/new 出来的裸对象，首次访问时按指针元素类型物化 */
+  /** vector<int> / vector<vector<int>> 的教学运行时表示。 */
+  allocateVector(
+    type: CType,
+    dims: number[],
+    fill: CValue,
+    options: AllocOptions,
+  ): CValue {
+    const safeDims = dims.length > 0 ? dims.map((d) => Math.max(0, Math.floor(d))) : [0];
+    const count = product(safeDims);
+    const elems: CValue[] = [];
+    for (let i = 0; i < count; i += 1) elems.push(fill);
+    const obj = this.addObject({
+      kind: safeDims.length >= 2 ? 'matrix' : 'vector',
+      type: typeName(type),
+      elems,
+      dims: safeDims,
+      cap: count,
+      elemType: type.base?.kind === 'vector' ? (type.base.base ?? { kind: 'int' }) : (type.base ?? { kind: 'int' }),
+      isHeap: options.isHeap ?? false,
+      origin: options.origin,
+      frameDepth: options.frameDepth,
+      ownedIds: [],
+    });
+    return objValue(obj.id, type);
+  }
+
+  /** 堆内存块：malloc/new 出来的裸对象，首次访问时按指针元素类型物化。 */
   allocateHeapBytes(byteSize: number, options: AllocOptions): CValue {
     const obj = this.addObject({
       kind: 'heapobj',

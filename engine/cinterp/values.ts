@@ -81,6 +81,10 @@ export function isArrayType(t: CType): boolean {
   return t.kind === 'array';
 }
 
+export function isVectorType(t: CType): boolean {
+  return t.kind === 'vector';
+}
+
 export function isStructType(t: CType): boolean {
   return t.kind === 'struct';
 }
@@ -120,6 +124,12 @@ export function typeName(t: CType): string {
       const base = t.base ?? { kind: 'int' as const };
       const dims = (t.dims ?? []).map((d) => (d < 0 ? '' : String(d))).join('][');
       return `${typeName(base)}[${dims}]`;
+    }
+    case 'vector': {
+      const elem = t.base ?? { kind: 'int' as const };
+      const dims = t.dims ?? [];
+      if (dims.length >= 2) return `vector<vector<${typeName(elem)}>>`;
+      return `vector<${typeName(elem)}>`;
     }
     case 'struct':
       return t.alias ?? `struct ${t.structName ?? '?'}`;
@@ -198,9 +208,9 @@ export function sizeofType(t: CType): number {
   }
 }
 
-/** 数组降一维后的元素类型；非数组返回 null */
+/** 数组/vector 降一维后的元素类型；非数组返回 null */
 export function arrayElemType(t: CType): CType | null {
-  if (t.kind !== 'array') return null;
+  if (t.kind !== 'array' && t.kind !== 'vector') return null;
   const dims = t.dims ?? [];
   const base = t.base ?? { kind: 'int' as const };
   if (dims.length <= 1) return base;

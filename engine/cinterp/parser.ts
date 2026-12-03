@@ -17,12 +17,14 @@ import type {
   FuncDef,
   FuncParam,
   Loc,
+  RangeForStmt,
   ScalarKind,
   Stmt,
   StructDef,
   SwitchGroup,
   UnaryOp,
   VarDecl,
+  VectorConstructExpr,
 } from './ast';
 import { arrayOf, ptrTo } from './ast';
 import type { PreprocessResult, PpSourceFile } from './preprocess';
@@ -66,13 +68,13 @@ const CXX_WORDS = new Set([
 ]);
 const STL_WORDS = new Set([
   'std',
-  'vector',
   'map',
   'set',
   'unordered_map',
   'unordered_set',
   'pair',
   'queue',
+  'priority_queue',
   'stack',
   'deque',
   'list',
@@ -93,10 +95,15 @@ const BUILDIN_TYPEDEFS: Array<[string, CType]> = [
   ['NULL', { kind: 'ptr', base: { kind: 'void' } }],
 ];
 
+function vectorOf(base: CType, dims: number[] = []): CType {
+  return { kind: 'vector', base, dims };
+}
+
 interface DeclSpecs {
   type: CType;
   storage: 'auto' | 'static' | 'extern' | 'typedef';
   hadType: boolean;
+  autoType: boolean;
 }
 
 interface DeclaratorInfo {
@@ -205,6 +212,8 @@ class Parser {
   private checkStlUsage(token: Token): void {
     if (token.k !== 'id' || !STL_WORDS.has(token.v)) return;
     const next = this.peek(1);
+    // std::vector 由受限 vector 解析器接管；其余 std::/STL 仍明确拒绝。
+    if (token.v === 'std' && next.v === '::' && this.peek(2).v === 'vector') return;
     let looksLikeTemplate = false;
     if (next.v === '<') {
       const second = this.peek(2);
@@ -215,9 +224,40 @@ class Parser {
     if (next.v === '::' || looksLikeTemplate) {
       this.errorAt(
         `暂不支持 C++ STL（${token.v}）`,
-        '本引擎只支持 C 子集与 C++ 的 new/delete/nullptr/bool；请用数组/手写结构代替 STL 容器。',
+        '本引擎只支持 C 子集与 C++ 的 new/delete/nullptr/bool，以及受限的 vector<int>。',
       );
     }
+  }
+
+  /** 模板上下文中把 >> 拆成两个 >，不改变普通右移表达式。 */
+  private consumeTemplateClose(): void {
+    const token = this.peek();
+    if (token.v === '>>') {
+      this.tokens.splice(this.pos, 1, { ...token, v: '>' }, { ...token, v: '>' });
+    }
+    this.expect('>');
+  }
+
+  /** 只接受 vector<int> / vector<vector<int>>。 */
+  private parseVectorType(): CType {
+    this.expect('vector');
+    this.expect('<');
+    let element: CType;
+    if (this.isKeyword(this.peek(), 'int')) {
+      this.next();
+      element = { kind: 'int' };
+    } else if (this.isKeyword(this.peek(), 'vector')) {
+      element = this.parseVectorType();
+      this.consumeTemplateClose();
+      return vectorOf(element, [0, 0]);
+    } else {
+      this.errorAt(
+        '当前动画只支持 vector<int> 与 vector<vector<int>>',
+        'vector<long long>/double/string 暂走真实编译或旧兼容路径。',
+      );
+    }
+    this.consumeTemplateClose();
+    return vectorOf(element);
   }
 
   // ----- 入口 --------------------------------------------------------------
@@ -226,6 +266,16 @@ class Parser {
     while (this.peek().k !== 'eof') {
       if (this.eat(';')) continue;
       const token = this.peek();
+      if (token.k === 'id' && token.v === 'using') {
+        this.next();
+        if (!this.isKeyword(this.peek(), 'namespace')) {
+          this.errorAt('当前只支持 using namespace std;', '请直接使用 std::vector 或去掉 using。');
+        }
+        this.next();
+        this.expectIdent('命名空间名');
+        this.expect(';');
+        continue;
+      }
       this.checkStlUsage(token);
       if (token.k === 'punct' && token.v === '#') {
         this.errorAt('预处理指令没有被处理', '请检查 # 指令是否写在行首。');
@@ -263,6 +313,7 @@ class Parser {
     let custom: CType | null = null;
     let sawAny = false;
     let isConst = false;
+    let autoType = false;
 
     for (;;) {
       const token = this.peek();
@@ -270,6 +321,7 @@ class Parser {
       const word = token.v;
       if (STORAGE_WORDS.has(word)) {
         sawAny = true;
+        if (word === 'auto') autoType = true;
         if (word !== 'inline') storage = word as DeclSpecs['storage'];
         this.next();
         continue;
@@ -322,6 +374,18 @@ class Parser {
       }
       if (word === 'union') {
         this.errorAt('暂不支持 union 类型', '请改用 struct 表达共享字段。');
+      }
+      if (word === 'std' && this.peek(1).v === '::' && this.peek(2).v === 'vector') {
+        sawAny = true;
+        this.next();
+        this.next();
+        custom = this.parseVectorType();
+        continue;
+      }
+      if (word === 'vector') {
+        sawAny = true;
+        custom = this.parseVectorType();
+        continue;
       }
       if (STL_WORDS.has(word)) {
         const next = this.peek(1);
@@ -380,7 +444,7 @@ class Parser {
       if (signedFlag) type.unsigned = false;
     }
     if (isConst) type = { ...type, isConst: true };
-    return { type, storage, hadType: true };
+    return { type, storage, hadType: true, autoType };
   }
 
   private parseStructType(): CType {
@@ -502,6 +566,8 @@ class Parser {
   private isDeclStart(): boolean {
     const token = this.peek();
     if (token.k !== 'id') return false;
+    if (token.v === 'vector') return true;
+    if (token.v === 'std' && this.peek(1).v === '::' && this.peek(2).v === 'vector') return true;
     if (TYPE_WORDS.has(token.v) || STORAGE_WORDS.has(token.v) || QUALIFIER_WORDS.has(token.v)) return true;
     return this.typedefs.has(token.v) || this.tagTypes.has(token.v);
   }
@@ -532,6 +598,9 @@ class Parser {
 
   private parseDeclarator(base: CType, allowAbstract: boolean): DeclaratorInfo {
     const startToken = this.peek();
+    if (base.kind === 'vector' && this.at('&')) {
+      this.errorAt('当前 vector 动画暂不支持引用声明', 'complex 引用/迭代器语义留到后续阶段；请先用值或下标访问。');
+    }
     const stars = this.parsePointerStars();
     if (this.at('(')) {
       const after = this.peek(1);
@@ -551,7 +620,8 @@ class Parser {
     for (let i = 0; i < stars; i += 1) type = ptrTo(type);
 
     let func: DeclaratorInfo['func'];
-    if (this.at('(')) {
+    // vector 名后的 (n, value) 是构造参数，不是函数参数。
+    if (this.at('(') && base.kind !== 'vector') {
       const parsed = this.parseParams();
       func = { params: parsed.params, variadic: parsed.variadic };
     } else if (this.at('[')) {
@@ -725,7 +795,8 @@ class Parser {
     let current = first;
     for (;;) {
       let init: Expr | undefined;
-      if (this.eat('=')) init = this.parseInitializer(current.type);
+      if (current.type.kind === 'vector') init = this.parseVariableInitializer(current.type);
+      else if (this.eat('=')) init = this.parseInitializer(current.type);
       const adjusted = this.inferArrayType(current, init);
       declarations.push({ decl: { ...current, type: adjusted }, init });
       if (!this.eat(',')) break;
@@ -780,6 +851,35 @@ class Parser {
       return { t: 'initList', items, ...this.loc(token) };
     }
     return this.parseAssignment();
+  }
+
+  private parseVectorArgs(type: CType, token: Token): VectorConstructExpr {
+    this.expect('(');
+    const args: Expr[] = [];
+    if (!this.at(')')) {
+      for (;;) {
+        args.push(this.parseAssignment());
+        if (this.eat(',')) continue;
+        break;
+      }
+    }
+    this.expect(')');
+    return { t: 'vectorConstruct', type, args, ...this.loc(token) };
+  }
+
+  /** vector 变量初始化：区分 (n,value)、{...}、= {...}、= other。 */
+  private parseVariableInitializer(type: CType): Expr | undefined {
+    if (type.kind === 'vector') {
+      if (this.at('(')) return this.parseVectorArgs(type, this.peek());
+      if (this.at('{')) return this.parseInitializer(type);
+      if (this.eat('=')) {
+        if (this.at('{')) return this.parseInitializer(type);
+        return this.parseAssignment();
+      }
+      return undefined;
+    }
+    if (this.eat('=')) return this.parseInitializer(type);
+    return undefined;
   }
 
   // ----- 语句 --------------------------------------------------------------
@@ -897,6 +997,10 @@ class Parser {
   private parseFor(): Stmt {
     const start = this.expect('for');
     this.expect('(');
+    const saved = this.pos;
+    const range = this.tryParseRangeHeader(start);
+    if (range) return range;
+    this.pos = saved;
     let init: Stmt | undefined;
     if (this.eat(';')) {
       init = undefined;
@@ -916,6 +1020,35 @@ class Parser {
     this.expect(')');
     const body = this.parseStatement();
     return { t: 'for', init, cond, step, body, ...this.loc(start) };
+  }
+
+  private tryParseRangeHeader(start: Token): RangeForStmt | null {
+    if (!this.isDeclStart() && !this.isKeyword(this.peek(), 'auto')) return null;
+    let specs: DeclSpecs;
+    try {
+      specs = this.parseDeclSpecs();
+    } catch {
+      return null;
+    }
+    const isRef = this.eat('&');
+    if (this.peek().k !== 'id') return null;
+    const nameToken = this.next();
+    if (!this.at(':')) return null;
+    this.next();
+    const range = this.parseAssignment();
+    this.expect(')');
+    const body = this.parseStatement();
+    const declType = specs.type.kind === 'vector' ? specs.type : { kind: 'int' as const };
+    return {
+      t: 'rangeFor',
+      declType,
+      declName: nameToken.v,
+      isRef,
+      isConst: Boolean(specs.type.isConst),
+      range,
+      body,
+      ...this.loc(start),
+    };
   }
 
   private parseSwitch(): Stmt {
@@ -965,8 +1098,7 @@ class Parser {
     const specs = this.parseDeclSpecs();
     if (specs.type.kind === 'void' && specs.storage !== 'typedef') {
       this.errorAt('不能声明 void 类型的局部变量', 'void 只能用于函数返回值或作为指针的基类型（void *）。');
-    }
-    const decls: VarDecl[] = [];
+    }    const decls: VarDecl[] = [];
     if (specs.storage === 'typedef') {
       for (;;) {
         const item = this.parseDeclarator(specs.type, false);
@@ -988,7 +1120,8 @@ class Parser {
     for (;;) {
       const item = this.parseDeclarator(specs.type, false);
       let init: Expr | undefined;
-      if (this.eat('=')) init = this.parseInitializer(item.type);
+      if (item.type.kind === 'vector') init = this.parseVariableInitializer(item.type);
+      else if (this.eat('=')) init = this.parseInitializer(item.type);
       const type = this.inferArrayType(item, init);
       decls.push({
         name: item.name,
@@ -1020,6 +1153,7 @@ class Parser {
   }
 
   private parseAssignment(): Expr {
+    if (this.at('{')) return this.parseInitializer({ kind: 'int' });
     const left = this.parseConditional();
     const token = this.peek();
     if (token.k === 'punct' && ['=', '+=', '-=', '*=', '/=', '%=', '<<=', '>>=', '&=', '^=', '|='].includes(token.v)) {
@@ -1261,6 +1395,24 @@ class Parser {
     }
     if (token.k !== 'id') {
       fail(token.file, token.line, `语法错误：表达式位置出现 "${token.v || '文件结束'}"`, '请检查表达式是否完整。');
+    }
+    if (token.v === 'vector' || (token.v === 'std' && this.peek(1).v === '::' && this.peek(2).v === 'vector')) {
+      const start = token;
+      if (token.v === 'std') {
+        this.next();
+        this.next();
+      }
+      const type = this.parseVectorType();
+      if (!this.at('(')) {
+        this.errorAt('vector 类型表达式需要构造参数', '例如 vector<int>(n, 0)。');
+      }
+      return this.parseVectorArgs(type, start);
+    }
+    if ((token.v === 'greater' || token.v === 'less') && this.peek(1).v === '<') {
+      this.errorAt(
+        `当前 vector sort 暂不支持 ${token.v}<int>() 比较器`,
+        '请使用有名纯比较函数，例如 bool cmp(int a,int b){ return a>b; }。',
+      );
     }
     this.next();
     if (token.v === 'nullptr') {
