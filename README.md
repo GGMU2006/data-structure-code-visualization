@@ -47,7 +47,7 @@
 
 1. 安装版：双击 `CodeVerse-Setup-1.3.0.exe`，选择目录并安装，然后从开始菜单启动。
 2. 便携版：把 `CodeVerse-1.3.0-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
-3. macOS：按芯片下载对应 DMG，把「星码 CodeVerse」拖入 Applications；首次右键「打开」。如果下载的是 ZIP，解压后同样拖入 Applications。
+3. macOS：按芯片下载对应 DMG，把「星码 CodeVerse」拖入 Applications；首次打开若被拦截，到「系统设置 → 隐私与安全性」点「仍要打开」。如果提示「已损坏」，在终端执行 `xattr -cr "/Applications/星码 CodeVerse.app"` 后重开。ZIP 版解压后同样拖入 Applications。
 4. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
