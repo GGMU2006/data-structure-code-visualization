@@ -28,19 +28,19 @@
 
 **下载地址**
 
-到 [GitHub Releases · v1.1.0](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.1.0) 下载：
+到 [GitHub Releases · v1.1.1](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.1.1) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.1.0.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.0/CodeVerse-Setup-1.1.0.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.1.0-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.0/CodeVerse-1.1.0-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| 安装版 | [CodeVerse-Setup-1.1.1.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.1/CodeVerse-Setup-1.1.1.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.1.1-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.1/CodeVerse-1.1.1-portable.exe) | 放到 U 盘/任意目录，双击即用 |
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.1.0.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.1.0-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+1. 安装版：双击 `CodeVerse-Setup-1.1.1.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.1.1-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
 3. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
@@ -84,7 +84,7 @@ pnpm.cmd dev              # 开发模式（Electron + Vite）
 
 ```powershell
 pnpm.cmd typecheck        # TypeScript 类型检查
-pnpm.cmd test             # 62 个测试文件、1121 个用例
+pnpm.cmd test             # 65 个测试文件、1136 个用例
 pnpm.cmd build            # 生产构建：dist/renderer + dist/main
 pnpm.cmd smoke            # 启动构建产物并截图到 docs/screenshots
 pnpm.cmd dist             # 打包 NSIS 安装版 + 便携版到 release/
@@ -260,7 +260,7 @@ CodeVerse 面向三类人：
 | C/C++ | 自研 C99 子集解释器 + 系统 g++（C++17 真实编译） |
 | Python | 捆绑 CPython 3.12 embeddable + `sys.settrace` |
 | 构建 | esbuild（主进程/引擎宿主）+ Vite（渲染层）+ electron-builder |
-| 测试 | Vitest，62 个测试文件、1121 个用例 |
+| 测试 | Vitest，65 个测试文件、1136 个用例 |
 
 ### 3.2 目录结构
 
@@ -322,7 +322,7 @@ explain.md   小白向思路
 
 ### 3.5 测试与质量
 
-- **1121 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
+- **1136 个用例**：引擎、内容一致性、场景/指令、播放器、Python 追踪。
 - 约 100 条算法用独立 JS 参考实现做随机输入交叉验证（确定性种子），不是只比对作者自己写的期望输出。
 - 关键用户路径有回归：算法导入编辑器、深链只消费一次、轨迹截断仍保留 stdout、图谱无结果恢复、损坏存储回退、OJ 样例适配、矩阵逻辑尺寸、楼梯/房屋规模。
 - 类型检查：`pnpm.cmd typecheck`；完整测试：`pnpm.cmd test`。
