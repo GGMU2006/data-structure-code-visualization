@@ -1,4 +1,5 @@
 import source from './main.cpp?raw';
+import vectorSource from './main-vector.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -10,6 +11,9 @@ export default defineAlgorithm({
   tags: ['DP', '双串', 'LeetCode 1143'],
   entry: 'main.cpp',
   files: { 'main.cpp': source },
+  variants: [
+    { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '4' },
+  ],
   input: {
     label: '输入格式：一行两个不含空格的字符串（长度 ≤ 50）',
     presets: [

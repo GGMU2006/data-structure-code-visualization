@@ -1,4 +1,5 @@
 import source from './main.cpp?raw';
+import vectorSource from './main-vector.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -10,6 +11,9 @@ export default defineAlgorithm({
   tags: ['非比较排序', '计数', '稳定'],
   entry: 'main.cpp',
   files: { 'main.cpp': source },
+  variants: [
+    { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '1 1 2 3 3 3 4 4' },
+  ],
   input: {
     label: '输入格式：第一行 n（0..64），第二行 n 个 0..63 的非负整数；超出范围会给出诊断并结束',
     presets: [

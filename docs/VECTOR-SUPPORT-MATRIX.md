@@ -9,7 +9,7 @@
 - ⚪ **未实现**：功能本身尚未实现；不能标成待验证。
 - ⛔ **明确不支持**：当前拒绝或留给后续批次。
 
-> 容器能显示不等于教学算法分镜已验收；算法教学分镜当前为 ⚪ 未实现。
+> 容器能显示不等于教学算法分镜已验收；算法教学分镜与五份 vector 写法变体均已单独验收。
 
 ## 类型
 
@@ -85,7 +85,7 @@
 | algorithm-knapsack | 0/1 背包二维 vector 写法 | ✅ | knapsack 测试 |
 | algorithm-merge-helper | 归并逆序对的辅助函数与 std::copy | ⛔ | 需后续函数/拷贝能力 |
 | algorithm-teaching | 重点算法教学分镜与讲义接入 | ✅ | F：计数/逆序对/LCS/背包/转置 |
-| vector-teaching-e2e | 五份教学样例的 vector 写法端到端验收 | ⚪ | 当前用定长数组演示算法，不冒充 vector 证据 |
+| vector-teaching-e2e | 五份教学样例的 vector 写法端到端验收 | ✅ | F：五个 vector 变体 + 页面切换 + 引擎/g++ 对照 |
 
 ## 二维与动画
 

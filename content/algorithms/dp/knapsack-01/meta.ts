@@ -1,4 +1,5 @@
 import source from './main.cpp?raw';
+import vectorSource from './main-vector.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -10,6 +11,9 @@ export default defineAlgorithm({
   tags: ['DP', '背包', '二维表'],
   entry: 'main.cpp',
   files: { 'main.cpp': source },
+  variants: [
+    { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '16' },
+  ],
   input: {
     label: '输入格式：第一行 n 与容量 cap（n≤10，cap≤200），接下来 n 行每行 w[i] v[i]',
     presets: [

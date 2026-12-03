@@ -1,4 +1,5 @@
 import source from './main.cpp?raw';
+import vectorSource from './main-vector.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -10,6 +11,9 @@ export default defineAlgorithm({
   tags: ['二维数组', '矩阵', '下标映射'],
   entry: 'main.cpp',
   files: { 'main.cpp': source },
+  variants: [
+    { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '1 4 \n2 5 \n3 6 ' },
+  ],
   input: {
     label: '输入格式：第一行 n m（1..8），接下来 n 行每行 m 个整数；超限会给出诊断并结束',
     presets: [

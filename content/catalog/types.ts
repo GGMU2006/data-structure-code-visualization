@@ -50,6 +50,17 @@ export interface Section {
   body: string;
 }
 
+/** 同一算法页的替代写法（例如数组版 / vector 版）。 */
+export interface AlgorithmVariant {
+  id: string;
+  label: string;
+  description?: string;
+  entry: string;
+  files: Record<string, string>;
+  input?: AlgorithmInput;
+  expectedOutput?: string;
+}
+
 export type Difficulty = 1 | 2 | 3;
 
 export interface AlgorithmMeta {
@@ -76,6 +87,8 @@ export interface AlgorithmMeta {
   related: string[];
   /** 关联手册章节 slug */
   chapter?: string;
+  /** 同一算法页可切换的替代代码写法 */
+  variants?: AlgorithmVariant[];
   /** 面向初学者的详细思路（由 content 构建期从 explain.md 注入） */
   beginner?: string;
   status: 'draft' | 'ready';

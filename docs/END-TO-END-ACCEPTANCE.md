@@ -1,7 +1,8 @@
 # 端到端验收记录（2026-12-04）
 
 > 基线：`feat/vector-stl-local`，`f02f287` + 本轮 E2E 修复。
-> 范围：本地构建、桌面应用启动、49 张 smoke 截图、关键算法页面、编辑器 vector 链路、打包后的未安装目录启动。
+> 范围：本地构建、桌面应用启动、54 张 smoke 截图、关键算法页面、编辑器 vector 链路、打包后的未安装目录启动。
+> 补充：五个教学样例新增“数组版 / vector 写法”切换，并完成浏览器与内存采样。
 > 未推送、未合并、未发布、未替换用户安装包。
 
 ## 环境
@@ -14,11 +15,11 @@
 ## 自动化
 
 - `pnpm typecheck`：通过
-- `pnpm test`：79 个测试文件，1272 通过，3 跳过（1275 项）
+- `pnpm test`：80 个测试文件，1280 通过，3 跳过（1283 项）
 - `node scripts/build.mjs`：通过
-- `pnpm smoke`：**49 / 49 张截图完成**
+- `pnpm smoke`：**54 / 54 张截图完成**
 - `electron-builder --win --dir --x64 --publish never`：通过
-- 打包后 `release-e2e/win-unpacked/星码 CodeVerse.exe` 启动成功，算法页、Python 模板页可运行
+- 打包后 `release-e2e/win-unpacked/星码 CodeVerse.exe` 启动成功，数组版/vector 版计数排序、Python 模板页可运行
 
 ## 关键链路
 
@@ -29,8 +30,9 @@
 | 计数排序 | 4 个分镜，4 个面板，最终输出 `1 1 2 3 3 3 4 4` |
 | 逆序对 | 16 个分镜，最终输出 `4`，末分镜 L45，阶段高亮延续 |
 | 矩阵转置 | 原矩阵/转置矩阵面板，最终输出 `1 4 / 2 5 / 3 6` |
+| 五个 vector 变体 | 同一页切换“数组版 / vector 写法”，最终输出与数组版一致 |
 | 编辑器自定义 vector | 14 步轨迹，最终输出 `3132`；矩阵面板与单个 `row` 面板 |
-| 打包应用 | 首页、计数排序、Python LCS 模板运行正常 |
+| 打包应用 | 首页、计数排序数组版/vector 版、Python LCS 模板运行正常 |
 
 ## 教学样例边界
 
@@ -49,8 +51,19 @@
   - `completed=true`
   - `truncated=true`
   - `limitsHit=traceBytes`
-  - TraceView 首次远跳/检查点命中：10000 步/300 对象约 2 ms / <1 ms
-- 这是引擎与 TraceView 测量；未完成浏览器首帧、峰值内存、完整应用链路性能采集。
+  - trace 约 16.7 MB；引擎耗时约 159 ms；进程 heap/RSS 增量约 34.7 / 58.2 MB
+- TraceView 首次远跳/检查点命中：10000 步/300 对象约 2 ms / <1 ms
+- 五个 vector 教学变体，渲染进程 `JSHeapUsedSize` 采样：
+
+| 变体 | 基线 | 采样峰值 | GC 后 |
+|---|---:|---:|---:|
+| 计数排序 | 13.8 MB | 28.6 MB | 12.3 MB |
+| 逆序对 | 12.8 MB | 25.3 MB | 12.6 MB |
+| 矩阵转置 | 13.1 MB | 26.2 MB | 12.2 MB |
+| LCS | 23.6 MB | 40.8 MB | 13.0 MB |
+| 0/1 背包 | 24.3 MB | 44.6 MB | 13.0 MB |
+
+测量方法：每页先 `HeapProfiler.collectGarbage`，加载 vector 变体后 3 秒内每 150 ms 采样，再 GC 读保留值。这是渲染进程 JS 堆，不是 RSS/系统峰值，采样也可能漏瞬时峰值。
 
 ## 验收结论
 
@@ -58,15 +71,16 @@
 
 已关闭：
 
-- E2E 本地构建、桌面启动、49 张 smoke
+- E2E 本地构建、桌面启动、54 张 smoke
 - 关键算法页与编辑器 vector 链路
 - 打包未安装目录启动与 Python 资源
 - 16 MiB 引擎预算截断
+- 五份教学样例的 `vector` 写法端到端验收（同一页面切换，输出与数组版/g++ 一致）
 
 仍未关闭：
 
-- 五份教学样例的 `vector` 写法端到端验收（矩阵 `vector-teaching-e2e` 仍为 ⚪）
 - 浏览器首帧、峰值内存、完整应用链路性能测量
+  - 已补渲染进程 JS 堆采样：五个 vector 变体峰值 25.3–44.6 MB，GC 后 12.2–13.0 MB；不是 RSS/系统峰值
 - 版本号仍为 1.1.2；1.3 版本升级、release notes、安装包/发布和用户确认均未执行
 
 ## 证据
@@ -75,5 +89,6 @@
 - `docs/screenshots/46-algo-count-sort.png`
 - `docs/screenshots/47-algo-inversion.png`
 - `docs/screenshots/48-algo-transpose.png`
+- `docs/screenshots/49-algo-count-vector.png` 至 `53-algo-knapsack-vector.png`
 - `docs/f-count-storyboard.png`
 - `docs/f-inversion-storyboard.png`

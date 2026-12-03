@@ -1,4 +1,5 @@
 import source from './main.cpp?raw';
+import vectorSource from './main-vector.cpp?raw';
 import { defineAlgorithm } from '@content/catalog/define';
 
 export default defineAlgorithm({
@@ -10,6 +11,9 @@ export default defineAlgorithm({
   tags: ['归并排序', '逆序对', '分治'],
   entry: 'main.cpp',
   files: { 'main.cpp': source },
+  variants: [
+    { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '4' },
+  ],
   input: {
     label: '输入格式：第一行 n（0..64），第二行 n 个整数；n 超限会给出诊断并结束',
     presets: [

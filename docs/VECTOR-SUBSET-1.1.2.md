@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 83 项：72 项已验证、0 项待验证、1 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 83 项：73 项已验证、0 项待验证、0 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -179,6 +179,17 @@ D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 - 至少 4 条 `@note`、3 处 `@focus`。
 - `explain.md` 小白思路与算法 sections。
 - 真实 g++ 对照。
+- 同一页面“数组版 / vector 写法”切换。
+
+vector 变体：
+
+- `sort/count`：`vector<int> A/B/C`
+- `sort/inversion`：`vector<int> A/tmp`，递归参数用 vector 引用
+- `array-string/matrix-transpose`：`vector<vector<int>> A/B`
+- `dp/lcs`：`vector<vector<int>> dp`
+- `dp/knapsack-01`：`vector<vector<int>> dp`
+
+五个变体都通过页面切换、行/矩阵面板、分镜、边界输入、g++ 与引擎输出一致验收。
 
 播放器新增“教学分镜”：
 
@@ -196,7 +207,7 @@ D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 - 逆序对：`n 0..64`；超限在递归前诊断。
 - 矩阵转置：`n,m 1..8`；超限在写 B 前诊断。
 
-> 这三个算法及 LCS/背包的教学 `main.cpp` 当前使用定长 C 数组，验证的是“算法教学分镜与讲义接入”；“五份样例改用 vector 写法的端到端验收”在矩阵中单列为 ⚪，不用静态数组冒充 vector 证据。
+> 教学 `main.cpp` 保留定长 C 数组版；同一算法页新增“vector 写法”切换。五个 vector 变体均通过页面切换、引擎、g++ 和回放验收，不改变数组版讲法。
 
 g++ 对照：
 
@@ -206,7 +217,19 @@ g++ 对照：
 | 逆序对 | `4` |
 | 矩阵转置 | `1 4 / 2 5 / 3 6` |
 | LCS | `4` |
-| 0/1 背包 | `8` |
+| 0/1 背包 | `16` |
+
+浏览器内存采样（每页先 GC，加载 vector 变体后 3 秒内每 150 ms 采样 `JSHeapUsedSize`）：
+
+| 变体 | 基线 | 采样峰值 | GC 后保留 |
+|---|---:|---:|---:|
+| 计数排序 | 13.8 MB | 28.6 MB | 12.3 MB |
+| 逆序对 | 12.8 MB | 25.3 MB | 12.6 MB |
+| 矩阵转置 | 13.1 MB | 26.2 MB | 12.2 MB |
+| LCS | 23.6 MB | 40.8 MB | 13.0 MB |
+| 0/1 背包 | 24.3 MB | 44.6 MB | 13.0 MB |
+
+这是渲染进程 JS 堆采样，不是进程 RSS 或系统峰值；采样间隔可能漏掉瞬时峰值。
 
 讲义接入：
 
@@ -327,7 +350,7 @@ DE 复核修复：
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **79 个测试文件、1272 个测试通过、3 个跳过（1275 项）**
+- 全量 **80 个测试文件、1280 个测试通过、3 个跳过（1283 项）**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

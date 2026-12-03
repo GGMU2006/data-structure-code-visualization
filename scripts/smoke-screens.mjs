@@ -63,6 +63,11 @@ const SHOTS = [
   { file: '46-algo-count-sort.png', query: 'route=algorithm&id=sort/count', wait: 5200 },
   { file: '47-algo-inversion.png', query: 'route=algorithm&id=sort/inversion', wait: 5600 },
   { file: '48-algo-transpose.png', query: 'route=algorithm&id=array-string/matrix-transpose', wait: 5200 },
+  { file: '49-algo-count-vector.png', query: 'route=algorithm&id=sort/count&variant=vector', wait: 5200 },
+  { file: '50-algo-inversion-vector.png', query: 'route=algorithm&id=sort/inversion&variant=vector', wait: 5600 },
+  { file: '51-algo-transpose-vector.png', query: 'route=algorithm&id=array-string/matrix-transpose&variant=vector', wait: 5200 },
+  { file: '52-algo-lcs-vector.png', query: 'route=algorithm&id=dp/lcs&variant=vector', wait: 6200 },
+  { file: '53-algo-knapsack-vector.png', query: 'route=algorithm&id=dp/knapsack-01&variant=vector', wait: 6200 },
 ];
 
 let failed = 0;

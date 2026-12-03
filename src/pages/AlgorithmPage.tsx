@@ -29,7 +29,23 @@ export function AlgorithmPage({
   sampleLabel?: string;
 }) {
   const { navigate } = useRouter();
-  const meta = getAlgorithm(id);
+  const baseMeta = getAlgorithm(id);
+  const initialVariant = new URLSearchParams(window.location.search).get('variant') ?? 'base';
+  const [variantId, setVariantId] = useState(initialVariant);
+  const activeVariant = baseMeta?.variants?.find((variant) => variant.id === variantId);
+  const meta = useMemo(() => {
+    if (!baseMeta) return undefined;
+    if (!activeVariant) return baseMeta;
+    return {
+      ...baseMeta,
+      files: activeVariant.files,
+      entry: activeVariant.entry,
+      input: activeVariant.input ?? baseMeta.input,
+      expectedOutput: activeVariant.expectedOutput ?? baseMeta.expectedOutput,
+      variants: baseMeta.variants,
+    };
+  }, [baseMeta, activeVariant]);
+  const metaKey = `${id}:${activeVariant?.id ?? 'base'}`;
   const sampleActive = sampleInput !== undefined;
 
   const [trace, setTrace] = useState<Trace | null>(null);
@@ -43,13 +59,14 @@ export function AlgorithmPage({
     if (sampleInput !== undefined) return sampleInput;
     const presetIndex = meta.input?.defaultIndex ?? 0;
     return savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? '');
-  }, [meta?.id, sampleInput]);
+  }, [metaKey, sampleInput]);
   const reqRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!meta) return;
     setInput(defaultInput);
-  }, [meta?.id, defaultInput]);
+    setTrace(null);
+  }, [metaKey, defaultInput]);
 
   const run = useCallback(
     async (stdin: string) => {
@@ -93,7 +110,7 @@ export function AlgorithmPage({
   useEffect(() => {
     if (!meta) return;
     void run(defaultInput);
-  }, [meta?.id, defaultInput, run]);
+  }, [metaKey, defaultInput, run]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -178,6 +195,29 @@ export function AlgorithmPage({
           </NeonButton>
         </div>
       </header>
+
+      {meta.variants && meta.variants.length > 0 && (
+        <div className="algo-variant-switch" aria-label="代码写法">
+          <span className="algo-variant-switch__label">代码写法</span>
+          <button
+            type="button"
+            className={`algo-variant-switch__item${activeVariant ? '' : ' is-active'}`}
+            onClick={() => setVariantId('base')}
+          >
+            数组版
+          </button>
+          {meta.variants.map((variant) => (
+            <button
+              key={variant.id}
+              type="button"
+              className={`algo-variant-switch__item${activeVariant?.id === variant.id ? ' is-active' : ''}`}
+              onClick={() => setVariantId(variant.id)}
+            >
+              {variant.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div className="player__error">
