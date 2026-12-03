@@ -2,6 +2,9 @@ name: Build macOS
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -38,10 +41,22 @@ jobs:
       - name: Build renderer/main
         run: pnpm build
 
-      - name: Package unsigned DMG + ZIP
+      - name: Package ad-hoc signed DMG + ZIP
         run: pnpm exec electron-builder --mac dmg zip --${{ matrix.arch }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # 没有这一步兜底，就会出现 1.1.2 那种「整包无签名 → 测试者看到已损坏」的事故
+      - name: Verify ad-hoc signature
+        run: |
+          set -euo pipefail
+          APP="$(/usr/bin/find release -maxdepth 2 -name '*.app' -print -quit)"
+          test -n "$APP" || { echo "没找到 .app，release 目录内容："; /bin/ls -la release; exit 1; }
+          echo "app = $APP"
+          test -f "$APP/Contents/_CodeSignature/CodeResources" || { echo "缺少签名封条 _CodeSignature/CodeResources"; exit 1; }
+          /usr/bin/codesign -dv --verbose=4 "$APP" 2>&1 | tee codesign-info.txt
+          grep -q 'Signature=adhoc' codesign-info.txt || { echo "不是 ad-hoc 签名"; exit 1; }
+          /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP" || echo "::warning::deep 校验有告警（不影响 ad-hoc 分发，见上方输出）"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4

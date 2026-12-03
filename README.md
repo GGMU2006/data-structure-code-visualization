@@ -28,25 +28,25 @@
 
 **下载地址**
 
-到 [GitHub Releases · v1.1.2](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.1.2) 下载：
+到 [GitHub Releases · v1.3.0](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.3.0) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.1.2.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-Setup-1.1.2.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.1.2-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-portable.exe) | 放到 U 盘/任意目录，双击即用 |
-| macOS Apple Silicon（测试版） | [CodeVerse-1.1.2-mac-arm64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-arm64.dmg) | M1/M2/M3/M4，macOS 11+ |
-| macOS Intel（测试版） | [CodeVerse-1.1.2-mac-x64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-x64.dmg) | Intel Mac，macOS 11+ |
+| 安装版 | [CodeVerse-Setup-1.3.0.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.3.0/CodeVerse-Setup-1.3.0.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.3.0-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.3.0/CodeVerse-1.3.0-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| macOS Apple Silicon（测试版） | [CodeVerse-1.3.0-mac-arm64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.3.0/CodeVerse-1.3.0-mac-arm64.dmg) | M1/M2/M3/M4，macOS 11+ |
+| macOS Intel（测试版） | [CodeVerse-1.3.0-mac-x64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.3.0/CodeVerse-1.3.0-mac-x64.dmg) | Intel Mac，macOS 11+ |
 
-> macOS 包是本轮新增的**测试版**：已通过 CI 打包与包结构检查，但还没有在真实 Mac 上做完整人工验收。欢迎试用后反馈启动、Python 运行、窗口交互等问题。
+> macOS 包仍是**测试版**：已完成 ad-hoc 自签和 CI 签名门禁，但未做 Developer ID 签名/公证，也未完成 1.3 包在真实 Mac 上的完整人工验收。欢迎反馈启动、Python 运行和窗口交互问题。
 
-> macOS 包同样未签名、未公证。首次打开请右键应用 →「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」；不要在终端关闭 Gatekeeper。ZIP 版可从同一 Release 下载。
+> macOS 包为 ad-hoc 自签、未公证。首次打开若出现「Apple 无法验证」，请到「系统设置 → 隐私与安全性」点「仍要打开」；若提示「已损坏」，在终端执行 `xattr -cr "/Applications/星码 CodeVerse.app"` 后重开。ZIP 版可从同一 Release 下载。
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.1.2.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.1.2-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+1. 安装版：双击 `CodeVerse-Setup-1.3.0.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.3.0-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
 3. macOS：按芯片下载对应 DMG，把「星码 CodeVerse」拖入 Applications；首次右键「打开」。如果下载的是 ZIP，解压后同样拖入 Applications。
 4. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 

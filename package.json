@@ -1,7 +1,7 @@
 {
   "name": "codeverse",
   "productName": "星码 CodeVerse",
-  "version": "1.1.2",
+  "version": "1.3.0",
   "private": true,
   "description": "星码 CodeVerse — 纯 Vibe Coding 的免费开源数据结构与算法可视化桌面应用（学习 / 408 / 期末 / OJ 专题）",
   "author": {
