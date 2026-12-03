@@ -99,8 +99,8 @@ export function ConceptPage({ id }: { id: string }) {
     const stdin = meta.input?.presets[presetIndex]?.text ?? '';
     const files = Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }));
     const capability = analyzeCppProject(files, meta.entry);
-    if (capability.mode === 'real') {
-      setError(capability.reason ?? '这段讲义代码需要真实编译器，当前页面不提供动画执行。');
+    if (capability.entryKind === 'mixed') {
+      setError(capability.reason ?? '这段讲义代码混合使用了新 vector 与旧 STL，当前页面不提供动画执行。');
       setRunning(false);
       return;
     }
