@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     name: macOS ${{ matrix.arch }}
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
