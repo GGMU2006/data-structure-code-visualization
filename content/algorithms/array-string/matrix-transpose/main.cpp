@@ -8,6 +8,10 @@ int main() {
     // @note 输入 n 行 m 列的原矩阵
     int n, m;
     cin >> n >> m;
+    if (n < 1 || n > 8 || m < 1 || m > 8) {
+        cout << "n 和 m 必须在 1..8 之间" << endl;
+        return 0;
+    }
     // @note 先按行优先读入原矩阵 A
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < m; j++) cin >> A[i][j];

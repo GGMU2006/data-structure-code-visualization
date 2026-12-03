@@ -48,6 +48,10 @@ void mergeSort(int left, int right) {
 int main() {
     int n;
     cin >> n;
+    if (n < 0 || n > 64) {
+        cout << "n 必须在 0..64 之间" << endl;
+        return 0;
+    }
     for (int i = 0; i < n; i++) cin >> A[i];
     mergeSort(0, n - 1);
     // @kind answer

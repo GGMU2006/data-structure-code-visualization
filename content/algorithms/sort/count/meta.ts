@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：第一行 n，第二行 n 个非负整数（值域不要过大）',
+    label: '输入格式：第一行 n（0..64），第二行 n 个 0..63 的非负整数；超出范围会给出诊断并结束',
     presets: [
       { name: '含重复元素（8 个）', text: '8\n4 1 3 4 3 2 1 3' },
       { name: '已经有序（6 个）', text: '6\n1 2 3 4 5 6' },

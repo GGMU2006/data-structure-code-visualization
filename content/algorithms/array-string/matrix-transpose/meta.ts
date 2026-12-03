@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：第一行 n m，接下来 n 行每行 m 个整数',
+    label: '输入格式：第一行 n m（1..8），接下来 n 行每行 m 个整数；超限会给出诊断并结束',
     presets: [
       { name: '2×3 矩阵', text: '2 3\n1 2 3\n4 5 6' },
       { name: '3×3 矩阵', text: '3 3\n1 2 3\n4 5 6\n7 8 9' },

@@ -8,9 +8,17 @@ int A[64], B[64], C[64];
 int main() {
     int n;
     cin >> n;
+    if (n < 0 || n > 64) {
+        cout << "n 必须在 0..64 之间" << endl;
+        return 0;
+    }
     int mx = 0;
     for (int i = 0; i < n; i++) {
         cin >> A[i];
+        if (A[i] < 0 || A[i] > 63) {
+            cout << "A[i] 必须在 0..63 之间" << endl;
+            return 0;
+        }
         if (A[i] > mx) mx = A[i];
     }
     // @note 计数排序不比较元素，先把每个值出现的次数统计到 C 数组

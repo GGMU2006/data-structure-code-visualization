@@ -62,7 +62,7 @@ describe('vector 唯一支持矩阵', () => {
     const counts = vectorSupportCounts();
     expect(counts.verified).toBeGreaterThan(0);
     expect(counts.pending).toBe(0);
-    expect(counts.unimplemented).toBe(0);
+    expect(counts.unimplemented).toBe(1);
     expect(counts.unsupported).toBeGreaterThan(0);
   });
 });

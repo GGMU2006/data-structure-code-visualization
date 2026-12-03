@@ -11,7 +11,7 @@ export default defineAlgorithm({
   entry: 'main.cpp',
   files: { 'main.cpp': source },
   input: {
-    label: '输入格式：第一行 n，第二行 n 个整数',
+    label: '输入格式：第一行 n（0..64），第二行 n 个整数；n 超限会给出诊断并结束',
     presets: [
       { name: '混合序列（5 个）', text: '5\n3 2 1 5 4' },
       { name: '完全逆序（5 个）', text: '5\n5 4 3 2 1' },

@@ -9,6 +9,7 @@ import { VariableStrip } from './VariableStrip';
 import { TraceStatus } from './TraceStatus';
 import { describeOperation } from './operation';
 import { buildPanel } from '@/viz/buildPanel';
+import { activeStoryBeatIndex, buildStoryBeats } from '@/viz/storyboard';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
 import { buildStepChanges, EMPTY_CHANGES } from '@/viz/changes';
@@ -137,18 +138,8 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
   }, [player, trace.steps.length]);
 
   const note = step?.explain?.note;
-  const storyBeats = useMemo(() => {
-    const beats: Array<{ raw: number; line: number; note: string }> = [];
-    let previous = '';
-    for (const item of trace.steps) {
-      const text = item.explain?.note?.trim();
-      if (!text || text === previous) continue;
-      previous = text;
-      beats.push({ raw: item.i, line: item.line, note: text });
-      if (beats.length >= 10) break;
-    }
-    return beats;
-  }, [trace]);
+  const storyBeats = useMemo(() => buildStoryBeats(trace), [trace]);
+  const activeStoryBeat = useMemo(() => activeStoryBeatIndex(storyBeats, player.index), [player.index, storyBeats]);
   const stats = trace.stats;
   const split = useSettings((state) => state.codeVizSplit);
   const setSplit = useSettings((state) => state.setCodeVizSplit);
@@ -225,14 +216,14 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
           <div className="player__storyboard" aria-label="教学分镜">
             <header className="player__storyboard-head">
               <span>教学分镜</span>
-              <span className="dim">点击跳到对应讲解</span>
+              <span className="dim">{storyBeats.length} 个阶段 · 点击跳到对应讲解</span>
             </header>
             <div className="player__storyboard-list">
               {storyBeats.map((beat, index) => (
                 <button
                   key={`${beat.raw}-${index}`}
                   type="button"
-                  className={`player__storyboard-beat${player.index === beat.raw ? ' is-active' : ''}`}
+                  className={`player__storyboard-beat${activeStoryBeat === index ? ' is-active' : ''}`}
                   onClick={() => player.jumpToRaw(beat.raw)}
                   title={`第 ${beat.raw + 1} 步 · L${beat.line}`}
                 >
