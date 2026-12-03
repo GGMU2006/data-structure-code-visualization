@@ -65,6 +65,8 @@ export interface Obj {
   type: string;
   elems?: Val[];
   rows?: Val[][];
+  /** 新二维模型：外层行对象 id；与 rows（单元格内容）区分 */
+  rowIds?: ObjId[];
   fields?: Record<string, Val>;
   /** 符号化地址，如 @0x1A */
   addr?: string;

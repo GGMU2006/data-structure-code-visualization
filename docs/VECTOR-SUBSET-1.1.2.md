@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 75 项：61 项已验证、0 项待验证、4 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 80 项：67 项已验证、0 项待验证、3 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -105,7 +105,7 @@ C 复核收尾：
 - C02：`capacity` 检查参数个数，`a.capacity(++x)` 不再忽略副作用。
 - C03：insert/erase 返回位置使用合法即时解引用验收，不再把内部指针表示当作用户 `int*` 赋值依据。
 
-> D2 已交付；下一步 D3 不规则行。暂不扩展迭代器。
+> D3 已交付；下一步 E 行视图/面板身份/差分与性能。暂不扩展迭代器。
 
 ## D1：矩形二维边界
 
@@ -120,7 +120,7 @@ C 复核收尾：
 
 回归见 `tests/engine/vector-d1-boundaries.test.ts`。
 
-D3 不规则行仍未实现，矩阵状态为 ⚪。
+D3 不规则行已交付，见下文。
 
 ## D2：矩形行遍历
 
@@ -132,7 +132,7 @@ D3 不规则行仍未实现，矩阵状态为 ⚪。
 - 嵌套行/元素遍历：`for(auto& row : dp) for(auto& x : row)`。
 - 空行、零行、`row.size()/empty()/front()/back()`。
 - 行视图生命周期在循环作用域结束时销毁。
-- 行长度变化、行整体赋值明确拒绝，留到 D3。
+- 行长度变化、行整体赋值已由 D3 支持。
 
 回归见 `tests/engine/vector-d2-row-range.test.ts`。
 
@@ -142,7 +142,28 @@ D2 复核收尾：
 - R02：行元素引用绑定矩阵 shapeVersion，父矩阵整体赋值后旧引用写入明确失效。
 - R03：const 行的 `for(auto x:row)` 只复制值，副本可修改；`for(auto& x:row)` 仍继承只读。
 
-D3 不规则行仍未实现。
+## D3：不规则行
+
+数据结构：
+
+- 外层 `matrix` 保存 `rowIds: ObjId[]`，不保存固定列数。
+- 每行是独立 `vector<int>` 对象，行 id 稳定。
+- 外层 `clear` 销毁所属行，旧行/元素引用失效。
+- 复制矩阵、`push_back(row)` 都深复制行对象。
+
+已完成：
+
+- `[[], [1,2], [3]]` 不规则行共存。
+- `dp[i] = row` 保持行 id，旧元素引用失效，其他行引用不受影响。
+- 行 `push_back/resize/clear` 只改变该行。
+- 外层 `push_back(row)`、`resize`、`clear`。
+- 外层整体赋值、复制矩阵深复制。
+- 按各行真实长度显示，面板/回放不补零。
+- 元素预算按各行实际元素数求和。
+
+回归见 `tests/engine/vector-d3-ragged.test.ts`。
+
+D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 
 ## Trace 兼容与预算
 
@@ -182,7 +203,7 @@ D3 不规则行仍未实现。
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **74 个测试文件、1226 个测试通过**
+- 全量 **75 个测试文件、1233 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

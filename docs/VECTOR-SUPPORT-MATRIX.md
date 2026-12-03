@@ -98,7 +98,12 @@
 | twoD-index-side-effect | 二维下标副作用只发生一次 | ✅ | D1 回归 |
 | twoD-dynamic-shape | 二维整体赋值后所有别名读取动态尺寸 | ✅ | B02 回归 |
 | twoD-row-range | for (auto& row : dp) 行遍历 | ✅ | D2 回归 + R01–R03 |
-| twoD-ragged | 不规则行/动态 push_back 行 | ⚪ | D3 待实现 |
+| twoD-row-assign | dp[i] = row 行赋值保持行对象 id | ✅ | D3 回归 |
+| twoD-row-resize | 行 push/resize/clear 扩缩容 | ✅ | D3 回归 |
+| twoD-outer-push | dp.push_back(row) 深复制追加 | ✅ | D3 回归 |
+| twoD-outer-clear | dp.clear 结束行生命周期 | ✅ | D3 回归 |
+| twoD-row-budget | 按各行真实元素数求和预算 | ✅ | D3 行操作预算 |
+| twoD-ragged | 不规则行/动态 push_back 行 | ✅ | D3 回归 |
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |
 | anim-replay | 前进/后退/跳步回放 | ✅ | 浏览器 V01 / V08 |
 | anim-trace-budget | 16 MiB 录制预算与截断状态 | ✅ | trace byte budget / VFR |

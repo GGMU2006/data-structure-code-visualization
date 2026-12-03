@@ -11,6 +11,7 @@ import type { CType, StructDef } from './ast';
 import type { CValue } from './values';
 import {
   arrayElemType,
+  convertValue,
   defaultValue,
   makePtr,
   nullPtr,
@@ -42,6 +43,10 @@ export interface HeapObject {
   rowIndex?: number;
   rowLength?: number;
   rowShapeVersion?: number;
+  /** 新二维模型：外层拥有独立行对象，行对象 id 稳定。 */
+  rowIds?: ObjId[];
+  /** 行对象所属外层矩阵与当前行号（仅用于展示/定位）。 */
+  parentMatrixId?: ObjId;
   cap?: number;
   tag?: string;
   scalar?: CValue;
@@ -136,6 +141,13 @@ export class Heap {
   touch(obj: HeapObject): void {
     obj.ver += 1;
     if (obj.alive) this.dirty.add(obj.id);
+    if (obj.parentMatrixId !== undefined) {
+      const parent = this.objects.get(obj.parentMatrixId);
+      if (parent?.alive) {
+        parent.ver += 1;
+        this.dirty.add(parent.id);
+      }
+    }
   }
 
   get(id: ObjId, loc: HeapLoc = this.loc()): HeapObject {
@@ -254,22 +266,95 @@ export class Heap {
     options: AllocOptions,
   ): CValue {
     const safeDims = dims.length > 0 ? dims.map((d) => Math.max(0, Math.floor(d))) : [0];
+    if (safeDims.length >= 2) {
+      return this.allocateMatrixRows(type, safeDims[0], new Array(safeDims[1]).fill(fill), options);
+    }
     const count = product(safeDims);
     const elems: CValue[] = [];
     for (let i = 0; i < count; i += 1) elems.push(fill);
     const obj = this.addObject({
-      kind: safeDims.length >= 2 ? 'matrix' : 'vector',
+      kind: 'vector',
       type: typeName(type),
       elems,
       dims: safeDims,
-      cap: safeDims.length >= 2 ? safeDims[0] : count,
-      elemType: type.base?.kind === 'vector' ? (type.base.base ?? { kind: 'int' }) : (type.base ?? { kind: 'int' }),
+      cap: count,
+      elemType: type.base ?? { kind: 'int' },
       isHeap: options.isHeap ?? false,
       origin: options.origin,
       frameDepth: options.frameDepth,
       ownedIds: [],
     });
     return objValue(obj.id, type);
+  }
+
+  /** 新二维模型：外层只保存 rowIds，每行是独立 vector<int> 对象。 */
+  allocateMatrixRows(type: CType, rowCount: number, values: CValue[], options: AllocOptions): CValue {
+    const n = Math.max(0, Math.floor(rowCount));
+    const leaf = type.base?.base ?? { kind: 'int' as const };
+    const outer = this.addObject({
+      kind: 'matrix',
+      type: typeName(type),
+      dims: [n],
+      cap: n,
+      elemType: leaf,
+      isHeap: options.isHeap ?? false,
+      origin: options.origin,
+      frameDepth: options.frameDepth,
+      ownedIds: [],
+      rowIds: [],
+    });
+    for (let rowIndex = 0; rowIndex < n; rowIndex += 1) {
+      const rowId = this.addRowObject(values, leaf, options.frameDepth, outer.id, rowIndex, false);
+      outer.rowIds!.push(rowId);
+      outer.ownedIds!.push(rowId);
+    }
+    this.touch(outer);
+    return objValue(outer.id, type);
+  }
+
+  addRowObject(
+    values: CValue[],
+    leaf: CType,
+    frameDepth: number,
+    parentMatrixId: ObjId | undefined,
+    rowIndex: number,
+    isHeap: boolean,
+  ): ObjId {
+    const elems = values.map((value) => convertValue(value, leaf, '', 0));
+    const row = this.addObject({
+      kind: 'vector',
+      type: typeName({ kind: 'vector', base: leaf }),
+      elems,
+      dims: [elems.length],
+      cap: elems.length,
+      elemType: leaf,
+      isHeap,
+      frameDepth,
+      ownedIds: [],
+      parentMatrixId,
+      rowIndex,
+    });
+    return row.id;
+  }
+
+  /** 外层 append：深复制传入行，不共享可变行。 */
+  appendRow(outer: HeapObject, source: HeapObject, loc: HeapLoc): ObjId {
+    const rowId = this.addRowObject(
+      source.elems ?? [],
+      outer.elemType ?? { kind: 'int' },
+      outer.frameDepth,
+      outer.id,
+      outer.rowIds?.length ?? 0,
+      false,
+    );
+    outer.rowIds ??= [];
+    outer.ownedIds ??= [];
+    outer.rowIds.push(rowId);
+    outer.ownedIds.push(rowId);
+    outer.cap = Math.max(outer.cap ?? 0, outer.rowIds.length);
+    outer.shapeVersion = (outer.shapeVersion ?? 0) + 1;
+    this.touch(outer);
+    return rowId;
   }
 
   /** 堆内存块：malloc/new 出来的裸对象，首次访问时按指针元素类型物化。 */
@@ -604,6 +689,32 @@ export class Heap {
     if (src.rowOf !== undefined && src.rowIndex !== undefined && src.rowLength !== undefined) {
       return this.cloneRow(src.rowOf, src.rowIndex, src.rowLength, frameDepth, loc);
     }
+    if (src.rowIds) {
+      const outer = this.addObject({
+        kind: 'matrix',
+        type: src.type,
+        dims: src.dims ? [...src.dims] : undefined,
+        cap: src.cap,
+        elemType: src.elemType,
+        isHeap: src.isHeap,
+        origin: src.origin,
+        frameDepth,
+        ownedIds: [],
+        rowIds: [],
+      });
+      for (const rowId of src.rowIds) {
+        const row = this.get(rowId, loc);
+        const cloned = this.cloneObjectTree(objValue(row.id, { kind: 'vector', base: row.elemType ?? { kind: 'int' }, dims: row.dims ?? [row.elems?.length ?? 0] }), frameDepth, loc);
+        if (cloned.k === 'obj') {
+          const rowObj = this.get(cloned.id, loc);
+          rowObj.parentMatrixId = outer.id;
+          rowObj.rowIndex = outer.rowIds!.length;
+          outer.rowIds!.push(cloned.id);
+          outer.ownedIds!.push(cloned.id);
+        }
+      }
+      return objValue(outer.id, { ...value.t, base: { kind: 'vector', base: src.elemType ?? { kind: 'int' } } });
+    }
     const obj = this.addObject({
       kind: src.kind,
       type: src.type,
@@ -686,6 +797,51 @@ export class Heap {
         this.copyVectorInto(dst, this.get(temp.id, loc), loc);
         this.destroyIfAlive(temp.id);
       }
+      return;
+    }
+    if (src.rowIds) {
+      for (const childId of dst.ownedIds ?? []) this.destroyIfAlive(childId);
+      dst.kind = 'matrix';
+      dst.type = src.type;
+      dst.dims = src.dims ? [...src.dims] : undefined;
+      dst.cap = src.cap;
+      dst.elemType = src.elemType;
+      dst.elems = undefined;
+      dst.rowIds = [];
+      dst.ownedIds = [];
+      dst.shapeVersion = (dst.shapeVersion ?? 0) + 1;
+      for (const rowId of src.rowIds) {
+        const row = this.get(rowId, loc);
+        const cloned = this.cloneObjectTree(objValue(row.id, { kind: 'vector', base: row.elemType ?? { kind: 'int' }, dims: row.dims ?? [row.elems?.length ?? 0] }), dst.frameDepth, loc);
+        if (cloned.k === 'obj') {
+          const rowObj = this.get(cloned.id, loc);
+          rowObj.parentMatrixId = dst.id;
+          rowObj.rowIndex = dst.rowIds.length;
+          dst.rowIds.push(cloned.id);
+          dst.ownedIds!.push(cloned.id);
+        }
+      }
+      this.touch(dst);
+      return;
+    }
+    if (dst.rowIds) {
+      // 兼容旧扁平 matrix 来源：迁移为独立行。
+      const cols = src.dims?.[1] ?? 0;
+      const rows = src.dims?.[0] ?? 0;
+      const values: CValue[][] = [];
+      for (let r = 0; r < rows; r += 1) values.push((src.elems ?? []).slice(r * cols, r * cols + cols));
+      for (const childId of dst.ownedIds ?? []) this.destroyIfAlive(childId);
+      dst.rowIds = [];
+      dst.ownedIds = [];
+      dst.dims = [rows];
+      dst.cap = rows;
+      dst.shapeVersion = (dst.shapeVersion ?? 0) + 1;
+      for (let r = 0; r < rows; r += 1) {
+        const rowId = this.addRowObject(values[r] ?? [], dst.elemType ?? { kind: 'int' }, dst.frameDepth, dst.id, r, false);
+        dst.rowIds.push(rowId);
+        dst.ownedIds!.push(rowId);
+      }
+      this.touch(dst);
       return;
     }
     if (dst.id === src.id) return;
@@ -785,6 +941,17 @@ export class Heap {
         if (value !== undefined) fields[key] = toTraceVal(value);
       }
       base.fields = fields;
+      return base;
+    }
+    if (obj.rowIds) {
+      const rowIds = [...obj.rowIds];
+      base.rowIds = rowIds;
+      const rows: Val[][] = [];
+      for (const rowId of rowIds) {
+        const row = this.get(rowId, { file: '', line: 0 });
+        rows.push((row.elems ?? []).map(toTraceVal));
+      }
+      base.rows = rows;
       return base;
     }
     if (obj.elems) {

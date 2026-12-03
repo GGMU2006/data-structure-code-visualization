@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runC } from '@engine/cinterp';
 import { createTraceView } from '@shared/trace';
-import type { Trace } from '@shared/trace';
+import type { Obj, Trace } from '@shared/trace';
 
 const PREAMBLE = `#include <vector>
 #include <iostream>
@@ -154,16 +154,11 @@ int main(){ vector<vector<int>> a(1,vector<int>(2,3)); for(const auto& row:a) f(
 }`)).toBe('0');
   });
 
-  it('行长度变化和行整体赋值明确拒绝 D3', () => {
-    for (const body of [
-      'for(auto& row:a) row.push_back(1);',
-      'for(auto& row:a) row.resize(4);',
-      'for(auto& row:a) row.clear();',
-      'for(auto& row:a) row=a[0];',
-    ]) {
-      const trace = run(`int main(){ vector<vector<int>> a(2,vector<int>(3,0)); ${body} }`);
-      expect(trace.error?.message, body).toMatch(/D3|行视图/);
-    }
+  it('D3 行长度变化和行赋值开始支持', () => {
+    expect(output('int main(){ vector<vector<int>> a(2,vector<int>(3,0)); for(auto& row:a) row.push_back(1); cout<<a[0].size()<<a[1].size(); }')).toBe('44');
+    expect(output('int main(){ vector<vector<int>> a(2,vector<int>(3,0)); for(auto& row:a) row.resize(1); cout<<a[0].size()<<a[1].size(); }')).toBe('11');
+    expect(output('int main(){ vector<vector<int>> a(2,vector<int>(3,0)); for(auto& row:a) row.clear(); cout<<a[0].size()<<a[1].size(); }')).toBe('00');
+    expect(output('int main(){ vector<vector<int>> a(2,vector<int>(3,1)); a[1]=a[0]; cout<<a[1].size()<<a[1][0]; }')).toBe('31');
   });
 
   it('行遍历后对象身份与回放状态', () => {
@@ -174,7 +169,14 @@ int main(){ vector<vector<int>> a(1,vector<int>(2,3)); for(const auto& row:a) f(
     expect(trace.error, trace.error?.message).toBeUndefined();
     const id = variableId(trace, 'a');
     const view = createTraceView(trace);
-    const final = view.objectAt(Math.max(0, trace.steps.length - 2)).get(id!);
+    let final: Obj | undefined;
+    for (let i = trace.steps.length - 1; i >= 0; i -= 1) {
+      const object = view.objectAt(i).get(id!);
+      if (object) {
+        final = object;
+        break;
+      }
+    }
     expect(final?.kind).toBe('matrix');
     expect(final?.rows?.map((row) => row.length)).toEqual([3, 3]);
     expect(final?.rows?.[0][0]).toMatchObject({ k: 'prim', v: '5' });
