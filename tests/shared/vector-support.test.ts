@@ -49,7 +49,9 @@ describe('vector 唯一支持矩阵', () => {
     expect(byId.get('assign-ref-param')?.status).toBe('verified');
     expect(byId.get('ref-const-write')?.status).toBe('verified');
     expect(byId.get('twoD-row-size')?.status).toBe('verified');
-    expect(byId.get('twoD-row-empty')?.status).toBe('pending');
+    expect(byId.get('twoD-row-empty')?.status).toBe('verified');
+    expect(byId.get('twoD-zero-shape')?.status).toBe('verified');
+    expect(byId.get('twoD-bounds')?.status).toBe('verified');
     expect(byId.get('entry-structured')?.status).toBe('verified');
     expect(byId.get('entry-mixed')?.status).toBe('verified');
     expect(byId.get('anim-panel-identity')?.status).toBe('unimplemented');
@@ -57,7 +59,7 @@ describe('vector 唯一支持矩阵', () => {
     expect(byId.get('algorithm-teaching')?.status).toBe('unimplemented');
     const counts = vectorSupportCounts();
     expect(counts.verified).toBeGreaterThan(0);
-    expect(counts.pending).toBeGreaterThan(0);
+    expect(counts.pending).toBe(0);
     expect(counts.unimplemented).toBeGreaterThan(0);
     expect(counts.unsupported).toBeGreaterThan(0);
   });

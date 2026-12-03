@@ -1537,7 +1537,7 @@ export class Interp {
         const target = this.resolveStructObject(pointer, expr.file, expr.line);
         return objValue(target.id, pointer.elem);
       }
-      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line, Boolean(pointer.readonly), pointer.shapeVersion);
+      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line, Boolean(pointer.readonly), pointer.shapeVersion, pointer.rowCols);
       return this.readLValue(lv);
     }
     if (expr.op === 'pre++' || expr.op === 'pre--') {
@@ -2014,6 +2014,11 @@ export class Interp {
         return this.elementLValue(obj.id, index, base, loc, Boolean(baseValue.readonly));
       }
       const elementType = arrayElemType(baseValue.t) ?? base;
+      const rows = obj.dims?.[0] ?? 0;
+      const cols = obj.dims?.[1] ?? 0;
+      if (index < 0 || index >= rows) {
+        fail(file, line, `行下标 ${index} 越界（共 ${rows} 行）`, '请检查二维 vector 的行下标。');
+      }
       const off = index * sizeofType(elementType);
       const decayed = arrayElemType(elementType) ?? elementType;
       const pointer = makePtr(
@@ -2024,6 +2029,7 @@ export class Interp {
         Boolean(baseValue.readonly),
         obj.kind === 'vector' || obj.kind === 'matrix' ? obj.shapeVersion ?? 0 : undefined,
       );
+      pointer.rowCols = cols;
       return this.arrayViewLValue(pointer, elementType, loc);
     }
     let pointer: PtrValue;
@@ -2035,6 +2041,9 @@ export class Interp {
     }
     if (pointer.id === null) fail(file, line, '空指针不能下标访问', '请先让指针指向有效对象。');
     const elem = pointer.elem;
+    if (pointer.rowCols !== undefined && (index < 0 || index >= pointer.rowCols)) {
+      fail(file, line, `列下标 ${index} 越界（共 ${pointer.rowCols} 列）`, '请检查二维 vector 的列下标。');
+    }
     if (elem.kind === 'array') {
       const off = pointer.off + index * sizeofType(elem);
       const decayed = arrayElemType(elem) ?? elem;
@@ -2046,7 +2055,7 @@ export class Interp {
       return this.structObjectLValue(target.id, elem, loc);
     }
     const off = pointer.off + index * sizeofType(elem);
-    return this.pointerElementLValue(pointer.id, off, elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion);
+    return this.pointerElementLValue(pointer.id, off, elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion, pointer.rowCols);
   }
 
   private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc, readonly = false): LValue {
@@ -2116,6 +2125,7 @@ export class Interp {
     line: number,
     readonly = false,
     shapeVersion?: number,
+    rowCols?: number,
   ): LValue {
     const loc = { file, line };
     const obj = this.heap.get(objId, loc);
@@ -2188,7 +2198,7 @@ export class Interp {
       const target = this.resolveStructObject(pointer, file, line);
       return this.structObjectLValue(target.id, pointer.elem, loc);
     }
-    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion);
+    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion, pointer.rowCols);
   }
 
   private resolveStructObject(pointer: PtrValue, file: string, line: number): HeapObject {

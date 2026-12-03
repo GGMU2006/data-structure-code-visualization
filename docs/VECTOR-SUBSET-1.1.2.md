@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 72 项：56 项已验证、1 项待验证、3 项未实现、12 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 75 项：60 项已验证、0 项待验证、5 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -105,7 +105,22 @@ C 复核收尾：
 - C02：`capacity` 检查参数个数，`a.capacity(++x)` 不再忽略副作用。
 - C03：insert/erase 返回位置使用合法即时解引用验收，不再把内部指针表示当作用户 `int*` 赋值依据。
 
-> 下一批先做 C1（at/reserve/capacity）与 C2（单元素 insert/erase），再考虑其他重载；不扩展迭代器。
+> D1 已交付；下一步 D2 行遍历，再 D3 不规则行。暂不扩展迭代器。
+
+## D1：矩形二维边界
+
+已完成：
+
+- 零行、零列、默认空行的 `size/empty`。
+- 行下标、列下标越界检查；空列元素访问明确拒绝。
+- `dp[i].size()` / `empty()` 使用当前行列元数据。
+- 行列下标表达式副作用各只发生一次。
+- 不同尺寸整体赋值后，普通变量、引用和回放读取同一动态尺寸。
+- 回放检查二维对象的真实行长度。
+
+回归见 `tests/engine/vector-d1-boundaries.test.ts`。
+
+D2 行遍历、D3 不规则行仍未实现，矩阵状态为 ⚪。
 
 ## Trace 兼容与预算
 
@@ -145,7 +160,7 @@ C 复核收尾：
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **72 个测试文件、1209 个测试通过**
+- 全量 **73 个测试文件、1214 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

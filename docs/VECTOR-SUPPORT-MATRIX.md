@@ -9,7 +9,7 @@
 - ⚪ **未实现**：功能本身尚未实现；不能标成待验证。
 - ⛔ **明确不支持**：当前拒绝或留给后续批次。
 
-> 容器能显示不等于教学算法分镜已验收；算法教学分镜单独列为 🟡。
+> 容器能显示不等于教学算法分镜已验收；算法教学分镜当前为 ⚪ 未实现。
 
 ## 类型
 
@@ -92,10 +92,13 @@
 |---|---|---|---|
 | twoD-index | dp[i][j] 下标读写 | ✅ | V08 / LCS / 背包 |
 | twoD-row-size | dp[i].size() 下标一次与边界 | ✅ | VFR06 |
-| twoD-row-empty | dp[i].empty() 行空判断 | 🟡 | 已实现，尚无独立空行回归 |
+| twoD-row-empty | dp[i].empty() 行空判断 | ✅ | D1 回归 |
+| twoD-zero-shape | 零行/零列/空行 size/empty | ✅ | D1 回归 |
+| twoD-bounds | 行列越界检查 | ✅ | D1 回归 |
+| twoD-index-side-effect | 二维下标副作用只发生一次 | ✅ | D1 回归 |
 | twoD-dynamic-shape | 二维整体赋值后所有别名读取动态尺寸 | ✅ | B02 回归 |
-| twoD-row-range | for (auto& row : dp) 行遍历 | ⛔ | 明确拒绝 |
-| twoD-ragged | 不规则行/动态 push_back 行 | ⛔ | 当前只支持矩形 |
+| twoD-row-range | for (auto& row : dp) 行遍历 | ⚪ | D2 待实现 |
+| twoD-ragged | 不规则行/动态 push_back 行 | ⚪ | D3 待实现 |
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |
 | anim-replay | 前进/后退/跳步回放 | ✅ | 浏览器 V01 / V08 |
 | anim-trace-budget | 16 MiB 录制预算与截断状态 | ✅ | trace byte budget / VFR |
