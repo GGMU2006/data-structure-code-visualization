@@ -85,7 +85,7 @@ export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
   { id: 'algorithm-lcs', category: 'algorithm', label: 'LCS 二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset LCS' },
   { id: 'algorithm-knapsack', category: 'algorithm', label: '0/1 背包二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset knapsack' },
   { id: 'algorithm-merge-helper', category: 'algorithm', label: '归并逆序对的辅助函数与 std::copy', status: 'unsupported', evidence: '需后续函数/拷贝能力' },
-  { id: 'algorithm-teaching', category: 'algorithm', label: '各算法教学分镜接入', status: 'unimplemented', evidence: '尚未实现教学分镜/例题接入' },
+  { id: 'algorithm-teaching', category: 'algorithm', label: '重点 vector 算法教学分镜与讲义接入', status: 'verified', evidence: 'F：计数/逆序对/LCS/背包/转置' },
   { id: 'twoD-index', category: 'twoD', label: 'dp[i][j] 下标读写', status: 'verified', evidence: 'V08 / LCS / 背包' },
   { id: 'twoD-row-size', category: 'twoD', label: 'dp[i].size() 下标一次与边界', status: 'verified', evidence: 'VFR06' },
   { id: 'twoD-row-empty', category: 'twoD', label: 'dp[i].empty() 行空判断', status: 'verified', evidence: 'D1 回归' },

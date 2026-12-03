@@ -137,6 +137,18 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
   }, [player, trace.steps.length]);
 
   const note = step?.explain?.note;
+  const storyBeats = useMemo(() => {
+    const beats: Array<{ raw: number; line: number; note: string }> = [];
+    let previous = '';
+    for (const item of trace.steps) {
+      const text = item.explain?.note?.trim();
+      if (!text || text === previous) continue;
+      previous = text;
+      beats.push({ raw: item.i, line: item.line, note: text });
+      if (beats.length >= 10) break;
+    }
+    return beats;
+  }, [trace]);
   const stats = trace.stats;
   const split = useSettings((state) => state.codeVizSplit);
   const setSplit = useSettings((state) => state.setCodeVizSplit);
@@ -207,6 +219,28 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
               ✦
             </span>
             <span>{note}</span>
+          </div>
+        )}
+        {storyBeats.length >= 2 && (
+          <div className="player__storyboard" aria-label="教学分镜">
+            <header className="player__storyboard-head">
+              <span>教学分镜</span>
+              <span className="dim">点击跳到对应讲解</span>
+            </header>
+            <div className="player__storyboard-list">
+              {storyBeats.map((beat, index) => (
+                <button
+                  key={`${beat.raw}-${index}`}
+                  type="button"
+                  className={`player__storyboard-beat${player.index === beat.raw ? ' is-active' : ''}`}
+                  onClick={() => player.jumpToRaw(beat.raw)}
+                  title={`第 ${beat.raw + 1} 步 · L${beat.line}`}
+                >
+                  <span className="player__storyboard-index">{index + 1}</span>
+                  <span>{beat.note}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <VizCards items={scenes} zoom={zoom} />

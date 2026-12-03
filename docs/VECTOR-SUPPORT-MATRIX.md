@@ -84,7 +84,7 @@
 | algorithm-lcs | LCS 二维 vector 写法 | ✅ | LCS 测试 |
 | algorithm-knapsack | 0/1 背包二维 vector 写法 | ✅ | knapsack 测试 |
 | algorithm-merge-helper | 归并逆序对的辅助函数与 std::copy | ⛔ | 需后续函数/拷贝能力 |
-| algorithm-teaching | 各算法教学分镜接入 | ⚪ | 尚未实现教学分镜/例题接入 |
+| algorithm-teaching | 重点 vector 算法教学分镜与讲义接入 | ✅ | F：计数/逆序对/LCS/背包/转置 |
 
 ## 二维与动画
 

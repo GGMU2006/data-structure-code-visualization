@@ -9,17 +9,24 @@ function example(lectureId: string, title: string) {
 }
 
 describe('G01 例题专用动画与相关演示', () => {
-  it('逆序数/精确背包/计数排序/奶牛排名只标相关演示', () => {
+  it('逆序数/精确背包/计数排序/奶牛排名：专用演示与相关演示分开', () => {
     for (const [lectureId, title] of [
       ['algo-p1-2-merge-sort', '练习：求逆序数'],
-      ['summer-dp', '恰好装满'],
       ['algo-p3-2-linear-sorting-order-statistics', '对 4 1 3 4 3 做计数排序'],
+    ] as const) {
+      const { lecture, item } = example(lectureId, title);
+      const links = exampleAlgorithmLinks(lecture.id, item.title, exampleAlgorithms(lecture.id, item));
+      expect(links[0]?.relation).toBe('specific');
+      expect(links[0]?.note).toBeUndefined();
+    }
+    for (const [lectureId, title] of [
+      ['summer-dp', '恰好装满'],
       ['algo-p9-2-all-pairs-shortest-paths', '奶牛比赛：5 头牛、5 场比赛（4-3、4-2、3-2、1-2、2-5）'],
     ] as const) {
       const { lecture, item } = example(lectureId, title);
       const links = exampleAlgorithmLinks(lecture.id, item.title, exampleAlgorithms(lecture.id, item));
       expect(links.every((link) => link.relation === 'related')).toBe(true);
-      expect(links[0].note).toBeTruthy();
+      expect(links[0]?.note).toBeTruthy();
     }
   });
 

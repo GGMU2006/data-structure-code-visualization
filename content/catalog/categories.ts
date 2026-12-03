@@ -23,8 +23,8 @@ export const CATEGORIES: Category[] = [
     name: '数组与串',
     en: 'ARRAY & STRING',
     accent: 'cyan',
-    planned: 7,
-    description: '多维数组地址、压缩存储、稀疏矩阵与 KMP',
+    planned: 8,
+    description: '多维数组地址、矩阵转置、压缩存储、稀疏矩阵与 KMP',
   },
   {
     id: 'tree',
@@ -55,8 +55,8 @@ export const CATEGORIES: Category[] = [
     name: '排序',
     en: 'SORTING',
     accent: 'cyan',
-    planned: 9,
-    description: '插入/希尔/冒泡/快速/选择/堆/归并/基数排序',
+    planned: 11,
+    description: '插入/希尔/冒泡/快速/选择/堆/归并/基数/计数排序与逆序对',
   },
   {
     id: 'dp',

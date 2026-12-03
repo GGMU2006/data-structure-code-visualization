@@ -40,6 +40,7 @@ export const PLANNED: PlannedAlgorithm[] = [
 
   // ── 数组与串（7） ────────────────────────────────────────────
   { id: 'array-string/array-address', title: '二维数组-行优先地址计算', category: 'array-string', difficulty: 1, tags: ['数组', '地址'] },
+  { id: 'array-string/matrix-transpose', title: '矩阵转置', category: 'array-string', difficulty: 1, tags: ['二维数组', '矩阵', '下标映射'] },
   { id: 'array-string/symmetric-matrix', title: '对称矩阵压缩存储', category: 'array-string', difficulty: 2, tags: ['矩阵', '压缩'] },
   { id: 'array-string/triangular-matrix', title: '三角矩阵压缩存储', category: 'array-string', difficulty: 2, tags: ['矩阵', '压缩'] },
   { id: 'array-string/tridiagonal-matrix', title: '三对角矩阵压缩存储', category: 'array-string', difficulty: 3, tags: ['矩阵', '压缩'] },
@@ -92,6 +93,8 @@ export const PLANNED: PlannedAlgorithm[] = [
   { id: 'sort/heap', title: '堆排序', category: 'sort', difficulty: 3, tags: ['排序', '堆'] },
   { id: 'sort/merge', title: '归并排序', category: 'sort', difficulty: 2, tags: ['排序', '分治'] },
   { id: 'sort/radix', title: '基数排序', category: 'sort', difficulty: 2, tags: ['排序', '桶'] },
+  { id: 'sort/count', title: '计数排序', category: 'sort', difficulty: 2, tags: ['非比较排序', '计数', '稳定'] },
+  { id: 'sort/inversion', title: '归并排序求逆序对', category: 'sort', difficulty: 2, tags: ['归并排序', '逆序对', '分治'] },
 
   // ── 动态规划（12） ───────────────────────────────────────────
   { id: 'dp/climb-stairs', title: '爬楼梯', category: 'dp', difficulty: 1, tags: ['DP', 'LeetCode 70'] },

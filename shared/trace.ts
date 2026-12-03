@@ -174,19 +174,33 @@ export interface TraceView {
  */
 export function createTraceView(trace: Trace): TraceView {
   const steps = trace.steps;
-  const snapshots: Array<ReadonlyMap<ObjId, Obj> | null> = new Array(steps.length).fill(null);
+  const CHECKPOINT_STRIDE = 64;
+  const checkpoints = new Map<number, ReadonlyMap<ObjId, Obj>>();
+  let lastIndex = -1;
+  let lastMap: ReadonlyMap<ObjId, Obj> = new Map();
+
+  function applyStep(map: Map<ObjId, Obj>, index: number): void {
+    const step = steps[index];
+    if (!step) return;
+    for (const obj of step.dirty) map.set(obj.id, obj);
+    for (const id of step.removed) map.delete(id);
+  }
 
   function snapshotAt(index: number): ReadonlyMap<ObjId, Obj> {
-    const cached = snapshots[index];
-    if (cached) return cached;
-    const map = new Map<ObjId, Obj>();
-    for (let i = 0; i <= index; i += 1) {
-      const step = steps[i];
-      for (const obj of step.dirty) map.set(obj.id, obj);
-      for (const id of step.removed) map.delete(id);
-      if (snapshots[i] === null) snapshots[i] = new Map(map);
+    if (lastIndex === index) return lastMap;
+    const checkpointIndex = Math.floor(index / CHECKPOINT_STRIDE) * CHECKPOINT_STRIDE;
+    let base = checkpoints.get(checkpointIndex);
+    if (!base) {
+      const map = new Map<ObjId, Obj>();
+      for (let i = 0; i <= checkpointIndex; i += 1) applyStep(map, i);
+      base = map;
+      checkpoints.set(checkpointIndex, base);
     }
-    return snapshots[index] as ReadonlyMap<ObjId, Obj>;
+    const map = new Map(base);
+    for (let i = checkpointIndex + 1; i <= index; i += 1) applyStep(map, i);
+    lastIndex = index;
+    lastMap = map;
+    return lastMap;
   }
 
   return {
