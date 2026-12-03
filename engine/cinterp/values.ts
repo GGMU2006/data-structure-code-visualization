@@ -29,6 +29,8 @@ export interface PtrValue {
   field?: string;
   /** const vector 引用派生的只读视图 */
   readonly?: boolean;
+  /** 取得地址时 vector 的 shapeVersion，用于解引用失效检测 */
+  shapeVersion?: number;
 }
 
 export interface ObjValue {
@@ -294,10 +296,11 @@ export function nullPtr(elem: CType = { kind: 'void' }): PtrValue {
   return { k: 'ptr', id: null, off: 0, elem };
 }
 
-export function makePtr(id: number, off: number, elem: CType, field?: string, readonly?: boolean): PtrValue {
+export function makePtr(id: number, off: number, elem: CType, field?: string, readonly?: boolean, shapeVersion?: number): PtrValue {
   const ptr: PtrValue = { k: 'ptr', id, off, elem };
   if (field !== undefined) ptr.field = field;
   if (readonly) ptr.readonly = true;
+  if (shapeVersion !== undefined) ptr.shapeVersion = shapeVersion;
   return ptr;
 }
 
@@ -388,7 +391,7 @@ export function convertValue(v: CValue, target: CType, file: string, line: numbe
   if (target.kind === 'ptr') {
     if (v.k === 'ptr') {
       if (v.id === null) return nullPtr(target.base ?? { kind: 'void' });
-      return makePtr(v.id, v.off, target.base ?? { kind: 'void' }, v.field, v.readonly);
+      return makePtr(v.id, v.off, target.base ?? { kind: 'void' }, v.field, v.readonly, v.shapeVersion);
     }
     if (v.k === 'obj') return makePtr(v.id, 0, target.base ?? { kind: 'void' });
     if (v.k === 'num' && v.n === 0) return nullPtr(target.base ?? { kind: 'void' });
@@ -770,10 +773,10 @@ function pointerBinary(op: BinaryOpLike, left: CValue, right: CValue, file: stri
     switch (op) {
       case '+':
         if (left.id === null) fail(file, line, '空指针不能参与指针算术', '请先让指针指向有效对象。');
-        return makePtr(left.id, left.off + n * ptrStride(left), left.elem, left.field);
+        return makePtr(left.id, left.off + n * ptrStride(left), left.elem, left.field, left.readonly, left.shapeVersion);
       case '-':
         if (left.id === null) fail(file, line, '空指针不能参与指针算术', '请先让指针指向有效对象。');
-        return makePtr(left.id, left.off - n * ptrStride(left), left.elem, left.field);
+        return makePtr(left.id, left.off - n * ptrStride(left), left.elem, left.field, left.readonly, left.shapeVersion);
       case '==':
         return intNum(left.id === null && n === 0 ? 1 : 0);
       case '!=':
@@ -791,7 +794,7 @@ function pointerBinary(op: BinaryOpLike, left: CValue, right: CValue, file: stri
       fail(file, line, `指针不支持 ${op} 运算`, '指针只支持加减整数、相减、比较。');
     }
     if (right.id === null) fail(file, line, '空指针不能参与指针算术', '请先让指针指向有效对象。');
-    return makePtr(right.id, right.off + intOf(left, file, line) * ptrStride(right), right.elem, right.field);
+    return makePtr(right.id, right.off + intOf(left, file, line) * ptrStride(right), right.elem, right.field, right.readonly, right.shapeVersion);
   }
   if (left.k === 'ptr' && right.k === 'ptr') {
     if (op === '-') {

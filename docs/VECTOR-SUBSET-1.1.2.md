@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 63 项：49 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 65 项：51 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -68,13 +68,15 @@
 
 回归见 `tests/engine/vector-ref-lifecycle.test.ts`。
 
-B01–B05 复核修复：
+B01–B07 复核修复：
 
 - B01：轨迹观察使用非执行读取，失效引用显示 `<失效引用>`，不再中断程序；错误录制不丢历史输出，完整/截断录制结果一致。
 - B02：二维 vector 的运行期形状统一从对象读取，普通变量、局部引用、引用参数和回放使用同一尺寸。
 - B03：元素引用取地址转发到原元素；const 指针写入被拒绝。
 - B04：二维元素引用使用与一维相同的 shapeVersion 失效检查。
 - B05：auto& 从绑定对象推导 const；显式非 const 引用仍拒绝 const 源。
+- B06：引用派生的指针携带取得地址时的 shapeVersion，clear/push 等结构变化后解引用明确失效。
+- B07：失效访问的错误位置指向实际使用行，hint 附带引用绑定位置。
 
 回归见 `tests/engine/vector-ref-review.test.ts`；同时检查 stdout、错误位置、此前输出保留、completed、对象身份和回放。
 
@@ -118,7 +120,7 @@ B01–B05 复核修复：
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **71 个测试文件、1194 个测试通过**
+- 全量 **71 个测试文件、1196 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

@@ -55,6 +55,8 @@ export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
   { id: 'ref-address', category: 'reference', label: '元素引用取地址指向原元素', status: 'verified', evidence: 'B03 回归；const 指针拒绝写入' },
   { id: 'ref-auto-const', category: 'reference', label: 'auto& 推导被绑定对象的 const', status: 'verified', evidence: 'B05 回归' },
   { id: 'ref-trace-invalid', category: 'reference', label: '轨迹显示失效引用但不触发用户读取', status: 'verified', evidence: 'B01 回归 + completed/回放' },
+  { id: 'ref-pointer-invalidation', category: 'reference', label: '引用派生指针携带失效版本', status: 'verified', evidence: 'B06 回归；结构变化后解引用失效' },
+  { id: 'ref-error-location', category: 'reference', label: '失效访问定位到使用行并附绑定位置', status: 'verified', evidence: 'B07 回归' },
   { id: 'ref-iterator', category: 'reference', label: '保存迭代器、引用失效与跨操作使用', status: 'unsupported', evidence: '后续批次' },
   { id: 'ref-const-write', category: 'reference', label: 'const 元素写入、push/sort 拒绝', status: 'verified', evidence: 'VFR02 / B 回归' },
   { id: 'func-value', category: 'function', label: 'vector 传值参数独立复制', status: 'verified', evidence: '函数测试 / VFR03' },

@@ -1537,7 +1537,7 @@ export class Interp {
         const target = this.resolveStructObject(pointer, expr.file, expr.line);
         return objValue(target.id, pointer.elem);
       }
-      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line, Boolean(pointer.readonly));
+      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line, Boolean(pointer.readonly), pointer.shapeVersion);
       return this.readLValue(lv);
     }
     if (expr.op === 'pre++' || expr.op === 'pre--') {
@@ -1918,7 +1918,14 @@ export class Interp {
       const elementType = arrayElemType(baseValue.t) ?? base;
       const off = index * sizeofType(elementType);
       const decayed = arrayElemType(elementType) ?? elementType;
-      const pointer = makePtr(obj.id, off, decayed, undefined, Boolean(baseValue.readonly));
+      const pointer = makePtr(
+        obj.id,
+        off,
+        decayed,
+        undefined,
+        Boolean(baseValue.readonly),
+        obj.kind === 'vector' || obj.kind === 'matrix' ? obj.shapeVersion ?? 0 : undefined,
+      );
       return this.arrayViewLValue(pointer, elementType, loc);
     }
     let pointer: PtrValue;
@@ -1941,7 +1948,7 @@ export class Interp {
       return this.structObjectLValue(target.id, elem, loc);
     }
     const off = pointer.off + index * sizeofType(elem);
-    return this.pointerElementLValue(pointer.id, off, elem, file, line, Boolean(pointer.readonly));
+    return this.pointerElementLValue(pointer.id, off, elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion);
   }
 
   private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc, readonly = false): LValue {
@@ -1952,7 +1959,7 @@ export class Interp {
       if (!guard) return;
       const obj = this.heap.get(objId, loc);
       if ((obj.shapeVersion ?? 0) !== guard.version) {
-        fail(loc.file, loc.line, '元素引用已失效：vector 结构已改变', 'push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。');
+        fail(this.lastFile, this.lastLine, '元素引用已失效：vector 结构已改变', `引用绑定于 ${loc.file}:${loc.line}；push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。`);
       }
     };
     return {
@@ -1974,7 +1981,7 @@ export class Interp {
       },
       address: () => {
         check();
-        return makePtr(objId, index * sizeofType(type), type, undefined, readonly);
+        return makePtr(objId, index * sizeofType(type), type, undefined, readonly, guard?.version);
       },
     };
   }
@@ -1986,7 +1993,7 @@ export class Interp {
       readonly: pointer.readonly,
       get: () => pointer,
       set: () => fail(loc.file, loc.line, '数组不能整体赋值', '请使用循环逐个赋值。'),
-      address: () => makePtr(pointer.id as ObjId, pointer.off, fullType, undefined, pointer.readonly),
+      address: () => makePtr(pointer.id as ObjId, pointer.off, fullType, undefined, pointer.readonly, pointer.shapeVersion),
     };
   }
 
@@ -2003,7 +2010,15 @@ export class Interp {
     };
   }
 
-  private pointerElementLValue(objId: ObjId, off: number, type: CType, file: string, line: number, readonly = false): LValue {
+  private pointerElementLValue(
+    objId: ObjId,
+    off: number,
+    type: CType,
+    file: string,
+    line: number,
+    readonly = false,
+    shapeVersion?: number,
+  ): LValue {
     const loc = { file, line };
     const obj = this.heap.get(objId, loc);
     if (obj.kind === 'heapobj') {
@@ -2026,13 +2041,13 @@ export class Interp {
     const index = off / elemSize;
     const elemType = obj.elemType ?? type;
     const guard = (obj.kind === 'vector' || obj.kind === 'matrix')
-      ? { version: obj.shapeVersion ?? 0 }
+      ? { version: shapeVersion ?? obj.shapeVersion ?? 0 }
       : undefined;
     const check = (): void => {
       if (!guard) return;
       const current = this.heap.get(objId, loc);
       if ((current.shapeVersion ?? 0) !== guard.version) {
-        fail(file, line, '元素引用已失效：vector 结构已改变', 'push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。');
+        fail(this.lastFile, this.lastLine, '元素引用已失效：vector 结构已改变', `引用绑定于 ${file}:${line}；push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。`);
       }
     };
     return {
@@ -2055,7 +2070,7 @@ export class Interp {
       },
       address: () => {
         check();
-        return makePtr(objId, off, type, undefined, readonly);
+        return makePtr(objId, off, type, undefined, readonly, guard?.version);
       },
     };
   }
@@ -2075,7 +2090,7 @@ export class Interp {
       const target = this.resolveStructObject(pointer, file, line);
       return this.structObjectLValue(target.id, pointer.elem, loc);
     }
-    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line, Boolean(pointer.readonly));
+    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line, Boolean(pointer.readonly), pointer.shapeVersion);
   }
 
   private resolveStructObject(pointer: PtrValue, file: string, line: number): HeapObject {

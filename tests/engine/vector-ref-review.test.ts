@@ -124,6 +124,33 @@ int main(){ vector<vector<int>> a(2,vector<int>(2,1)); set(a); cout<<a[0].size()
     expect(explicit.error?.message).toContain('const');
   });
 
+  it('B06 引用派生的指针携带失效版本', () => {
+    const trace = run(`int main(){
+  vector<int> a{1};
+  int& x=a[0];
+  int* p=&x;
+  a.clear();
+  a.push_back(7);
+  cout<<*p;
+}`);
+    expect(trace.error?.message).toContain('失效');
+    expect(trace.error?.line).toBe(10);
+    expect(trace.output).toBe('');
+  });
+
+  it('B07 失效错误定位到实际访问行并保留绑定位置', () => {
+    const trace = run(`int main(){
+  vector<int> a{1,2};
+  int& x=a[0];
+  a.push_back(3);
+  x=9;
+}`);
+    expect(trace.error?.message).toContain('失效');
+    expect(trace.error?.line).toBe(8);
+    expect(trace.error?.hint).toContain('main.cpp:6');
+    expect(trace.output).toBe('');
+  });
+
   it('B02/B03 对象身份和回放状态', () => {
     const trace = run(`int main(){
   vector<vector<int>> a(2,vector<int>(2,1));

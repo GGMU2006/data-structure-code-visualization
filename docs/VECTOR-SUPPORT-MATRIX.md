@@ -49,6 +49,8 @@
 | ref-address | 元素引用取地址指向原元素 | ✅ | B03 回归；const 指针拒绝写入 |
 | ref-auto-const | auto& 推导被绑定对象的 const | ✅ | B05 回归 |
 | ref-trace-invalid | 轨迹显示失效引用但不触发用户读取 | ✅ | B01 回归 + completed/回放 |
+| ref-pointer-invalidation | 引用派生指针携带失效版本 | ✅ | B06 回归；结构变化后解引用失效 |
+| ref-error-location | 失效访问定位到使用行并附绑定位置 | ✅ | B07 回归 |
 | ref-iterator | 保存迭代器、引用失效与跨操作使用 | ⛔ | 后续批次 |
 | ref-const-write | const 元素写入、push/sort 拒绝 | ✅ | VFR02 / B 回归 |
 | func-value | vector 传值参数独立复制 | ✅ | 函数测试 / VFR03 |
