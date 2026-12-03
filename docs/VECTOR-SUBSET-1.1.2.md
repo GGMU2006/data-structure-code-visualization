@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 52 项：38 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 58 项：44 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -53,6 +53,23 @@
 
 回归见 `tests/engine/vector-vfr-regressions.test.ts`，其中也检查引用对象在轨迹中的 id 稳定性，并补了 const 复制、二维引用重置、range 引用实时写回的组合测试。
 
+## B 批次：引用、生命周期与失效
+
+已完成并验证：
+
+- 局部 `vector<int>&`、`const vector<int>&`、二维 vector 引用。
+- 引用转发、引用整体赋值保持对象 id、作用域退出不销毁被引用对象。
+- 函数返回 vector 值会复制；返回引用明确拒绝。
+- `front()`/`back()` 可作为可写左值，支持 `a.front()=...`、`int& x=a.front()`、`auto&`。
+- 元素引用在 `push_back`/`pop_back`/`resize`/`clear`/整体赋值后失效，访问/写入会明确报错。
+- 回归同时检查输出、对象 id、轨迹前进/回退状态。
+
+失效策略是**保守**的：只要发生结构变化，所有元素引用都视为失效；`sort` 不改变结构，不在此列。保存迭代器、函数返回引用、局部元素引用的跨函数生命周期仍不在本轮范围。
+
+回归见 `tests/engine/vector-ref-lifecycle.test.ts`。
+
+> 下一批先做引用/生命周期与失效规则，再进入 insert/erase 等容器修改操作；矩阵中的 B/C 顺序已按此调整。
+
 ## Trace 兼容与预算
 
 本轮仍复用 `dirty` 全对象快照，没有新增容器差分 schema；旧播放器/`TraceView` 可直接回放。
@@ -91,7 +108,7 @@
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **69 个测试文件、1181 个测试通过**
+- 全量 **69 个测试文件、1187 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

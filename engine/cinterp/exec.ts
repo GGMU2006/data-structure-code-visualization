@@ -161,6 +161,8 @@ const NORMAL: Flow = { t: 'normal' };
 interface LValue {
   type: CType;
   assignable: boolean;
+  /** const vector 元素/引用派生的只读左值 */
+  readonly?: boolean;
   get(): CValue;
   set(value: CValue): void;
   address(): PtrValue;
@@ -674,9 +676,18 @@ export class Interp {
       const obj = this.heap.objects.get(cell.objId);
       if (obj && obj.scalar) return obj.scalar;
     }
-    const value = cell.refObjId !== undefined ? objValue(cell.refObjId, cell.type) : cell.value;
+    const value = cell.refObjId !== undefined ? this.refCellRuntimeValue(cell) : cell.value;
     if (cell.readonly && value.k === 'obj') return objValue(value.id, value.t, true);
     return value;
+  }
+
+  private refCellRuntimeValue(cell: Cell): CValue {
+    if (cell.refObjId === undefined) return cell.value;
+    const obj = this.heap.get(cell.refObjId, { file: this.lastFile, line: this.lastLine });
+    const type = cell.type.kind === 'vector'
+      ? { ...cell.type, base: this.vectorLeafBase(cell.type), dims: obj.dims ? [...obj.dims] : [] }
+      : cell.type;
+    return objValue(cell.refObjId, type);
   }
 
   private writeCell(cell: Cell, value: CValue): void {
@@ -696,7 +707,20 @@ export class Interp {
       const src = this.heap.get(value.id, { file: this.lastFile, line: this.lastLine });
       this.heap.copyVectorInto(dst, src, { file: this.lastFile, line: this.lastLine });
       if (value.id !== cell.refObjId) this.heap.destroyIfAlive(value.id);
-      cell.value = objValue(cell.refObjId, cell.type);
+      cell.value = this.refCellRuntimeValue(cell);
+      return;
+    }
+    if (
+      cell.type.kind === 'vector' &&
+      value.k === 'obj' &&
+      cell.value.k === 'obj' &&
+      cell.value.id !== value.id
+    ) {
+      this.requireVectorValue(value, cell.type, this.lastFile, this.lastLine, `vector ${cell.name} 赋值`);
+      const dst = this.heap.get(cell.value.id, { file: this.lastFile, line: this.lastLine });
+      const src = this.heap.get(value.id, { file: this.lastFile, line: this.lastLine });
+      this.heap.copyVectorInto(dst, src, { file: this.lastFile, line: this.lastLine });
+      this.heap.destroyIfAlive(value.id);
       return;
     }
     cell.value = value;
@@ -733,7 +757,42 @@ export class Interp {
     const type = decl.type;
     const loc = { file: decl.file, line: decl.line };
     if (decl.isRef) {
-      fail(decl.file, decl.line, '当前 vector 局部引用声明暂不支持', '函数参数引用已支持；局部引用留到后续阶段。');
+      if (!decl.init) fail(decl.file, decl.line, '引用声明缺少初始化', '引用必须绑定到已有对象或元素。');
+      const lv = this.resolveLValue(decl.init, frame);
+      const lvValue = lv.get();
+      if (lvValue.k === 'obj' && lvValue.t.kind === 'vector' && (type.kind === 'vector' || decl.isAuto)) {
+        const targetType = decl.isAuto ? lvValue.t : type;
+        this.requireVectorValue(lvValue, targetType, decl.file, decl.line, 'vector 引用');
+        if (!type.isConst && lvValue.readonly) {
+          fail(decl.file, decl.line, '不能把 const vector 绑定到非 const 引用', '请加 const。');
+        }
+        return {
+          name: decl.name,
+          type: targetType,
+          value: lvValue,
+          refObjId: lvValue.id,
+          scope: 'local',
+          readonly: Boolean(type.isConst || lvValue.readonly),
+        };
+      }
+      if (type.kind === 'vector') {
+        fail(decl.file, decl.line, 'vector 引用需要绑定到 vector 对象', '请传入或声明一个可引用的 vector。');
+      }
+      const targetType = decl.isAuto ? lv.type : type;
+      if (!decl.isAuto && typeName(lv.type) !== typeName(type)) {
+        fail(decl.file, decl.line, `引用类型不匹配：${typeName(type)} 不能绑定 ${typeName(lv.type)}`, '请检查声明与初始化表达式。');
+      }
+      if (lv.readonly && !type.isConst) {
+        fail(decl.file, decl.line, '不能把 const 元素绑定到非 const 引用', '请加 const。');
+      }
+      return {
+        name: decl.name,
+        type: targetType,
+        value: lvValue,
+        alias: lv,
+        scope: 'local',
+        readonly: Boolean(type.isConst || lv.readonly),
+      };
     }
     if (type.kind === 'vector') {
       const value = this.buildVectorValue(type, decl.init, frame, loc, frameDepth);
@@ -1644,6 +1703,7 @@ export class Interp {
       fail(member.file, member.line, '当前 vector 动画暂不支持 at()', '请先使用 operator[] 并自行检查边界。');
     }
     if (method === 'front' || method === 'back') {
+      if (is2d) fail(member.file, member.line, `二维 vector 暂不支持 ${method}()`, '请使用行/列下标访问。');
       if (rowCount === 0) fail(member.file, member.line, `空 vector 不能调用 ${method}()`, '请先检查 empty()。');
       const index = method === 'front' ? 0 : rowCount - 1;
       return this.readLValue(this.indexLValue(value, index, member.file, member.line));
@@ -1662,6 +1722,7 @@ export class Interp {
       obj.elems.push(item);
       obj.dims = [obj.elems.length];
       obj.cap = Math.max(obj.cap ?? 0, obj.elems.length);
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
       this.heap.touch(obj);
       return VOID_VALUE;
     }
@@ -1669,6 +1730,7 @@ export class Interp {
       if (is2d || !obj.elems?.length) fail(member.file, member.line, '空 vector 不能 pop_back', '请先检查 empty()。');
       obj.elems.pop();
       obj.dims = [obj.elems.length];
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
       this.heap.touch(obj);
       return VOID_VALUE;
     }
@@ -1676,6 +1738,7 @@ export class Interp {
       if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 clear', '请重新构造。');
       obj.elems = [];
       obj.dims = [0];
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
       this.heap.touch(obj);
       return VOID_VALUE;
     }
@@ -1691,6 +1754,7 @@ export class Interp {
       while (obj.elems.length < n) obj.elems.push(fill);
       obj.dims = [n];
       obj.cap = Math.max(obj.cap ?? 0, n);
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
       this.heap.touch(obj);
       return VOID_VALUE;
     }
@@ -1764,6 +1828,19 @@ export class Interp {
       const pointer = this.asPointer(this.evalExpr(expr.expr, frame), expr.file, expr.line);
       return this.lvalueFromPointer(pointer, expr.file, expr.line);
     }
+    if (expr.t === 'call' && expr.callee.t === 'member' && (expr.callee.name === 'front' || expr.callee.name === 'back')) {
+      if (expr.args.length !== 0) {
+        fail(expr.file, expr.line, `${expr.callee.name} 不接受参数`, '请使用 a.front() 或 a.back()。');
+      }
+      const base = this.resolveLValue(expr.callee.base, frame).get();
+      if (base.k !== 'obj' || base.t.kind !== 'vector' || (base.t.dims?.length ?? 0) >= 2) {
+        fail(expr.file, expr.line, `${expr.callee.name}() 需要一维 vector`, '二维行视图的 front/back 暂不支持。');
+      }
+      const obj = this.heap.get(base.id, { file: expr.file, line: expr.line });
+      const length = obj.elems?.length ?? 0;
+      if (length === 0) fail(expr.file, expr.line, `空 vector 不能调用 ${expr.callee.name}()`, '请先检查 empty()。');
+      return this.indexLValue(base, expr.callee.name === 'front' ? 0 : length - 1, expr.file, expr.line);
+    }
     fail(expr.file, expr.line, '该表达式不能作为左值', '只能对变量、数组元素、结构体字段或 *指针 赋值/取地址。');
   }
 
@@ -1771,6 +1848,7 @@ export class Interp {
     return {
       type: cell.type,
       assignable: true,
+      readonly: cell.readonly,
       get: () => this.readCell(cell),
       set: (value: CValue) => this.writeCell(cell, value),
       address: () => this.addressOfCell(cell, frame),
@@ -1832,14 +1910,27 @@ export class Interp {
   }
 
   private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc, readonly = false): LValue {
+    const guard = this.heap.get(objId, loc).kind === 'vector'
+      ? { objId, version: this.heap.get(objId, loc).shapeVersion ?? 0 }
+      : undefined;
+    const check = (): void => {
+      if (!guard) return;
+      const obj = this.heap.get(objId, loc);
+      if ((obj.shapeVersion ?? 0) !== guard.version) {
+        fail(loc.file, loc.line, '元素引用已失效：vector 结构已改变', 'push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。');
+      }
+    };
     return {
       type,
       assignable: true,
+      readonly,
       get: () => {
+        check();
         this.noteTouch(objId, index, 'read');
         return this.heap.readElement(this.heap.get(objId, loc), index, loc);
       },
       set: (value: CValue) => {
+        check();
         if (readonly) fail(loc.file, loc.line, '不能修改 const vector 的元素', 'const 引用只读。');
         this.noteTouch(objId, index, 'write');
         this.heap.writeElement(this.heap.get(objId, loc), index, value, loc);
@@ -1852,6 +1943,7 @@ export class Interp {
     return {
       type: fullType,
       assignable: false,
+      readonly: pointer.readonly,
       get: () => pointer,
       set: () => fail(loc.file, loc.line, '数组不能整体赋值', '请使用循环逐个赋值。'),
       address: () => makePtr(pointer.id as ObjId, pointer.off, fullType, undefined, pointer.readonly),
@@ -1896,6 +1988,7 @@ export class Interp {
     return {
       type,
       assignable: true,
+      readonly,
       get: () => {
         this.noteTouch(objId, index, 'read');
         const value = this.heap.readElement(obj, index, loc);

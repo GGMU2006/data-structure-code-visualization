@@ -244,6 +244,8 @@ export interface VarDecl extends Loc {
   storage: StorageClass;
   /** range-for / auto 推断出的引用绑定 */
   isRef?: boolean;
+  /** 声明使用 auto/auto&，具体类型由初始化器推断 */
+  isAuto?: boolean;
   isConst?: boolean;
 }
 

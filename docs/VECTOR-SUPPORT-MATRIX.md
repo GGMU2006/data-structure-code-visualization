@@ -42,12 +42,17 @@
 |---|---|---|---|
 | ref-param | vector<int>& 函数参数 | ✅ | VFR01 / 函数测试 |
 | ref-const-param | const vector<int>& 只读参数 | ✅ | VFR02 |
-| ref-local | 局部 vector 引用声明 | ⛔ | 构建阶段明确拒绝 |
+| ref-local | 局部 vector<int>& / const& / 二维引用 | ✅ | vector-ref-lifecycle 回归 |
+| ref-element | 元素引用、front/back 可写引用 | ✅ | vector-ref-lifecycle 回归 |
+| ref-invalidation | push/pop/resize/clear/整体赋值使元素引用失效 | ✅ | 保守失效回归 |
 | ref-iterator | 保存迭代器、引用失效与跨操作使用 | ⛔ | 后续批次 |
-| ref-const-write | const 元素写入、push/sort 拒绝 | ✅ | VFR02 |
+| ref-const-write | const 元素写入、push/sort 拒绝 | ✅ | VFR02 / B 回归 |
 | func-value | vector 传值参数独立复制 | ✅ | 函数测试 / VFR03 |
 | func-ref | vector 引用参数修改写回 | ✅ | VFR01 |
+| func-forward | 引用转发与作用域退出 | ✅ | B 回归 |
 | func-return | 返回 vector 得到独立副本 | ✅ | 函数测试 / VFR03 |
+| func-return-lifetime | 返回 vector 值生命周期不悬空 | ✅ | B 回归对象 id 检查 |
+| func-return-ref | 返回 vector/int 引用 | ⛔ | 解析阶段明确拒绝 |
 | func-overload | vector 重载解析 | ⛔ | 当前不实现重载语义 |
 
 ## 方法与算法
@@ -55,6 +60,7 @@
 | ID | 条目 | 状态 | 证据/边界 |
 |---|---|---|---|
 | method-basic | size/empty/front/back | ✅ | methods |
+| method-front-back-ref | front()/back() 可写左值引用 | ✅ | vector-ref-lifecycle 回归 |
 | method-mutate | push_back/pop_back/clear/resize | ✅ | V05 / methods |
 | method-unsupported | insert/erase/at/reserve/capacity | ⛔ | 明确诊断 |
 | method-sort | sort(begin,end) 与具名比较器 | ✅ | V02 / sort cmp |

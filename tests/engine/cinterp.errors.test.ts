@@ -138,7 +138,7 @@ describe('cinterp 不支持的语法', () => {
   });
 
   it('C++ 引用声明', () => {
-    const trace = expectRuntimeError('int main() { int x = 1; int &r = x; return r; }', '引用');
+    const trace = expectRuntimeError('int& bad() { int x = 1; return x; } int main() { bool flag = true; return flag ? 0 : 1; }', '引用');
     expect(trace.meta.language).toBe('cpp');
   });
 

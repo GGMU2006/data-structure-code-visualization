@@ -604,12 +604,8 @@ class Parser {
     const startToken = this.peek();
     let isRef = false;
     if (this.at('&')) {
-      if (base.kind === 'vector') {
-        this.next();
-        isRef = true;
-      } else {
-        this.errorAt('暂不支持 C++ 引用声明', '请改用指针（*）并显式取地址。');
-      }
+      this.next();
+      isRef = true;
     }
     const stars = this.parsePointerStars();
     if (this.at('(')) {
@@ -699,6 +695,9 @@ class Parser {
       if (paramType.kind === 'func') {
         this.errorAt('暂不支持函数指针参数', '请改用普通函数或枚举标记。');
       }
+      if (decl.isRef && paramType.kind !== 'vector') {
+        this.errorAt('暂不支持非 vector 引用参数', '当前只支持 vector<int>/vector<vector<int>> 引用参数。');
+      }
       params.push({ name: decl.name || `arg${params.length}`, type: paramType, isRef: decl.isRef, ...this.loc(this.peek()) });
       if (this.eat(',')) continue;
       break;
@@ -768,6 +767,9 @@ class Parser {
   }
 
   private parseFunctionTail(specs: DeclSpecs, first: DeclaratorInfo): void {
+    if (first.isRef) {
+      fail(first.loc.file, first.loc.line, '暂不支持函数返回引用', '请返回 vector 值，或通过引用参数写回调用者。');
+    }
     if (specs.storage === 'typedef') {
       this.errorAt('typedef 不能定义函数', '请改用普通函数声明。');
     }
@@ -854,6 +856,7 @@ class Parser {
         init: item.init,
         storage,
         isRef: item.decl.isRef,
+        isAuto: specs.autoType,
         isConst: item.decl.type.isConst,
         ...item.decl.loc,
       });
@@ -1172,6 +1175,7 @@ class Parser {
         init,
         storage: specs.storage,
         isRef: item.isRef,
+        isAuto: specs.autoType,
         isConst: type.isConst,
         ...item.loc,
       });

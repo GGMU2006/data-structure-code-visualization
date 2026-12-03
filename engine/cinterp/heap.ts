@@ -35,6 +35,8 @@ export interface HeapObject {
   addr: string;
   alive: boolean;
   ver: number;
+  /** 结构变化版本：元素引用/迭代器失效检测使用。 */
+  shapeVersion?: number;
   cap?: number;
   tag?: string;
   scalar?: CValue;
@@ -637,6 +639,7 @@ export class Heap {
     dst.tag = src.tag;
     dst.elems = [];
     dst.ownedIds = [];
+    dst.shapeVersion = (dst.shapeVersion ?? 0) + 1;
     for (const item of src.elems ?? []) {
       if (item.k === 'obj') {
         const cloned = this.cloneObjectTree(item, dst.frameDepth, loc);
