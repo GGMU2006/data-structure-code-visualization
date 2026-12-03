@@ -1735,6 +1735,7 @@ export class Interp {
     if (method === 'size') return num(rowCount, { kind: 'long', unsigned: true });
     if (method === 'empty') return num(rowCount === 0 ? 1 : 0, { kind: 'bool' });
     if (method === 'capacity') {
+      if (args.length !== 0) fail(member.file, member.line, 'capacity 不接受参数', '请写 a.capacity()。');
       return num(obj.cap ?? (is2d ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0)), { kind: 'long', unsigned: true });
     }
     if (method === 'reserve') {
@@ -1753,7 +1754,8 @@ export class Interp {
       if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 at()', '请使用行列下标访问。');
       if (args.length !== 1) fail(member.file, member.line, 'at 需要 1 个下标参数', '例如 a.at(0)。');
       const index = intOf(this.evalExpr(args[0], frame), member.file, member.line);
-      if (index < 0 || index >= rowCount) fail(member.file, member.line, `at(${index}) 越界（共 ${rowCount} 个元素）`, '请检查下标或先检查 size()。');
+      const length = obj.elems?.length ?? 0;
+      if (index < 0 || index >= length) fail(member.file, member.line, `at(${index}) 越界（共 ${length} 个元素）`, '请检查下标或先检查 size()。');
       return this.readLValue(this.indexLValue(value, index, member.file, member.line));
     }
     if (method === 'front' || method === 'back') {

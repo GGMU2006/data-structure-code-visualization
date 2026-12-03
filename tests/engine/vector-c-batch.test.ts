@@ -71,11 +71,21 @@ describe('C1 容量、at、reserve', () => {
 });
 
 describe('C2 单元素 insert/erase', () => {
+  it('at 参数求值后使用当前长度', () => {
+    const source = `int grow(vector<int>& a){ a.resize(2,7); return 1; }
+int main(){ vector<int> a{1}; cout<<a.at(grow(a)); }`;
+    expect(output(source)).toBe('7');
+  });
+
+  it('capacity 不接受参数', () => {
+    const trace = run('int main(){ vector<int> a{1}; int x=0; cout<<a.capacity(++x)<<x; }');
+    expect(trace.error?.message).toContain('capacity');
+  });
+
   it('insert 返回值与元素移动', () => {
     expect(output(`int main(){
   vector<int> a{1,3};
-  int* p=a.insert(a.begin()+1,2);
-  cout<<*p;
+  cout<<*a.insert(a.begin()+1,2);
   for(int x:a) cout<<x;
 }`)).toBe('2123');
   });
@@ -83,8 +93,7 @@ describe('C2 单元素 insert/erase', () => {
   it('erase 返回值与元素移动', () => {
     expect(output(`int main(){
   vector<int> a{1,2,3};
-  int* p=a.erase(a.begin()+1);
-  cout<<*p;
+  cout<<*a.erase(a.begin()+1);
   for(int x:a) cout<<x;
 }`)).toBe('313');
   });

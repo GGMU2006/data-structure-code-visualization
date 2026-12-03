@@ -99,6 +99,12 @@ B01–B07 复核修复：
 
 回归见 `tests/engine/vector-c-batch.test.ts`。
 
+C 复核收尾：
+
+- C01：`at` 先求值下标参数，再读取当前长度；参数导致扩容的合法访问不再误报。
+- C02：`capacity` 检查参数个数，`a.capacity(++x)` 不再忽略副作用。
+- C03：insert/erase 返回位置使用合法即时解引用验收，不再把内部指针表示当作用户 `int*` 赋值依据。
+
 > 下一批先做 C1（at/reserve/capacity）与 C2（单元素 insert/erase），再考虑其他重载；不扩展迭代器。
 
 ## Trace 兼容与预算
@@ -139,7 +145,7 @@ B01–B07 复核修复：
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **72 个测试文件、1207 个测试通过**
+- 全量 **72 个测试文件、1209 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性
