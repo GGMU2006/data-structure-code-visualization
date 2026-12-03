@@ -89,6 +89,7 @@
 | entry-structured | 结构化 vector/legacy/mixed 入口分类 | ✅ | vector-entry 回归 |
 | entry-comments | 注释、字符串、同名标识符不改路径 | ✅ | vector-entry 回归 |
 | entry-participating | 只分析参与执行的入口/#include 文件 | ✅ | vector-entry 回归 |
+| entry-limitations | 宏/条件编译/未解析 include 标记 limitations | ✅ | vector-entry 回归 + 能力提示 title |
 | entry-mixed | 新 vector 与旧 STL 混合明确拒绝/真实编译 | ✅ | vector-entry 回归 |
 | entry-legacy | vector<string>/priority_queue 旧兼容路径 | ✅ | vector-entry + 全量旧测试 |
 

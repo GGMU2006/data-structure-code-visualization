@@ -80,6 +80,7 @@ export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
   { id: 'entry-structured', category: 'entry', label: '结构化 vector/legacy/mixed 入口分类', status: 'verified', evidence: 'vector-entry 回归' },
   { id: 'entry-comments', category: 'entry', label: '注释、字符串、同名标识符不改路径', status: 'verified', evidence: 'vector-entry 回归' },
   { id: 'entry-participating', category: 'entry', label: '只分析参与执行的入口/#include 文件', status: 'verified', evidence: 'vector-entry 回归' },
+  { id: 'entry-limitations', category: 'entry', label: '宏/条件编译/未解析 include 标记 limitations', status: 'verified', evidence: 'vector-entry 回归 + 能力提示 title' },
   { id: 'entry-mixed', category: 'entry', label: '新 vector 与旧 STL 混合明确拒绝/真实编译', status: 'verified', evidence: 'vector-entry 回归' },
   { id: 'entry-legacy', category: 'entry', label: 'vector<string>/priority_queue 旧兼容路径', status: 'verified', evidence: 'vector-entry + 全量旧测试' },
 ] as const;
