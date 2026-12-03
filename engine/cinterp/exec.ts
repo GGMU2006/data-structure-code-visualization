@@ -134,6 +134,8 @@ interface Cell {
   staticCell?: boolean;
   /** 稳定绑定 id：同名/不同调用/嵌套作用域的身份 */
   bindingId?: string;
+  /** 同一函数激活内、同一源码声明的稳定 key（循环迭代复用） */
+  bindingKey?: string;
 }
 
 interface Scope {
@@ -144,6 +146,7 @@ interface Scope {
 interface FrameState {
   name: string;
   depth: number;
+  activationId: number;
   scopes: Scope[];
   order: string[];
   file: string;
@@ -318,6 +321,10 @@ export class Interp {
   private readonly functions = new Map<string, FuncDef>();
 
   private bindingSeq = 0;
+
+  private frameSeq = 0;
+
+  private readonly bindingIds = new Map<string, string>();
   private readonly directives = new Map<string, DirectiveMap>();
 
   private readonly globals = new Map<string, Cell>();
@@ -616,10 +623,22 @@ export class Interp {
 
   private ensureBindingId(cell: Cell): string {
     if (!cell.bindingId) {
+      if (cell.bindingKey) {
+        const existing = this.bindingIds.get(cell.bindingKey);
+        if (existing) {
+          cell.bindingId = existing;
+          return existing;
+        }
+      }
       this.bindingSeq += 1;
       cell.bindingId = `b${this.bindingSeq}`;
+      if (cell.bindingKey) this.bindingIds.set(cell.bindingKey, cell.bindingId);
     }
     return cell.bindingId;
+  }
+
+  private bindingKey(frame: FrameState, file: string, line: number, name: string): string {
+    return `${frame.activationId}:${file}:${line}:${name}`;
   }
 
   private cellTraceValue(cell: Cell): Val {
@@ -919,6 +938,7 @@ export class Interp {
     }
     const cell = this.buildCell(decl, frame, frame.depth);
     cell.scope = 'local';
+    cell.bindingKey = this.bindingKey(frame, decl.file, decl.line, decl.name);
     cell.scopeRef = top;
     top.vars.set(decl.name, cell);
     if (!frame.order.includes(decl.name)) frame.order.push(decl.name);
@@ -1323,6 +1343,7 @@ export class Interp {
         scope: 'local',
         scopeRef: scope,
         readonly: stmt.isConst,
+        bindingKey: this.bindingKey(frame, stmt.file, stmt.line, stmt.declName),
       };
       if (stmt.isRef) {
         const value = raw.k === 'obj' ? raw : null;
@@ -1361,6 +1382,7 @@ export class Interp {
           scope: 'local',
           scopeRef: scope,
           readonly: Boolean(stmt.isConst || (stmt.isRef && raw.readonly)),
+          bindingKey: this.bindingKey(frame, stmt.file, stmt.line, stmt.declName),
         };
         scope.vars.set(stmt.declName, cell);
         if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
@@ -1391,6 +1413,7 @@ export class Interp {
         scope: 'local',
         scopeRef: scope,
         readonly: Boolean(stmt.isConst || (stmt.isRef && raw.readonly)),
+        bindingKey: this.bindingKey(frame, stmt.file, stmt.line, stmt.declName),
       };
       scope.vars.set(stmt.declName, cell);
       if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
@@ -1426,6 +1449,7 @@ export class Interp {
         scope: 'local',
         scopeRef: scope,
         readonly: Boolean(stmt.isConst || (stmt.isRef && raw.readonly)),
+        bindingKey: this.bindingKey(frame, stmt.file, stmt.line, stmt.declName),
       };
       if (stmt.isRef) cell.alias = this.indexLValue(raw, index, stmt.file, stmt.line);
       scope.vars.set(stmt.declName, cell);
@@ -1495,6 +1519,7 @@ export class Interp {
     const frame: FrameState = {
       name: fn.name,
       depth: this.frames.length,
+      activationId: ++this.frameSeq,
       scopes: [],
       order: [],
       file: fn.file,
@@ -1540,6 +1565,7 @@ export class Interp {
         scope: 'param',
         scopeRef: frame.scopes[0],
         readonly: Boolean(param.type.isConst && param.type.kind === 'vector'),
+        bindingKey: `param:${frame.activationId}:${param.name}`,
       };
       frame.scopes[0].vars.set(param.name, cell);
       frame.order.push(param.name);

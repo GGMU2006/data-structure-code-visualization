@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -8,6 +9,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs', 'screenshots');
 fs.mkdirSync(outDir, { recursive: true });
+const smokeProfile = path.join(os.tmpdir(), `codeverse-smoke-${process.pid}`);
+fs.mkdirSync(smokeProfile, { recursive: true });
 
 /** 截图清单：query 通过 ?route=… 深链；wait 为渲染后的等待毫秒（引擎运行需要时间） */
 const SHOTS = [
@@ -57,6 +60,9 @@ const SHOTS = [
   { file: '43-summer-graph.png', query: 'route=knowledge&lecture=summer-io&read=1', wait: 2800 },
   { file: '44-problems-ecnu.png', query: 'route=problems', wait: 2200 },
   { file: '45-summer-course.png', query: 'route=knowledge&lecture=summer-io', wait: 2400 },
+  { file: '46-algo-count-sort.png', query: 'route=algorithm&id=sort/count', wait: 5200 },
+  { file: '47-algo-inversion.png', query: 'route=algorithm&id=sort/inversion', wait: 5600 },
+  { file: '48-algo-transpose.png', query: 'route=algorithm&id=array-string/matrix-transpose', wait: 5200 },
 ];
 
 let failed = 0;
@@ -67,7 +73,7 @@ for (const shot of shots) {
   fs.rmSync(out, { force: true });
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
-  const args = ['.', '--smoke', `--smoke-out=${out}`, `--smoke-wait=${shot.wait ?? 1600}`];
+  const args = ['.', '--smoke', `--smoke-out=${out}`, `--smoke-wait=${shot.wait ?? 1600}`, `--user-data-dir=${smokeProfile}`];
   if (shot.scroll !== undefined) args.push(`--smoke-scroll=${shot.scroll}`);
   if (shot.query) args.push(`--smoke-query=${shot.query}`);
   console.log(`[smoke] ${shot.file}${shot.query ? ` (${shot.query})` : ''}`);
