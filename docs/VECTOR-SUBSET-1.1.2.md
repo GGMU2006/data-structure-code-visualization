@@ -108,7 +108,7 @@
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **69 个测试文件、1187 个测试通过**
+- 全量 **70 个测试文件、1187 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性
