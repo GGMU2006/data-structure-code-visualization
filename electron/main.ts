@@ -264,7 +264,7 @@ function wireIpc(): void {
   });
 
   ipcMain.handle('app:info', () => ({
-    version: app.getVersion(),
+    version: process.env.CODEVERSE_TEST_LABEL?.trim() || app.getVersion(),
     electron: process.versions.electron,
     chrome: process.versions.chrome,
     node: process.versions.node,
@@ -368,6 +368,8 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(async () => {
+    const testUserData = process.env.CODEVERSE_USER_DATA_DIR?.trim();
+    if (testUserData) app.setPath('userData', testUserData);
     app.setAppUserModelId('cn.starcode.codeverse');
     await registerAppProtocol();
     wireIpc();
