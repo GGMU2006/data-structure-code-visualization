@@ -8,7 +8,7 @@ export const THEMES: Array<{ id: ThemeId; name: string; hint: string }> = [
   { id: 'neon', name: '霓虹', hint: '品红/冰蓝 · 高对比' },
   { id: 'matrix', name: '矩阵', hint: '终端绿 · 低刺激' },
   { id: 'light', name: '浅色', hint: '纸白/青蓝 · 日间护眼' },
-  { id: 'cyberpunk', name: '赛博朋克', hint: '酸黄/品红 · 霓虹街道' },
+  { id: 'cyberpunk', name: '赛博朋克', hint: '强尼黄/红蓝故障 · Relic 纹路' },
 ];
 
 interface SettingsState {

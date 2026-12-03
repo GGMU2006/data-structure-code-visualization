@@ -98,35 +98,36 @@
 
 :root[data-theme='cyberpunk'] {
   color-scheme: dark;
-  --bg-0: #07030f;
-  --bg-1: #10051c;
-  --bg-2: #170826;
-  --bg-3: #240d3a;
-  --panel: rgba(24, 9, 40, 0.86);
-  --panel-strong: rgba(24, 9, 40, 0.97);
-  --surface-deep: #08030f;
-  --code-text: #f7f1ff;
-  --scene-fill: rgba(26, 10, 44, 0.94);
-  --scene-fill-strong: rgba(16, 5, 28, 0.96);
+  --bg-0: #05070a;
+  --bg-1: #080b12;
+  --bg-2: #0b101c;
+  --bg-3: #111827;
+  --panel: rgba(8, 12, 18, 0.88);
+  --panel-strong: rgba(8, 12, 18, 0.97);
+  --surface-deep: #05070a;
+  --code-text: #f4f0e6;
+  --scene-fill: rgba(10, 15, 23, 0.95);
+  --scene-fill-strong: rgba(6, 9, 14, 0.97);
   --on-accent: #12030a;
-  --line: rgba(240, 255, 60, 0.18);
-  --line-strong: rgba(255, 46, 166, 0.42);
-  --text-1: #f8f1ff;
-  --text-2: #c4a7d9;
-  --text-3: #8d6aa8;
-  --accent: #f0ff3c;
-  --accent-2: #ff2ea6;
-  --accent-3: #00f0ff;
+  --line: rgba(0, 229, 255, 0.18);
+  --line-strong: rgba(255, 45, 85, 0.42);
+  --text-1: #f4f0e6;
+  --text-2: #b9b3c8;
+  --text-3: #7c8494;
+  --accent: #f5d90a;
+  --accent-2: #ff2d55;
+  --accent-3: #00e5ff;
   --ok: #39ff88;
   --warn: #ffb000;
-  --danger: #ff3860;
-  --shadow-glow: 0 0 28px rgba(255, 46, 166, 0.28);
+  --danger: #ff2d55;
+  --shadow-glow: 0 0 28px rgba(0, 229, 255, 0.25);
 }
 
 :root[data-theme='cyberpunk'] .shell {
   background:
-    radial-gradient(1100px 700px at 12% -12%, rgba(240, 255, 60, 0.13), transparent 60%),
-    radial-gradient(900px 620px at 92% -4%, rgba(255, 46, 166, 0.18), transparent 58%),
+    radial-gradient(1100px 700px at 12% -12%, rgba(245, 217, 10, 0.1), transparent 60%),
+    radial-gradient(900px 620px at 92% -4%, rgba(255, 45, 85, 0.16), transparent 58%),
+    radial-gradient(700px 520px at 50% 112%, rgba(0, 229, 255, 0.1), transparent 62%),
     linear-gradient(180deg, var(--bg-0), var(--bg-1) 55%, var(--bg-0));
 }
 
@@ -273,7 +274,65 @@ input {
 }
 
 .cyber-backdrop__circuit {
-  opacity: 0.36;
+  opacity: 0.34;
+}
+
+.cyber-backdrop__circuit path {
+  stroke-dasharray: 20 150;
+  animation: cyber-circuit 7s linear infinite;
+}
+
+.cyber-backdrop__nodes {
+  color: var(--accent-3);
+  opacity: 0.82;
+}
+
+.cyber-node path {
+  fill: color-mix(in srgb, currentColor 8%, transparent);
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.cyber-node circle {
+  fill: currentColor;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+.cyber-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cyber-node-pulse 4.5s ease-in-out infinite;
+}
+
+.cyber-node--red {
+  color: var(--accent-2);
+}
+
+.cyber-node--slow {
+  animation-duration: 7s;
+}
+
+.cyber-backdrop__biochip {
+  color: var(--accent-2);
+  opacity: 0.9;
+}
+
+.cyber-backdrop__chip-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cyber-chip-pulse 5s ease-in-out infinite;
+}
+
+.cyber-backdrop__labels {
+  font-family: var(--font-mono);
+}
+
+.cyber-backdrop__bits text {
+  fill: var(--accent-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 1.4px;
+  opacity: 0.3;
 }
 
 .cyber-backdrop__relic {
@@ -311,6 +370,39 @@ input {
   animation: cyber-glitch 8s steps(1, end) infinite;
 }
 
+@keyframes cyber-circuit {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -340;
+  }
+}
+
+@keyframes cyber-node-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes cyber-chip-pulse {
+  0%,
+  100% {
+    opacity: 0.24;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.04);
+  }
+}
+
 @keyframes cyber-sweep {
   from {
     transform: translateX(0);
@@ -342,8 +434,23 @@ input {
 }
 
 .cyber-backdrop.is-reduced .cyber-backdrop__sweep,
-.cyber-backdrop.is-reduced .cyber-backdrop__glitch {
+.cyber-backdrop.is-reduced .cyber-backdrop__glitch,
+.cyber-backdrop.is-reduced .cyber-node,
+.cyber-backdrop.is-reduced .cyber-backdrop__chip-pulse,
+.cyber-backdrop.is-reduced .cyber-backdrop__circuit path {
   animation: none;
+}
+
+:root[data-theme='cyberpunk'] .hero__title,
+:root[data-theme='cyberpunk'] .page-title {
+  text-shadow: -1.4px 0 rgba(255, 45, 85, 0.32), 1.4px 0 rgba(0, 229, 255, 0.26);
+}
+
+:root[data-theme='cyberpunk'] .hero__title .glow {
+  text-shadow:
+    -2px 0 rgba(255, 45, 85, 0.3),
+    2px 0 rgba(0, 229, 255, 0.28),
+    0 0 30px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 :root[data-theme='cyberpunk'] .starfield {
@@ -352,7 +459,10 @@ input {
 
 @media (prefers-reduced-motion: reduce) {
   .cyber-backdrop__sweep,
-  .cyber-backdrop__glitch {
+  .cyber-backdrop__glitch,
+  .cyber-node,
+  .cyber-backdrop__chip-pulse,
+  .cyber-backdrop__circuit path {
     animation: none;
   }
 }
@@ -517,8 +627,8 @@ input {
   color: #0e7490;
 }
 .theme-dot[data-theme='cyberpunk'] {
-  background: #f0ff3c;
-  color: #f0ff3c;
+  background: linear-gradient(135deg, #f5d90a, #ff2d55 55%, #00e5ff);
+  color: #ff2d55;
 }
 
 .titlebar__actions {
@@ -2225,8 +2335,8 @@ input {
   border: 1px solid #dbe4f0;
 }
 .theme-card--cyberpunk .theme-card__preview {
-  background: #0a0314;
-  border: 1px solid rgba(240, 255, 60, 0.28);
+  background: #05070a;
+  border: 1px solid rgba(0, 229, 255, 0.3);
 }
 
 .theme-card__bar {
@@ -2245,7 +2355,7 @@ input {
   background: linear-gradient(90deg, #0e7490, transparent);
 }
 .theme-card--cyberpunk .theme-card__bar {
-  background: linear-gradient(90deg, #f0ff3c, #ff2ea6 70%, transparent);
+  background: linear-gradient(90deg, #f5d90a, #ff2d55 55%, #00e5ff 85%, transparent);
 }
 
 .theme-card__name {
