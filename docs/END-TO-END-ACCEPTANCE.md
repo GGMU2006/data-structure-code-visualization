@@ -1,6 +1,6 @@
 # 端到端验收记录（2026-12-04）
 
-> 基线：`feat/vector-stl-local`，`cc45b0f` + 本轮 E2E/vector 变体修复。
+> 基线：`feat/vector-stl-local`，`bc6084a` + 本轮 e2e:variant/文档更新。
 > 范围：本地构建、桌面应用启动、54 张 smoke 截图、关键算法页面、编辑器 vector 链路、打包后的未安装目录启动。
 > 补充：五个教学样例新增“数组版 / vector 写法”切换，并完成浏览器与内存采样。
 > 未推送、未合并、未发布、未替换用户安装包。
@@ -18,6 +18,7 @@
 - `pnpm test`：81 个测试文件，1284 通过，3 跳过（1287 项）
 - `node scripts/build.mjs`：通过
 - `pnpm smoke`：**54 / 54 张截图完成**
+- `pnpm e2e:variant`：点击写 URL、刷新保持、后退回数组版、非法 variant 规范化、编辑器导入 `main-vector.cpp` 全部通过
 - `electron-builder --win --dir --x64 --publish never --config.directories.output=release-e2e`：通过
 - 构建产物 `release-e2e/win-unpacked/星码 CodeVerse.exe` 启动成功，数组版/vector 版计数排序、Python 模板页可运行；该临时产物已在验收后删除，不进入仓库
 
@@ -88,7 +89,7 @@
 ## 证据
 
 - `docs/screenshots/`：54 张
-- URL/点击/刷新/后退与编辑器导入：本轮浏览器手工验收
+- URL/点击/刷新/后退与编辑器导入：`pnpm e2e:variant` 自动验收
 - `docs/screenshots/46-algo-count-sort.png`
 - `docs/screenshots/47-algo-inversion.png`
 - `docs/screenshots/48-algo-transpose.png`
