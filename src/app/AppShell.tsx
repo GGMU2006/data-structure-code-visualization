@@ -3,6 +3,7 @@ import { routeKey, useRouter, routeTitle, type Route } from '@/app/router';
 import { TitleBar } from '@/components/TitleBar';
 import { NavRail } from '@/components/NavRail';
 import { Starfield } from '@/components/Starfield';
+import { CyberBackdrop } from '@/components/CyberBackdrop';
 import { CommandPalette } from '@/components/CommandPalette';
 import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { useSettings } from '@/state/settings';
@@ -132,6 +133,7 @@ export function AppShell() {
   return (
     <div className={`shell${reducedMotion ? ' is-reduced' : ''}`}>
       <Starfield />
+      <CyberBackdrop />
       <div className="grid-floor" aria-hidden />
       <TitleBar onOpenPalette={() => setPaletteOpen(true)} />
       <div className="shell__body">

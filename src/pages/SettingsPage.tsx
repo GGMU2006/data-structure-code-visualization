@@ -41,7 +41,7 @@ export function SettingsPage() {
       />
 
       <div className="settings-grid">
-        <Panel title="外观主题" subtitle="三套科幻配色，随时切换">
+        <Panel title="外观主题" subtitle="五套配色：深空 / 霓虹 / 矩阵 / 浅色 / 赛博朋克">
           <div className="theme-cards">
             {THEMES.map((theme) => (
               <button

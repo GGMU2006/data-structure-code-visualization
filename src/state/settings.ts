@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type ThemeId = 'deepspace' | 'neon' | 'matrix';
+export type ThemeId = 'deepspace' | 'neon' | 'matrix' | 'light' | 'cyberpunk';
 
 export const THEMES: Array<{ id: ThemeId; name: string; hint: string }> = [
   { id: 'deepspace', name: '深空', hint: '青色 HUD · 默认' },
   { id: 'neon', name: '霓虹', hint: '品红/冰蓝 · 高对比' },
   { id: 'matrix', name: '矩阵', hint: '终端绿 · 低刺激' },
+  { id: 'light', name: '浅色', hint: '纸白/青蓝 · 日间护眼' },
+  { id: 'cyberpunk', name: '赛博朋克', hint: '酸黄/品红 · 霓虹街道' },
 ];
 
 interface SettingsState {

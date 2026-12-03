@@ -26,6 +26,7 @@ function makeRandom(seed: number): () => number {
 export function Starfield() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reducedMotion = useSettings((state) => state.reducedMotion);
+  const theme = useSettings((state) => state.theme);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -71,12 +72,16 @@ export function Starfield() {
           if (star.y > height + 2) star.y = -2;
         }
         ctx.beginPath();
-        ctx.fillStyle = `rgba(190, 235, 255, ${alpha.toFixed(3)})`;
+        ctx.fillStyle = theme === 'light'
+          ? `rgba(15, 23, 42, ${(alpha * 0.42).toFixed(3)})`
+          : `rgba(190, 235, 255, ${alpha.toFixed(3)})`;
         ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
         ctx.fill();
         if (star.r > 1.2) {
           ctx.beginPath();
-          ctx.fillStyle = `rgba(120, 220, 255, ${(alpha * 0.25).toFixed(3)})`;
+          ctx.fillStyle = theme === 'light'
+            ? `rgba(14, 116, 144, ${(alpha * 0.12).toFixed(3)})`
+            : `rgba(120, 220, 255, ${(alpha * 0.25).toFixed(3)})`;
           ctx.arc(star.x, star.y, star.r * 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
@@ -98,7 +103,7 @@ export function Starfield() {
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(raf);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, theme]);
 
   return <canvas ref={canvasRef} className="starfield" aria-hidden />;
 }

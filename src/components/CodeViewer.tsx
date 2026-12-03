@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type * as MonacoTypes from 'monaco-editor';
-import { setupMonaco } from '@/editor/monaco';
+import { setupMonaco, monacoThemeFor } from '@/editor/monaco';
+import { useSettings } from '@/state/settings';
 import { registerLanguageFeatures } from '@/editor/languageFeatures';
 import type { EditorMarker } from '@/editor/diagnostics';
 
@@ -32,6 +33,7 @@ export function CodeViewer({
   markers = [],
 }: CodeViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const theme = useSettings((state) => state.theme);
   const editorRef = useRef<MonacoTypes.editor.IStandaloneCodeEditor | null>(null);
   const decorationsRef = useRef<MonacoTypes.editor.IEditorDecorationsCollection | null>(null);
   const breakDecorationsRef = useRef<MonacoTypes.editor.IEditorDecorationsCollection | null>(null);
@@ -49,7 +51,7 @@ export function CodeViewer({
     const editor = monaco.editor.create(container, {
       value: source,
       language,
-      theme: 'codeverse',
+      theme: monacoThemeFor(theme),
       readOnly: readOnlyRef.current,
       domReadOnly: readOnlyRef.current,
       automaticLayout: true,
@@ -115,9 +117,10 @@ export function CodeViewer({
   useEffect(() => {
     if (!ready) return;
     const monaco = setupMonaco();
+    monaco.editor.setTheme(monacoThemeFor(theme));
     const model = editorRef.current?.getModel();
     if (model) monaco.editor.setModelLanguage(model, language);
-  }, [language, ready]);
+  }, [language, ready, theme]);
 
   useEffect(() => {
     if (!ready) return;

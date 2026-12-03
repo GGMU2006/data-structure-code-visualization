@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter, routeTitle } from '@/app/router';
-import { useSettings } from '@/state/settings';
+import { THEMES, useSettings } from '@/state/settings';
 
 function WindowControls() {
   const [maximized, setMaximized] = useState(false);
@@ -81,7 +81,7 @@ export function TitleBar({ onOpenPalette }: { onOpenPalette: () => void }) {
       </button>
       <button type="button" className="theme-trigger" onClick={cycleTheme} title="切换主题">
         <span className="theme-dot" data-theme={theme} />
-        <span>{theme === 'deepspace' ? '深空' : theme === 'neon' ? '霓虹' : '矩阵'}</span>
+        <span>{THEMES.find((item) => item.id === theme)?.name ?? '主题'}</span>
       </button>
       <WindowControls />
     </header>
