@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 65 项：51 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 72 项：56 项已验证、1 项待验证、3 项未实现、12 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -80,7 +80,26 @@ B01–B07 复核修复：
 
 回归见 `tests/engine/vector-ref-review.test.ts`；同时检查 stdout、错误位置、此前输出保留、completed、对象身份和回放。
 
-> 下一批先做引用/生命周期与失效规则，再进入 insert/erase 等容器修改操作；矩阵中的 B/C 顺序已按此调整。
+## C 批次：at、容量与单元素修改
+
+### C1
+
+- `at(i)`：一维读写、边界检查、const 只读；二维 at 明确拒绝。
+- `capacity()`：一维按元素容量，二维按行容量。
+- 容量模型：构造容量 = size；push 满时翻倍；resize 至少到 n；clear/pop 保持容量；reserve 只增不减。
+- `reserve(n)` 改变容量时保守失效元素引用/指针；容量不变时保留。
+- reserve/capacity 对 const 的保护。
+
+### C2
+
+- 只支持 `insert(pos,value)` 与 `erase(pos)` 单元素重载。
+- 支持返回位置指针、元素移动、size/cap 更新、位置越界、旧位置失效。
+- insert/erase 后元素引用/旧位置按保守合同失效。
+- 计数/区间/initializer_list 重载、二维 insert/erase 明确拒绝。
+
+回归见 `tests/engine/vector-c-batch.test.ts`。
+
+> 下一批先做 C1（at/reserve/capacity）与 C2（单元素 insert/erase），再考虑其他重载；不扩展迭代器。
 
 ## Trace 兼容与预算
 
@@ -120,7 +139,7 @@ B01–B07 复核修复：
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **71 个测试文件、1196 个测试通过**
+- 全量 **72 个测试文件、1207 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性
@@ -133,8 +152,8 @@ B01–B07 复核修复：
 
 ## 后续 B–F 批次独立验收条件
 
-- **B 容器操作**：insert/erase/at/reserve/capacity 的返回值、失效诊断、边界和旧路径回归分别验收；不得只验证正常删除。
-- **C 函数与生命周期**：传值/const&/返回、局部引用、迭代器失效、函数重入分别构造合法/非法对照；有效程序与 g++ 对照，非法程序用编译诊断。
+- **B：引用、生命周期与失效规则**：传值/const&/返回、局部引用、迭代器失效、函数重入分别构造合法/非法对照；有效程序与 g++ 对照，非法程序用编译诊断。
+- **C：容器修改操作**：at/reserve/capacity 与 insert/erase 的返回值、失效诊断、边界和旧路径回归分别验收；不得只验证正常删除。
 - **D 二维边界**：行 range-for、不规则行、行列下标副作用、空行/空列/零行只验证实际支持范围。
 - **E 轨迹与动画**：差分/检查点、16 MiB 截断、同名面板 bindingId、前进/后退和预算失败状态分别验收。
 - **F 算法教学**：计数排序、逆序对、LCS、背包、矩阵转置各自有代码样例、g++ 对照、动画分镜和回放验收；算法能运行不等于教学分镜完成。

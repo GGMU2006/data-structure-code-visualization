@@ -107,8 +107,8 @@ int main(){ vector<int> a(1,7); cout<<a[0]; }`;
     const runtimeError = run('int main(){ vector<int> a; a.pop_back(); }');
     expect(runtimeError.error?.message).toContain('pop_back');
 
-    const insertError = run('int main(){ vector<int> a{1}; a.insert(a.begin(),2); }');
-    expect(insertError.error?.message).toContain('insert');
+    const insertError = run('int main(){ vector<int> a{1}; a.insert(a.begin(),2,3); }');
+    expect(insertError.error?.message).toContain('重载');
 
     const overload = run('void f(int x){} void f(vector<int> a){} int main(){ f(1); }');
     expect(overload.error?.message).toContain('重载');

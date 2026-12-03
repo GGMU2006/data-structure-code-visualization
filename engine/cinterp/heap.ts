@@ -257,7 +257,7 @@ export class Heap {
       type: typeName(type),
       elems,
       dims: safeDims,
-      cap: count,
+      cap: safeDims.length >= 2 ? safeDims[0] : count,
       elemType: type.base?.kind === 'vector' ? (type.base.base ?? { kind: 'int' }) : (type.base ?? { kind: 'int' }),
       isHeap: options.isHeap ?? false,
       origin: options.origin,

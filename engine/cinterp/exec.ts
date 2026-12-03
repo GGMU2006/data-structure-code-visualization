@@ -1723,7 +1723,7 @@ export class Interp {
     }
     const obj = this.heap.get(value.id, { file: member.file, line: member.line });
     const loc = { file: member.file, line: member.line };
-    const mutating = new Set(['push_back', 'pop_back', 'clear', 'resize', 'assign', 'insert', 'erase']);
+    const mutating = new Set(['push_back', 'pop_back', 'clear', 'resize', 'reserve', 'assign', 'insert', 'erase']);
     if (value.readonly && mutating.has(member.name)) {
       fail(member.file, member.line, `const vector 不能调用 ${member.name}()`, 'const 引用只读。');
     }
@@ -1734,8 +1734,27 @@ export class Interp {
     const method = member.name;
     if (method === 'size') return num(rowCount, { kind: 'long', unsigned: true });
     if (method === 'empty') return num(rowCount === 0 ? 1 : 0, { kind: 'bool' });
+    if (method === 'capacity') {
+      return num(obj.cap ?? (is2d ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0)), { kind: 'long', unsigned: true });
+    }
+    if (method === 'reserve') {
+      if (args.length !== 1) fail(member.file, member.line, 'reserve 需要 1 个容量参数', '例如 a.reserve(10)。');
+      const n = intOf(this.evalExpr(args[0], frame), member.file, member.line);
+      if (n < 0) fail(member.file, member.line, 'reserve 容量不能为负数', '请检查参数。');
+      if (n > 10000) fail(member.file, member.line, 'reserve 容量超过 10000', '请缩小教学样例。');
+      if (n > (obj.cap ?? 0)) {
+        obj.cap = n;
+        obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
+        this.heap.touch(obj);
+      }
+      return VOID_VALUE;
+    }
     if (method === 'at') {
-      fail(member.file, member.line, '当前 vector 动画暂不支持 at()', '请先使用 operator[] 并自行检查边界。');
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 at()', '请使用行列下标访问。');
+      if (args.length !== 1) fail(member.file, member.line, 'at 需要 1 个下标参数', '例如 a.at(0)。');
+      const index = intOf(this.evalExpr(args[0], frame), member.file, member.line);
+      if (index < 0 || index >= rowCount) fail(member.file, member.line, `at(${index}) 越界（共 ${rowCount} 个元素）`, '请检查下标或先检查 size()。');
+      return this.readLValue(this.indexLValue(value, index, member.file, member.line));
     }
     if (method === 'front' || method === 'back') {
       if (is2d) fail(member.file, member.line, `二维 vector 暂不支持 ${method}()`, '请使用行/列下标访问。');
@@ -1746,7 +1765,7 @@ export class Interp {
     if (method === 'begin' || method === 'end') {
       if (obj.kind !== 'vector') fail(member.file, member.line, '二维 vector 暂不支持 begin/end 行迭代', '请使用下标遍历。');
       const off = method === 'end' ? (obj.elems?.length ?? 0) * Math.max(1, sizeofType(base)) : 0;
-      return makePtr(obj.id, off, base, undefined, Boolean(value.readonly));
+      return makePtr(obj.id, off, base, undefined, Boolean(value.readonly), obj.shapeVersion ?? 0);
     }
     if (method === 'push_back') {
       if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 push_back', '请使用预分配和下标写入。');
@@ -1756,7 +1775,9 @@ export class Interp {
       if (obj.elems.length >= 10000) fail(member.file, member.line, 'vector 元素数超过 10000', '请缩小教学样例。');
       obj.elems.push(item);
       obj.dims = [obj.elems.length];
-      obj.cap = Math.max(obj.cap ?? 0, obj.elems.length);
+      let cap = obj.cap ?? 0;
+      while (cap < obj.elems.length) cap = cap === 0 ? 1 : cap * 2;
+      obj.cap = cap;
       obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
       this.heap.touch(obj);
       return VOID_VALUE;
@@ -1793,7 +1814,66 @@ export class Interp {
       this.heap.touch(obj);
       return VOID_VALUE;
     }
-    fail(member.file, member.line, `当前 vector 动画暂不支持 ${method}()`, '支持 size/empty/[]/push_back/pop_back/clear/resize/begin/end。');
+    if (method === 'insert') {
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 insert', '当前只支持一维单元素 insert。');
+      if (args.length !== 2) {
+        fail(member.file, member.line, 'insert 仅支持 insert(pos, value) 单元素重载', '区间/计数/initializer_list 重载暂不支持。');
+      }
+      const index = this.vectorPositionIndex(this.evalExpr(args[0], frame), obj, member.file, member.line, true);
+      const item = convertValue(this.evalExpr(args[1], frame), base, member.file, member.line);
+      obj.elems ??= [];
+      if (obj.elems.length >= 10000) fail(member.file, member.line, 'vector 元素数超过 10000', '请缩小教学样例。');
+      obj.elems.splice(index, 0, item);
+      obj.dims = [obj.elems.length];
+      let cap = obj.cap ?? 0;
+      while (cap < obj.elems.length) cap = cap === 0 ? 1 : cap * 2;
+      obj.cap = cap;
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
+      this.heap.touch(obj);
+      return makePtr(obj.id, index * Math.max(1, sizeofType(base)), base, undefined, false, obj.shapeVersion);
+    }
+    if (method === 'erase') {
+      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 erase', '当前只支持一维单元素 erase。');
+      if (args.length !== 1) {
+        fail(member.file, member.line, 'erase 仅支持 erase(pos) 单元素重载', '区间 erase 暂不支持。');
+      }
+      const index = this.vectorPositionIndex(this.evalExpr(args[0], frame), obj, member.file, member.line, false);
+      obj.elems?.splice(index, 1);
+      obj.dims = [obj.elems?.length ?? 0];
+      obj.shapeVersion = (obj.shapeVersion ?? 0) + 1;
+      this.heap.touch(obj);
+      return makePtr(obj.id, index * Math.max(1, sizeofType(base)), base, undefined, false, obj.shapeVersion);
+    }
+    fail(member.file, member.line, `当前 vector 动画暂不支持 ${method}()`, '支持 size/empty/at/capacity/reserve/front/back/push_back/pop_back/clear/resize/insert/erase/begin/end。');
+  }
+
+  private vectorPositionIndex(
+    position: CValue,
+    obj: HeapObject,
+    file: string,
+    line: number,
+    allowEnd: boolean,
+  ): number {
+    if (position.k !== 'ptr' || position.id === null) {
+      fail(file, line, 'vector 位置不是有效指针', '请使用 a.begin()、a.end() 或元素地址。');
+    }
+    if (position.id !== obj.id) {
+      fail(file, line, 'vector 位置属于另一个容器', '位置必须来自同一个 vector。');
+    }
+    if (position.shapeVersion !== undefined && (obj.shapeVersion ?? 0) !== position.shapeVersion) {
+      fail(file, line, 'vector 位置已失效：容器结构已改变', 'begin/end/元素地址在 push_back/reserve/insert/erase 等结构变化后不能继续使用。');
+    }
+    const elemSize = Math.max(1, sizeofType(obj.elemType ?? { kind: 'int' }));
+    if (position.off % elemSize !== 0) {
+      fail(file, line, 'vector 位置没有对齐到元素边界', '请使用 begin()/end() 加整数偏移。');
+    }
+    const index = position.off / elemSize;
+    const length = obj.elems?.length ?? 0;
+    const upper = allowEnd ? length : length - 1;
+    if (index < 0 || index > upper) {
+      fail(file, line, `vector 位置越界（索引 ${index}，长度 ${length}）`, '请检查 begin/end 偏移。');
+    }
+    return index;
   }
 
   private evalNew(expr: Extract<Expr, { t: 'new' }>, frame: FrameState | null): CValue {
@@ -1862,6 +1942,22 @@ export class Interp {
     if (expr.t === 'unary' && expr.op === '*') {
       const pointer = this.asPointer(this.evalExpr(expr.expr, frame), expr.file, expr.line);
       return this.lvalueFromPointer(pointer, expr.file, expr.line);
+    }
+    if (expr.t === 'call' && expr.callee.t === 'member' && expr.callee.name === 'at') {
+      if (expr.args.length !== 1) {
+        fail(expr.file, expr.line, 'at 需要 1 个下标参数', '只支持 a.at(i) 单元素访问。');
+      }
+      const base = this.resolveLValue(expr.callee.base, frame).get();
+      if (base.k !== 'obj' || base.t.kind !== 'vector' || (base.t.dims?.length ?? 0) >= 2) {
+        fail(expr.file, expr.line, 'at() 当前只支持一维 vector', '二维 at 暂不支持，请使用行列下标。');
+      }
+      const obj = this.heap.get(base.id, { file: expr.file, line: expr.line });
+      const index = intOf(this.evalExpr(expr.args[0], frame), expr.file, expr.line);
+      const length = obj.elems?.length ?? 0;
+      if (index < 0 || index >= length) {
+        fail(expr.file, expr.line, `at(${index}) 越界（共 ${length} 个元素）`, '请检查下标或先检查 size()。');
+      }
+      return this.indexLValue(base, index, expr.file, expr.line);
     }
     if (expr.t === 'call' && expr.callee.t === 'member' && (expr.callee.name === 'front' || expr.callee.name === 'back')) {
       if (expr.args.length !== 0) {

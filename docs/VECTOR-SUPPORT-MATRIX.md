@@ -68,7 +68,14 @@
 | method-basic | size/empty/front/back | ✅ | methods |
 | method-front-back-ref | front()/back() 可写左值引用 | ✅ | vector-ref-lifecycle 回归 |
 | method-mutate | push_back/pop_back/clear/resize | ✅ | V05 / methods |
-| method-unsupported | insert/erase/at/reserve/capacity | ⛔ | 明确诊断 |
+| method-at | at(i) 一维读写与边界 | ✅ | vector-c-batch 回归 |
+| method-capacity | capacity() 与容量增长模型 | ✅ | vector-c-batch 回归 |
+| method-reserve | reserve(n) 容量增长与保守失效 | ✅ | vector-c-batch 回归 |
+| method-insert-single | insert(pos,value) 单元素重载 | ✅ | vector-c-batch 回归 |
+| method-erase-single | erase(pos) 单元素重载 | ✅ | vector-c-batch 回归 |
+| method-unsupported | 其他未声明的方法/重载 | ⛔ | 明确诊断 |
+| method-insert-overload | insert 计数/区间/initializer_list 重载 | ⛔ | 明确拒绝 |
+| method-erase-range | erase(first,last) 区间重载 | ⛔ | 明确拒绝 |
 | method-sort | sort(begin,end) 与具名比较器 | ✅ | V02 / sort cmp |
 | method-greater | greater<int>() 与 lambda 比较器 | ⛔ | 明确拒绝 |
 | method-begin-end | begin/end 只服务 sort，const 传播只读 | ✅ | VFR02 |
@@ -84,7 +91,7 @@
 | ID | 条目 | 状态 | 证据/边界 |
 |---|---|---|---|
 | twoD-index | dp[i][j] 下标读写 | ✅ | V08 / LCS / 背包 |
-| twoD-row-size | dp[i].size()/empty() 下标一次与边界 | ✅ | VFR06 |
+| twoD-row-size | dp[i].size() 下标一次与边界 | ✅ | VFR06 |
 | twoD-row-empty | dp[i].empty() 行空判断 | 🟡 | 已实现，尚无独立空行回归 |
 | twoD-dynamic-shape | 二维整体赋值后所有别名读取动态尺寸 | ✅ | B02 回归 |
 | twoD-row-range | for (auto& row : dp) 行遍历 | ⛔ | 明确拒绝 |
