@@ -809,7 +809,7 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
               <b>2</b> 行号点断点，按 F5 / F10 / F11 单步、继续，右侧看变量和调用栈。
             </li>
             <li>
-              <b>3</b> STL/string 代码会标成「真实 g++ · 无动画」，点「编译运行」查看输出。
+              <b>3</b> vector&lt;int&gt;/二维 vector 走专用动画；其他复杂 STL/string 标成「真实 g++ · 无动画」，点「编译运行」查看输出。
             </li>
           </ol>
         </section>
