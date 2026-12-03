@@ -5492,6 +5492,85 @@ body.is-resizing {
   font-size: 13px;
 }
 
+.knowledge-example__badge {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+.knowledge-example__badge.is-animated {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+}
+
+.knowledge-example__detail {
+  margin-top: 2px;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 70%, transparent);
+  padding-top: 5px;
+}
+
+.knowledge-example__detail summary {
+  color: var(--accent-2);
+  cursor: pointer;
+  font-size: 11px;
+  list-style: none;
+}
+
+.knowledge-example__detail summary::-webkit-details-marker {
+  display: none;
+}
+
+.knowledge-example__detail summary::before {
+  content: '▸ ';
+}
+
+.knowledge-example__detail[open] summary::before {
+  content: '▾ ';
+}
+
+.knowledge-example__explanation {
+  margin: 8px 0 !important;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.knowledge-example__code {
+  max-height: 320px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-deep);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.knowledge-example__no-code {
+  margin: 6px 0 !important;
+  padding: 7px 9px;
+  border-left: 2px solid var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 6%, transparent);
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.knowledge-example__lang {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: 10px;
+  text-align: right;
+}
+
 .knowledge-example p {
   margin: 5px 0 8px;
   color: var(--text-2);

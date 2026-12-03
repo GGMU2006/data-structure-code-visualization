@@ -14,6 +14,11 @@ export interface LectureExample {
   algorithm?: string;
   /** 该例题自己的知识点图解；不设置表示尚未建立例题级覆盖。 */
   concept?: string;
+  /** 例题级讲解与代码；集中维护在 example-details 中，也可在这里覆盖。 */
+  explanation?: string;
+  code?: string;
+  language?: 'cpp' | 'python' | 'text';
+  algorithms?: string[];
 }
 
 /** 精读章节：不是一句话总结，而是可以独立阅读的讲义正文。 */

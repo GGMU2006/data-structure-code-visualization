@@ -6,6 +6,7 @@ import type { Lecture, LectureCourse } from '@content/lectures/types';
 import { linksForLecture } from '@/lectures/link';
 import { theorySceneForLecture } from '@/lectures/scenes';
 import { getAlgorithm } from '@content/catalog/registry';
+import { getExampleDetail, exampleAlgorithms } from '@content/lectures/example-details';
 import { detailFor } from '@content/lectures/details';
 import { sceneFor } from '@content/concepts/scenes';
 import { ConceptStage } from '@/concepts/ConceptStage';
@@ -60,16 +61,12 @@ function loadProgress(): Set<string> {
 }
 
 function exampleLinks(lecture: Lecture, example: Lecture['examples'][number]) {
-  if (!example.algorithm) {
-    return example.concept
-      ? { algorithms: [], problems: [], missing: [] }
-      : { algorithms: [], problems: [], missing: ['该例题动画待补全'] };
-  }
-  const algorithm = getAlgorithm(example.algorithm);
+  const ids = exampleAlgorithms(lecture.id, example);
+  const algorithms = ids.map((id) => getAlgorithm(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
   return {
-    algorithms: algorithm ? [algorithm] : [],
+    algorithms,
     problems: [],
-    missing: algorithm ? [] : [example.algorithm],
+    missing: ids.length > algorithms.length ? ids.filter((id) => !getAlgorithm(id)) : [],
   };
 }
 
@@ -372,12 +369,19 @@ export function KnowledgeGraphPage() {
               {lecture.examples.map((example) => {
                 const exampleLink = exampleLinks(lecture, example);
                 const exampleScene = exampleTheory(lecture, example);
-                const exampleCovered = exampleLink.algorithms.length > 0 || Boolean(exampleScene);
+                const detail = getExampleDetail(lecture.id, example);
+                const explanation = example.explanation ?? detail.explanation ?? example.description;
+                const mapping = getAlgorithm(exampleLink.algorithms[0]?.id ?? '');
+                const mappedCode = mapping?.files[mapping.entry];
+                const code = example.code ?? detail.code ?? mappedCode;
+                const language = example.language ?? detail.language ?? 'cpp';
                 return (
                   <div key={example.title} className="knowledge-example">
                     <div className="knowledge-example__head">
                       <strong>{example.title}</strong>
-                      {!exampleCovered && <Chip tone="amber">待补全</Chip>}
+                      <span className={`knowledge-example__badge${exampleLink.algorithms.length ? ' is-animated' : ''}`}>
+                        {exampleLink.algorithms.length ? '动画' : code ? '代码' : '讲解'}
+                      </span>
                     </div>
                     <p>{example.description}</p>
                     <div className="chip-row">
@@ -386,13 +390,25 @@ export function KnowledgeGraphPage() {
                           看动画：{meta.title} →
                         </button>
                       ))}
-                      {!exampleCovered && exampleLink.missing.map((item) => (
-                        <span key={item} className="missing-chip">待补全：{item}</span>
-                      ))}
-                      {exampleCovered && exampleLink.algorithms.length === 0 && exampleScene && (
+                      {exampleLink.algorithms.length === 0 && exampleScene && (
                         <span className="missing-chip missing-chip--covered">本讲有理论图解</span>
                       )}
+                      {exampleLink.algorithms.length === 0 && !exampleScene && (
+                        <span className="missing-chip">暂无动画 · 有讲解</span>
+                      )}
                     </div>
+                    <details className="knowledge-example__detail">
+                      <summary>详细讲解{code ? '与代码' : ''}</summary>
+                      <p className="knowledge-example__explanation">{explanation}</p>
+                      {code ? (
+                        <pre className="knowledge-example__code">
+                          <code>{code}</code>
+                        </pre>
+                      ) : (
+                        <p className="knowledge-example__no-code">本题是概念/手算例题，没有独立可运行代码；按上面的步骤推演即可。</p>
+                      )}
+                      <span className="knowledge-example__lang">{language === 'cpp' ? 'C++ 示例' : language === 'python' ? 'Python 示例' : '代码/命令片段'}</span>
+                    </details>
                   </div>
                 );
               })}

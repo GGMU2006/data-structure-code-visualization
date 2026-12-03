@@ -1,0 +1,37 @@
+/**
+ * 例题到已有动画/代码 demo 的显式映射。
+ * 只映射语义确实相关的例题；没有合适算法时不强行挂动画。
+ */
+export const EXAMPLE_ALGORITHM_LINKS: Record<string, string[]> = {
+  'algo-p1-1-algorithm-basics::对 8 2 4 9 3 6 做插入排序': ['sort/insert'],
+  'algo-p1-2-merge-sort::合并两组有序序列 20 12 | 13 11 | 7 9 | 2 1': ['sort/merge'],
+  'algo-p1-2-merge-sort::练习：求逆序数': ['sort/merge'],
+  'algo-p2-1-quicksort::对 6 10 13 5 8 3 2 11 做一次划分': ['sort/quick'],
+  'algo-p2-2-heap-sort::把 {34, 39, 20, 65, 47, 12, 98, 73, 81, 56} 建成大根堆': ['sort/heap'],
+  'algo-p2-2-heap-sort::删除堆顶元素 98': ['sort/heap'],
+  'algo-p2-2-heap-sort::用堆排序把 {20, 60, 26, 30, 36, 10} 排成递增序列': ['sort/heap'],
+  'algo-p3-1-divide-and-conquer::在 3 5 7 8 9 12 15 中二分查找 9': ['search/binary-search'],
+  'algo-p5-1-dp-rod-matrix-chain::矩阵连乘 A1…A6（30×35、35×15、15×5、5×10、10×20、20×25）': ['dp/matrix-chain'],
+  'algo-p6-1-dp-lcs-optimal-bst::X=A B C B D A B 与 Y=B D C A B A 的 LCS 表': ['dp/lcs'],
+  'algo-p6-1-dp-lcs-optimal-bst::两棵 BST 的期望搜索代价 2.8 与 2.75': ['dp/optimal-bst'],
+  'algo-p7-1-greedy-activity::11 个活动的安排': ['greedy/activity-select'],
+  'algo-p7-1-greedy-activity::0-1 背包：容量 50，物品 10kg/60 元、20kg/100 元、30kg/120 元': ['dp/knapsack-01'],
+  'algo-p7-2-greedy-huffman::频率 a:45、b:13、c:12、d:16、e:9、f:5 的哈夫曼编码': ['tree/huffman'],
+  'algo-p8-1-single-source-shortest-path::Dijkstra 在一个 5 结点图上的执行过程': ['graph/dijkstra'],
+  'algo-p8-1-single-source-shortest-path::Bellman-Ford 的 4 轮松弛': ['graph/bellman-ford'],
+  'algo-p8-2-minimum-spanning-tree::Kruskal：按权从小到大扫边': ['graph/kruskal'],
+  'algo-p8-2-minimum-spanning-tree::Prim：从一个根结点长成一棵树': ['graph/prim'],
+  'algo-p9-1-elementary-graph-algorithms::BFS 逐层扩展一个 4 结点有向图': ['graph/bfs'],
+  'algo-p9-1-elementary-graph-algorithms::DFS 遍历并写时间戳': ['graph/dfs'],
+  'algo-p9-2-all-pairs-shortest-paths::奶牛比赛：5 头牛、5 场比赛（4-3、4-2、3-2、1-2、2-5）': ['graph/floyd'],
+  'algo-p9-2-all-pairs-shortest-paths::练习：无环图按“入度为 0”输出': ['graph/topological-sort'],
+  'algo-p11-maximum-flow::一个流值为 19、最大流为 23 的网络': ['graph/max-flow'],
+  'algo-p12-1-maximum-matching::匈牙利算法求 6+6 顶点二分图的最大匹配': ['graph/bipartite-match'],
+  'algo-p3-2-linear-sorting-order-statistics::对 4 1 3 4 3 做计数排序': ['sort/radix'],
+  'algo-p3-2-linear-sorting-order-statistics::对 329 457 657 839 436 720 355 做基数排序': ['sort/radix'],
+  'summer-string::Balanced Brackets': ['stack-queue/bracket-match'],
+  'summer-dp::3 件物品、容量 9': ['dp/knapsack-01'],
+  'summer-dp::爬 6 阶': ['dp/climb-stairs'],
+  'summer-dp::恰好装满': ['dp/knapsack-01'],
+  'summer-string::KMP 的 next 数组': ['array-string/kmp'],
+};
