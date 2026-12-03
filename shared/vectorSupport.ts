@@ -8,7 +8,7 @@
  * 文档中的矩阵必须与此表同步；新增支持项时先在这里登记，再补验收。
  */
 
-export type VectorSupportStatus = 'verified' | 'pending' | 'unsupported';
+export type VectorSupportStatus = 'verified' | 'pending' | 'unimplemented' | 'unsupported';
 
 export type VectorSupportCategory =
   | 'type'
@@ -66,16 +66,17 @@ export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
   { id: 'algorithm-lcs', category: 'algorithm', label: 'LCS 二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset LCS' },
   { id: 'algorithm-knapsack', category: 'algorithm', label: '0/1 背包二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset knapsack' },
   { id: 'algorithm-merge-helper', category: 'algorithm', label: '归并逆序对的辅助函数与 std::copy', status: 'unsupported', evidence: '需后续函数/拷贝能力' },
-  { id: 'algorithm-teaching', category: 'algorithm', label: '各算法教学分镜接入', status: 'pending', evidence: '容器支持不等于教学动画验收' },
+  { id: 'algorithm-teaching', category: 'algorithm', label: '各算法教学分镜接入', status: 'unimplemented', evidence: '尚未实现教学分镜/例题接入' },
   { id: 'twoD-index', category: 'twoD', label: 'dp[i][j] 下标读写', status: 'verified', evidence: 'V08 / LCS / 背包' },
   { id: 'twoD-row-size', category: 'twoD', label: 'dp[i].size()/empty() 下标一次与边界', status: 'verified', evidence: 'VFR06' },
+  { id: 'twoD-row-empty', category: 'twoD', label: 'dp[i].empty() 行空判断', status: 'pending', evidence: '已实现，尚无独立空行回归' },
   { id: 'twoD-row-range', category: 'twoD', label: 'for (auto& row : dp) 行遍历', status: 'unsupported', evidence: '明确拒绝' },
   { id: 'twoD-ragged', category: 'twoD', label: '不规则行/动态 push_back 行', status: 'unsupported', evidence: '当前只支持矩形' },
   { id: 'anim-auto-panel', category: 'animation', label: '无 @panel 自动数组/矩阵面板', status: 'verified', evidence: '浏览器 1.1.2-vector-test' },
   { id: 'anim-replay', category: 'animation', label: '前进/后退/跳步回放', status: 'verified', evidence: '浏览器 V01 / V08' },
   { id: 'anim-trace-budget', category: 'animation', label: '16 MiB 录制预算与截断状态', status: 'verified', evidence: 'trace byte budget / VFR 回归' },
-  { id: 'anim-panel-identity', category: 'animation', label: '同名变量面板稳定 bindingId', status: 'pending', evidence: '运行时作用域已隔离，UI 仍按名字去重' },
-  { id: 'anim-diff', category: 'animation', label: '容器差分轨迹/检查点', status: 'pending', evidence: '仍使用 dirty 全快照' },
+  { id: 'anim-panel-identity', category: 'animation', label: '同名变量面板稳定 bindingId', status: 'unimplemented', evidence: '尚未实现；UI 仍按名字去重' },
+  { id: 'anim-diff', category: 'animation', label: '容器差分轨迹/检查点', status: 'unimplemented', evidence: '尚未实现；仍使用 dirty 全快照' },
   { id: 'entry-structured', category: 'entry', label: '结构化 vector/legacy/mixed 入口分类', status: 'verified', evidence: 'vector-entry 回归' },
   { id: 'entry-comments', category: 'entry', label: '注释、字符串、同名标识符不改路径', status: 'verified', evidence: 'vector-entry 回归' },
   { id: 'entry-participating', category: 'entry', label: '只分析参与执行的入口/#include 文件', status: 'verified', evidence: 'vector-entry 回归' },
@@ -89,6 +90,6 @@ export function vectorSupportCounts(): Record<VectorSupportStatus, number> {
       counts[item.status] += 1;
       return counts;
     },
-    { verified: 0, pending: 0, unsupported: 0 },
+    { verified: 0, pending: 0, unimplemented: 0, unsupported: 0 },
   );
 }

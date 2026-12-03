@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 50 项：37 项已验证、3 项待验证、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 51 项：37 项已验证、1 项待验证、3 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -29,6 +29,7 @@
 - **vector**：只走新 typed 运行时；解析、类型、运行期错误都直接返回，不再尝试旧转换。
 - **legacy**：没有接管的新 vector 声明；保留经过回归的旧 `cppstl`/string/priority_queue 路径。
 - **mixed**：同一程序同时出现受支持 vector 与旧 STL/string/class/template；引擎明确拒绝动画，编辑器改走真实 g++，题库/算法/讲义明确提示需要真实编译，不猜测执行一条路径。
+- **无法确定的预处理范围**：宏/条件编译、未解析本地 include 会写入 `limitations`；编辑器能力提示会显示保守分类限制，不能当成完整预处理语义。
 
 分类使用入口及本地 `#include` 实际触达的文件，先屏蔽注释、字符串和预处理指令：
 
@@ -90,7 +91,7 @@
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **69 个测试文件、1177 个测试通过**
+- 全量 **69 个测试文件、1181 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

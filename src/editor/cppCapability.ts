@@ -7,6 +7,8 @@ export interface CppCapability {
   features: string[];
   /** 与引擎共用的入口分类；旧单文件分析可能没有该字段。 */
   entryKind?: CppEntryKind;
+  /** 静态分类无法确定的预处理范围。 */
+  limitations?: string[];
 }
 
 export const CXX_ANIMATION_SUPPORT =
@@ -63,14 +65,15 @@ export function analyzeCppProject(files: VectorEntryFile[], entry: string | unde
       mode: 'real',
       entryKind: 'mixed',
       features: classification.legacyFeatures,
+      limitations: classification.limitations,
       reason: `${classification.reason ?? '同一程序混合使用了新 vector 与旧 STL'}；请用真实编译运行或拆分代码。`,
     };
   }
   if (classification.kind === 'vector') {
-    return { mode: 'animate', entryKind: 'vector', features: [] };
+    return { mode: 'animate', entryKind: 'vector', features: [], limitations: classification.limitations };
   }
   const byId = new Map(files.map((file) => [file.id, file]));
   const source = classification.participatingFiles.map((id) => byId.get(id)?.source ?? '').join('\n');
   const legacy = analyzeCppSource(source);
-  return { ...legacy, entryKind: 'legacy' };
+  return { ...legacy, entryKind: 'legacy', limitations: classification.limitations };
 }

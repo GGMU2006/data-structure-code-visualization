@@ -6,6 +6,7 @@
 
 - ✅ **已实现并验证**：有独立引擎/回归或浏览器验收证据。
 - 🟡 **已实现待验证**：已有实现，但没有独立验收证据，不能当成已验收。
+- ⚪ **未实现**：功能本身尚未实现；不能标成待验证。
 - ⛔ **明确不支持**：当前拒绝或留给后续批次。
 
 > 容器能显示不等于教学算法分镜已验收；算法教学分镜单独列为 🟡。
@@ -64,7 +65,7 @@
 | algorithm-lcs | LCS 二维 vector 写法 | ✅ | LCS 测试 |
 | algorithm-knapsack | 0/1 背包二维 vector 写法 | ✅ | knapsack 测试 |
 | algorithm-merge-helper | 归并逆序对的辅助函数与 std::copy | ⛔ | 需后续函数/拷贝能力 |
-| algorithm-teaching | 各算法教学分镜接入 | 🟡 | 容器支持不等于教学分镜验收 |
+| algorithm-teaching | 各算法教学分镜接入 | ⚪ | 尚未实现教学分镜/例题接入 |
 
 ## 二维与动画
 
@@ -72,13 +73,14 @@
 |---|---|---|---|
 | twoD-index | dp[i][j] 下标读写 | ✅ | V08 / LCS / 背包 |
 | twoD-row-size | dp[i].size()/empty() 下标一次与边界 | ✅ | VFR06 |
+| twoD-row-empty | dp[i].empty() 行空判断 | 🟡 | 已实现，尚无独立空行回归 |
 | twoD-row-range | for (auto& row : dp) 行遍历 | ⛔ | 明确拒绝 |
 | twoD-ragged | 不规则行/动态 push_back 行 | ⛔ | 当前只支持矩形 |
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |
 | anim-replay | 前进/后退/跳步回放 | ✅ | 浏览器 V01 / V08 |
 | anim-trace-budget | 16 MiB 录制预算与截断状态 | ✅ | trace byte budget / VFR |
-| anim-panel-identity | 同名变量面板稳定 bindingId | 🟡 | 运行时作用域已隔离，UI 仍按名字去重 |
-| anim-diff | 容器差分轨迹/检查点 | 🟡 | 仍使用 dirty 全快照 |
+| anim-panel-identity | 同名变量面板稳定 bindingId | ⚪ | 尚未实现；UI 仍按名字去重 |
+| anim-diff | 容器差分轨迹/检查点 | ⚪ | 尚未实现；仍使用 dirty 全快照 |
 
 ## 执行入口
 
@@ -92,8 +94,8 @@
 
 ## 后续 B–F 批次独立验收条件
 
-- **B：容器操作**：insert/erase/at/reserve/capacity 的返回值、失效诊断、边界和旧路径回归分别验收；不得只验证正常删除。
-- **C：函数与生命周期**：vector 传值/const&/返回、局部引用、迭代器失效和函数重入分别构造合法/非法对照；必须有 g++ 对照或明确编译诊断。
+- **B：引用、生命周期与失效规则**：vector 传值/const&/返回、局部引用、迭代器失效和函数重入分别构造合法/非法对照；必须有 g++ 对照或明确编译诊断。
+- **C：容器修改操作**：insert/erase/at/reserve/capacity 的返回值、失效诊断、边界和旧路径回归分别验收；不得只验证正常删除。
 - **D：二维边界**：行 range-for、不规则行、行列下标副作用、空行/空列/零行只验证实际支持范围。
 - **E：轨迹与动画**：差分/检查点、16 MiB 截断、同名面板 bindingId、前进/后退和预算失败状态分别验收。
 - **F：算法教学**：计数排序、逆序对、LCS、背包、矩阵转置各自有代码样例、g++ 对照、动画分镜和回放验收；算法能运行不等于教学分镜完成。

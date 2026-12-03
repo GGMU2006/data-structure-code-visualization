@@ -117,6 +117,49 @@ int main(){ vector<int> a(1,7); cout<<a[0]; }`;
     expect(mixedVectorTypes.error?.message).toContain('混合');
   });
 
+  it('E01 普通 map/string/queue 标识符不触发 mixed', () => {
+    const source = `${PREAMBLE}int main(){ vector<int> a(1,7); int map=1; int string=2; int queue=3; cout<<a[0]<<map<<string<<queue; }`;
+    expect(classifyCppEntry(one(source), 'main.cpp').kind).toBe('vector');
+    const trace = run(source);
+    expect(trace.error, trace.error?.message).toBeUndefined();
+    expect(trace.output).toBe('7123');
+  });
+
+  it('E02 std::vector<std::vector<int>> 识别为受支持二维 vector', () => {
+    const source = `int main(){ std::vector<std::vector<int>> a(2, std::vector<int>(3,0)); a[0][1]=7; cout<<a[0][1]; }`;
+    const files = one(source);
+    const classification = classifyCppEntry(files, 'main.cpp');
+    expect(classification.kind).toBe('vector');
+    expect(classification.vectorTypes.some((type) => type.includes('std::vector<std::vector<int>>'))).toBe(true);
+    expect(run(source).output).toBe('7');
+  });
+
+  it('E03 块注释里的 #include 不引入参与文件', () => {
+    const files = filesOf({
+      'main.cpp': `/*\n#include "unused.h"\n*/\n#include <vector>\nusing namespace std;\nint main(){ vector<int> a(1,7); cout<<a[0]; }`,
+      'unused.h': 'class Unused {};',
+    });
+    const classification = classifyCppEntry(files, 'main.cpp');
+    expect(classification.participatingFiles).toEqual(['main.cpp']);
+    expect(classification.kind).toBe('vector');
+    expect(runC({ files, entry: 'main.cpp', language: 'cpp' }).output).toBe('7');
+  });
+
+  it('无法静态确定的 include/条件编译标记 limitations', () => {
+    const conditional = filesOf({
+      'main.cpp': `#if 0\n#include "unused.h"\n#endif\n#include <vector>\nusing namespace std;\nint main(){ vector<int> a(1,7); }`,
+      'unused.h': 'class Unused {};',
+    });
+    const conditionalClass = classifyCppEntry(conditional, 'main.cpp');
+    expect(conditionalClass.limitations.join(' ')).toContain('条件编译');
+    expect(analyzeCppProject(conditional, 'main.cpp').limitations?.join(' ')).toContain('条件编译');
+
+    const missing = filesOf({
+      'main.cpp': '#include "missing.h"\n#include <vector>\nusing namespace std;\nint main(){ vector<int> a(1,7); }',
+    });
+    expect(classifyCppEntry(missing, 'main.cpp').limitations.join(' ')).toContain('未解析');
+  });
+
   it('能力分析使用项目文件并与引擎一致', () => {
     const vectorFiles = one('int main(){ vector<int> a(1,7); }');
     const vectorCapability = analyzeCppProject(vectorFiles, 'main.cpp');

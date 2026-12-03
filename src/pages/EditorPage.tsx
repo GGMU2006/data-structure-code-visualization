@@ -709,7 +709,9 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
               title={
                 usesRealCompiler
                   ? capability.reason ?? '这段代码需要真实 g++ 编译。'
-                  : '当前代码在动画子集内，运行时生成逐行轨迹。'
+                  : capability.limitations?.length
+                    ? `当前按保守静态分类走动画子集：${capability.limitations.join('；')}`
+                    : '当前代码在动画子集内，运行时生成逐行轨迹。'
               }
             >
               {project.language === 'python' ? 'Python 跟踪' : usesRealCompiler ? (cxxReady ? '真实 g++ · 无动画' : '需要 g++') : '动画子集'}
