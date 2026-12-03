@@ -59,7 +59,7 @@ function findBreakpointHit(trace: Trace, fromIndex: number, breakpoints: Set<str
 
 let pendingImportBackup: Project | null = null;
 
-export function EditorPage({ algo, template }: { algo?: string; template?: string }) {
+export function EditorPage({ algo, template, sampleInput }: { algo?: string; template?: string; sampleInput?: string }) {
   const { replace } = useRouter();
   const project = useProject((state) => state.project);
   const projectRef = useRef(project);
@@ -504,7 +504,7 @@ export function EditorPage({ algo, template }: { algo?: string; template?: strin
       files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
     });
     const presetIndex = meta.input?.defaultIndex ?? 0;
-    setStdin(savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? ''));
+    setStdin(sampleInput ?? savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? ''));
     setTrace(null);
     setPanels([]);
     setDebugActive(false);

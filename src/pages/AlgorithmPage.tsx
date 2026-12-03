@@ -16,9 +16,20 @@ function requestId(): string {
   return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function AlgorithmPage({ id }: { id: string }) {
+export function AlgorithmPage({
+  id,
+  sampleInput,
+  sampleOutput,
+  sampleLabel,
+}: {
+  id: string;
+  sampleInput?: string;
+  sampleOutput?: string;
+  sampleLabel?: string;
+}) {
   const { navigate } = useRouter();
   const meta = getAlgorithm(id);
+  const sampleActive = sampleInput !== undefined;
 
   const [trace, setTrace] = useState<Trace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,9 +39,10 @@ export function AlgorithmPage({ id }: { id: string }) {
 
   const defaultInput = useMemo(() => {
     if (!meta) return '';
+    if (sampleInput !== undefined) return sampleInput;
     const presetIndex = meta.input?.defaultIndex ?? 0;
     return savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? '');
-  }, [meta?.id]);
+  }, [meta?.id, sampleInput]);
   const reqRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -106,7 +118,9 @@ export function AlgorithmPage({ id }: { id: string }) {
   const category = CATEGORY_MAP.get(meta.category);
   const problems = problemsForAlgorithm(meta);
   const defaultPreset = meta.input?.presets[meta.input.defaultIndex ?? 0];
-  const showingDefaultAnswer = input.trim() === (defaultPreset?.text ?? '').trim();
+  const showingDefaultAnswer = !sampleActive && input.trim() === (defaultPreset?.text ?? '').trim();
+  const showingSampleAnswer = sampleActive && input.trim() === sampleInput.trim();
+  const sampleOutputText = sampleOutput ?? meta?.expectedOutput ?? '';
   const traceIsStale = Boolean(trace && lastRunInput !== null && input !== lastRunInput);
 
   return (
@@ -141,11 +155,13 @@ export function AlgorithmPage({ id }: { id: string }) {
           <NeonButton
             onClick={() => {
               try {
-                localStorage.setItem(`codeverse:algo-input:${meta.id}`, input);
+                if (!sampleActive || input !== sampleInput) {
+                  localStorage.setItem(`codeverse:algo-input:${meta.id}`, input);
+                }
               } catch {
                 // 隐私模式仍可跳转
               }
-              navigate({ name: 'editor', algo: meta.id });
+              navigate({ name: 'editor', algo: meta.id, sampleInput: sampleActive ? input : undefined });
             }}
           >
             去编辑器改输入
@@ -187,10 +203,17 @@ export function AlgorithmPage({ id }: { id: string }) {
           <div>
             <h4>输入 / 输出</h4>
             <p className="dim">{meta.input?.label ?? '该算法不需要额外输入'}</p>
+            {sampleActive && (
+              <p className="algo-sample-note">
+                本次使用例题数据{sampleLabel ? `「${sampleLabel}」` : ''}；你的历史输入不会被覆盖。
+              </p>
+            )}
             {input && <pre className="algo-intro__input">{input}</pre>}
-            <p className="dim">期望输出{showingDefaultAnswer ? '（默认样例）' : ''}</p>
-            {showingDefaultAnswer ? (
-              <pre className="algo-intro__input">{meta.expectedOutput}</pre>
+            <p className="dim">
+              期望输出{showingSampleAnswer ? '（例题样例）' : showingDefaultAnswer ? '（默认样例）' : ''}
+            </p>
+            {showingSampleAnswer || showingDefaultAnswer ? (
+              <pre className="algo-intro__input">{showingSampleAnswer ? sampleOutputText : meta.expectedOutput}</pre>
             ) : (
               <p className="dim">当前不是默认样例，没有固定标准答案；请以本次运行输出为准。</p>
             )}

@@ -2,7 +2,9 @@ import type { LectureExample } from './types';
 import { PROG_EXAMPLE_DETAILS } from './example-details-prog';
 import { DS_EXAMPLE_DETAILS } from './example-details-ds';
 import { SUMMER_EXAMPLE_DETAILS } from './example-details-summer';
+import { REVIEW_FIX_EXAMPLE_DETAILS } from './example-details-fixes';
 import { EXAMPLE_ALGORITHM_LINKS } from './example-algorithm-links';
+import { exampleAlgorithmLinks, EXAMPLE_SAMPLES } from './example-algorithm-links';
 
 export interface ExampleDetail {
   /** 例题级详细讲解；没有时回退到 description。 */
@@ -10,6 +12,8 @@ export interface ExampleDetail {
   /** 可独立阅读的示例代码/伪代码。 */
   code?: string;
   language?: 'cpp' | 'python' | 'text';
+  /** 代码性质：完整程序、片段、伪代码或纯文字。 */
+  kind?: 'full' | 'fragment' | 'pseudo' | 'text';
   /** 适合做动画的例题只填已有算法 ID。 */
   algorithms?: string[];
 }
@@ -22,6 +26,7 @@ export const EXAMPLE_DETAILS: Record<string, ExampleDetail> = {
   ...PROG_EXAMPLE_DETAILS,
   ...DS_EXAMPLE_DETAILS,
   ...SUMMER_EXAMPLE_DETAILS,
+  ...REVIEW_FIX_EXAMPLE_DETAILS,
 };
 
 export function exampleKey(lectureId: string, example: Pick<LectureExample, 'title'>): string {
@@ -40,3 +45,5 @@ export function exampleAlgorithms(lectureId: string, example: LectureExample): s
   if (mapped?.length) return mapped;
   return example.algorithm ? [example.algorithm] : [];
 }
+
+export { exampleAlgorithmLinks, EXAMPLE_SAMPLES };

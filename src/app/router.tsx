@@ -7,8 +7,8 @@ import { rememberRoute } from './navMemory';
 export type Route =
   | { name: 'home' }
   | { name: 'catalog'; category?: CategoryId }
-  | { name: 'algorithm'; id: string }
-  | { name: 'editor'; algo?: string; template?: string }
+  | { name: 'algorithm'; id: string; sampleInput?: string; sampleOutput?: string; sampleLabel?: string }
+  | { name: 'editor'; algo?: string; template?: string; sampleInput?: string }
   | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'concepts' }
   | { name: 'concept'; id: string }
@@ -42,7 +42,7 @@ function initialRoute(): Route {
       return id ? { name: 'algorithm', id } : { name: 'home' };
     }
     case 'editor':
-      return { name: 'editor', algo: params.get('algo') ?? undefined, template: params.get('template') ?? undefined };
+      return { name: 'editor', algo: params.get('algo') ?? undefined, template: params.get('template') ?? undefined, sampleInput: params.get('sampleInput') ?? undefined };
     case 'problems':
       return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
     case 'concepts':
@@ -113,7 +113,7 @@ export function routeKey(route: Route): string {
     case 'catalog':
       return `catalog:${route.category ?? 'all'}`;
     case 'algorithm':
-      return `algorithm:${route.id}`;
+      return `algorithm:${route.id}:${route.sampleInput ?? ''}`;
     case 'editor':
       // 编辑器实例不应因 algo/template 参数被消费而重挂载，否则 stdin/工程状态会被重建。
       return 'editor';

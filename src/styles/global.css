@@ -5571,6 +5571,28 @@ body.is-resizing {
   text-align: right;
 }
 
+.knowledge-example__relation {
+  display: block;
+  flex-basis: 100%;
+  color: var(--accent-3);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.link-chip--related {
+  border-style: dashed;
+  opacity: 0.86;
+}
+
+.algo-sample-note {
+  margin: 6px 0 !important;
+  padding: 6px 9px;
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
 .knowledge-example p {
   margin: 5px 0 8px;
   color: var(--text-2);

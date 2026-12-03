@@ -6,7 +6,7 @@ import type { Lecture, LectureCourse } from '@content/lectures/types';
 import { linksForLecture } from '@/lectures/link';
 import { theorySceneForLecture } from '@/lectures/scenes';
 import { getAlgorithm } from '@content/catalog/registry';
-import { getExampleDetail, exampleAlgorithms } from '@content/lectures/example-details';
+import { getExampleDetail, exampleAlgorithms, exampleAlgorithmLinks, EXAMPLE_SAMPLES } from '@content/lectures/example-details';
 import { detailFor } from '@content/lectures/details';
 import { sceneFor } from '@content/concepts/scenes';
 import { ConceptStage } from '@/concepts/ConceptStage';
@@ -62,11 +62,20 @@ function loadProgress(): Set<string> {
 
 function exampleLinks(lecture: Lecture, example: Lecture['examples'][number]) {
   const ids = exampleAlgorithms(lecture.id, example);
-  const algorithms = ids.map((id) => getAlgorithm(id)).filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const mapped = exampleAlgorithmLinks(lecture.id, example.title, ids);
+  const specific = mapped
+    .filter((link) => link.relation === 'specific')
+    .map((link) => ({ link, meta: getAlgorithm(link.id) }))
+    .filter((item): item is { link: (typeof mapped)[number]; meta: NonNullable<ReturnType<typeof getAlgorithm>> } => Boolean(item.meta));
+  const related = mapped
+    .filter((link) => link.relation === 'related')
+    .map((link) => ({ link, meta: getAlgorithm(link.id) }))
+    .filter((item): item is { link: (typeof mapped)[number]; meta: NonNullable<ReturnType<typeof getAlgorithm>> } => Boolean(item.meta));
   return {
-    algorithms,
-    problems: [],
-    missing: ids.length > algorithms.length ? ids.filter((id) => !getAlgorithm(id)) : [],
+    algorithms: mapped.map((item) => getAlgorithm(item.id)).filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    specific,
+    related,
+    missing: mapped.filter((item) => !getAlgorithm(item.id)).map((item) => item.id),
   };
 }
 
@@ -371,30 +380,70 @@ export function KnowledgeGraphPage() {
                 const exampleScene = exampleTheory(lecture, example);
                 const detail = getExampleDetail(lecture.id, example);
                 const explanation = example.explanation ?? detail.explanation ?? example.description;
-                const mapping = getAlgorithm(exampleLink.algorithms[0]?.id ?? '');
+                const mapping = exampleLink.specific[0]?.meta;
                 const mappedCode = mapping?.files[mapping.entry];
+                const hasCustomCode = Boolean(example.code ?? detail.code);
                 const code = example.code ?? detail.code ?? mappedCode;
                 const language = example.language ?? detail.language ?? 'cpp';
+                const codeKind = hasCustomCode
+                  ? detail.kind ?? (language === 'text' ? 'pseudo' : 'fragment')
+                  : mappedCode
+                    ? 'full'
+                    : undefined;
+                const kindLabel =
+                  codeKind === 'full'
+                    ? '完整程序'
+                    : codeKind === 'fragment'
+                      ? '代码片段'
+                      : codeKind === 'pseudo'
+                        ? '伪代码'
+                        : codeKind === 'text'
+                          ? '文字说明'
+                          : '';
+                const sample = EXAMPLE_SAMPLES[`${lecture.id}::${example.title}`];
                 return (
                   <div key={example.title} className="knowledge-example">
                     <div className="knowledge-example__head">
                       <strong>{example.title}</strong>
-                      <span className={`knowledge-example__badge${exampleLink.algorithms.length ? ' is-animated' : ''}`}>
-                        {exampleLink.algorithms.length ? '动画' : code ? '代码' : '讲解'}
+                      <span className={`knowledge-example__badge${exampleLink.specific.length ? ' is-animated' : ''}`}>
+                        {exampleLink.specific.length ? '本题动画' : exampleLink.related.length ? '相关演示' : code ? '代码' : '讲解'}
                       </span>
                     </div>
                     <p>{example.description}</p>
                     <div className="chip-row">
-                      {exampleLink.algorithms.slice(0, 4).map((meta) => (
-                        <button key={meta.id} type="button" className="link-chip" onClick={() => navigate({ name: 'algorithm', id: meta.id })}>
-                          看动画：{meta.title} →
+                      {exampleLink.specific.slice(0, 4).map(({ meta }) => (
+                        <button
+                          key={meta.id}
+                          type="button"
+                          className="link-chip"
+                          onClick={() =>
+                            navigate({
+                              name: 'algorithm',
+                              id: meta.id,
+                              sampleInput: sample?.input,
+                              sampleOutput: sample?.output,
+                              sampleLabel: sample ? example.title : undefined,
+                            })
+                          }
+                        >
+                          看本题动画：{meta.title} →
                         </button>
                       ))}
-                      {exampleLink.algorithms.length === 0 && exampleScene && (
+                      {exampleLink.related.slice(0, 4).map(({ link, meta }) => (
+                        <button key={meta.id} type="button" className="link-chip link-chip--related" onClick={() => navigate({ name: 'algorithm', id: meta.id })}>
+                          相关演示：{meta.title} →
+                        </button>
+                      ))}
+                      {exampleLink.related.map(({ link }) => (
+                        <span key={`${link.id}-note`} className="knowledge-example__relation">
+                          {link.note ?? '相关演示不等同于本题专用动画。'}
+                        </span>
+                      ))}
+                      {exampleLink.specific.length === 0 && exampleLink.related.length === 0 && exampleScene && (
                         <span className="missing-chip missing-chip--covered">本讲有理论图解</span>
                       )}
-                      {exampleLink.algorithms.length === 0 && !exampleScene && (
-                        <span className="missing-chip">暂无动画 · 有讲解</span>
+                      {exampleLink.specific.length === 0 && exampleLink.related.length === 0 && !exampleScene && (
+                        <span className="missing-chip">暂无独立动画 · 有讲解</span>
                       )}
                     </div>
                     <details className="knowledge-example__detail">
@@ -407,7 +456,10 @@ export function KnowledgeGraphPage() {
                       ) : (
                         <p className="knowledge-example__no-code">本题是概念/手算例题，没有独立可运行代码；按上面的步骤推演即可。</p>
                       )}
-                      <span className="knowledge-example__lang">{language === 'cpp' ? 'C++ 示例' : language === 'python' ? 'Python 示例' : '代码/命令片段'}</span>
+                      <span className="knowledge-example__lang">
+                        {language === 'cpp' ? 'C++' : language === 'python' ? 'Python' : '文字'}
+                        {kindLabel ? ` · ${kindLabel}` : ''}
+                      </span>
                     </details>
                   </div>
                 );

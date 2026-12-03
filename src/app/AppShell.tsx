@@ -30,9 +30,9 @@ function Page({ route }: { route: Route }) {
     case 'catalog':
       return <CatalogPage category={route.category} />;
     case 'algorithm':
-      return <AlgorithmPage id={route.id} />;
+      return <AlgorithmPage id={route.id} sampleInput={route.sampleInput} sampleOutput={route.sampleOutput} sampleLabel={route.sampleLabel} />;
     case 'editor':
-      return <EditorPage algo={route.algo} template={route.template} />;
+      return <EditorPage algo={route.algo} template={route.template} sampleInput={route.sampleInput} />;
     case 'problems':
       return <ProblemsPage focus={route.focus} tag={route.tag} />;
     case 'concepts':
