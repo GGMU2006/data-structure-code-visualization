@@ -65,6 +65,8 @@
 | macOS Apple Silicon | `CodeVerse-1.1.2-mac-arm64.dmg` | M1/M2/M3/M4，macOS 11+ |
 | macOS Intel | `CodeVerse-1.1.2-mac-x64.dmg` | Intel Mac，macOS 11+ |
 
+Windows 两个包的功能相同，区别在安装方式：
+
 | 对比项 | 安装版 | 便携版 |
 |---|---|---|
 | 文件名 | `CodeVerse-Setup-1.1.2.exe` | `CodeVerse-1.1.2-portable.exe` |
@@ -75,7 +77,7 @@
 | 卸载 | 在 Windows「设置 → 应用」中卸载 | 删除 exe 即可 |
 | 首次启动 | 直接启动 | 会先解压到临时目录，可能多等几秒 |
 
-两个包都自带 Python 运行时，安装/解压后不需要再单独装 Python，也不需要联网。
+两个 Windows 包都自带 Python 运行时，安装/解压后不需要再单独装 Python，也不需要联网。
 
 ### 2.2 安装版步骤
 
@@ -126,7 +128,7 @@
 
 ### 2.8 从源码运行（可选）
 
-想自己构建或修改内容时，环境要求是 Windows 10/11 x64、Node.js 22 或更高、pnpm 12。PowerShell 若禁止执行 `.ps1`，请使用 `pnpm.cmd`；常用命令是 `pnpm.cmd install`、`pnpm.cmd fetch:python`（可选，下载 CPython 3.12.10）、`pnpm.cmd dev`、`pnpm.cmd build`、`pnpm.cmd dist`。正式安装包与便携版已经内置 Python，普通用户不需要运行 `fetch:python`。
+想自己构建或修改内容时，环境要求是 Windows 10/11 x64 或 macOS 11+、Node.js 22 或更高、pnpm 12。Windows 若禁止执行 `.ps1`，请使用 `pnpm.cmd`；macOS 用普通 `pnpm`。常用命令是 `pnpm.cmd install`、`pnpm.cmd fetch:python`（Windows，可选，下载 CPython 3.12.10）、`pnpm.cmd fetch:python:mac arm64` 或 `pnpm.cmd fetch:python:mac x64`（macOS）、`pnpm.cmd dev`、`pnpm.cmd build`、`pnpm.cmd dist`；macOS 打包用 `pnpm dist:mac`。正式安装包与便携版已经内置 Python，普通用户不需要运行 `fetch:python`。
 
 ## 3. 界面导览
 

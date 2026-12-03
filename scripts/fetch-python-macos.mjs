@@ -37,6 +37,7 @@ async function main() {
   const bytes = Buffer.from(await response.arrayBuffer());
   const sha = crypto.createHash('sha256').update(bytes).digest('hex');
   if (sha !== expectedSha256) throw new Error(`SHA256 不符：expected ${expectedSha256}, got ${sha}`);
+  fs.mkdirSync(path.dirname(tmp), { recursive: true });
   fs.writeFileSync(tmp, bytes);
   log(`下载并校验完成：${(bytes.length / 1024 / 1024).toFixed(1)} MB`);
 
