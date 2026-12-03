@@ -28,6 +28,8 @@ export interface CinterpLimits {
   maxExecSteps?: number;
   /** 录制步数上限，默认 6_000；超出后继续执行但不再录制 */
   maxTraceSteps?: number;
+  /** 录制轨迹字节上限（按 JSON 字符数近似）；默认不限制，编辑器会显式传入 */
+  maxTraceBytes?: number;
   /** 调用深度上限，默认 500 */
   maxDepth?: number;
   /** 对象数量上限，默认 10_000 */
@@ -53,6 +55,7 @@ export type ParseCResult = { program: unknown } | { error: CErrorInfo };
 const DEFAULT_LIMITS: Required<CinterpLimits> = {
   maxExecSteps: 200_000,
   maxTraceSteps: 6_000,
+  maxTraceBytes: Number.MAX_SAFE_INTEGER,
   maxDepth: 500,
   maxObjects: 10_000,
   maxOutputBytes: 1_000_000,
@@ -69,6 +72,7 @@ function resolveLimits(limits: CinterpLimits | undefined): EngineLimits {
   return {
     maxExecSteps: positive(limits?.maxExecSteps, DEFAULT_LIMITS.maxExecSteps),
     maxTraceSteps: positive(limits?.maxTraceSteps, DEFAULT_LIMITS.maxTraceSteps),
+    maxTraceBytes: positive(limits?.maxTraceBytes, DEFAULT_LIMITS.maxTraceBytes),
     maxDepth: positive(limits?.maxDepth, DEFAULT_LIMITS.maxDepth),
     maxObjects: positive(limits?.maxObjects, DEFAULT_LIMITS.maxObjects),
     maxOutputBytes: positive(limits?.maxOutputBytes, DEFAULT_LIMITS.maxOutputBytes),

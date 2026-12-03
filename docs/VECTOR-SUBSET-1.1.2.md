@@ -36,6 +36,11 @@
 - 复制构造 `vector<int> b = a;`
 - 赋值 `b = a;`（值复制）
 - 二维整体复制
+- 函数参数：
+  - `void f(vector<int> a)`：传值，函数内复制，不改调用者
+  - `void f(vector<int>& a)`：引用，函数内修改写回调用者
+  - `int f(const vector<int>& a)`：只读引用；元素写入报错
+  - `vector<int> make()`：返回局部 vector，调用者拿到独立副本
 - `begin()`、`end()` 仅用于同一 vector 的 `sort` 区间
 
 ### 遍历与算法
@@ -47,6 +52,7 @@
 - `for (const auto& x : a)`
 - `sort(a.begin(), a.end())`
 - `sort(a.begin(), a.end(), cmp)`，支持有名纯比较函数
+- 计数排序、矩阵转置、LCS、0/1 背包的 vector 写法已有引擎测试；教学分镜/例题接入仍需单独验收
 - 二维行视图 `dp[i].size()`；`dp.size()` 返回行数
 
 ### 面板
@@ -65,9 +71,9 @@
 - `reserve`、`capacity`
 - `greater<int>()` 比较器
 - lambda 比较器
-- 保存迭代器、跨操作使用迭代器
-- 元素引用/vector 引用声明（复杂引用语义）
-- vector 传值/const&/返回生命周期
+- 元素引用/vector 引用声明（局部引用明确拒绝；函数参数引用已支持）
+- 保存迭代器、跨操作迭代器失效
+- vector 函数返回生命周期中的移动优化（当前按值复制）
 - `for (auto& row : dp)` 行 range-for
 - 二维嵌套花括号初始化
 - `vector<bool>`、`vector<long long>`、`vector<double>`、`vector<string>` 的专用新路径
@@ -83,9 +89,17 @@
 - `src/viz/inferPanels.ts`、`src/viz/panels/matrix.ts`：自动面板与全零矩阵边界
 - `src/editor/cppCapability.ts`：嵌套 vector 不再一刀切真实编译
 
-### Trace 兼容结论
+### Trace 兼容与预算结论
 
-本轮选择**复用现有 `dirty` 全对象快照**，没有新增容器差分 schema。验证结果是：旧播放器/`TraceView` 可直接回放，兼容成本低；代价是大矩阵/大 vector 每次变化会带完整对象，轨迹字节预算和高频矩阵差分尚未完成。元素数量已加 10000 总量保护。
+本轮选择**复用现有 `dirty` 全对象快照**，没有新增容器差分 schema。验证结果是：旧播放器/`TraceView` 可直接回放，兼容成本低；代价是大矩阵/大 vector 每次变化会带完整对象。
+
+已加入录制字节预算：
+
+- 引擎支持 `maxTraceBytes`；编辑器、算法页、题库动画传入 **16 MiB**。
+- 超过预算后停止录制，设置 `meta.truncated=true`、`limitsHit='traceBytes'`，但继续执行并保留完整 stdout。
+- `TraceStatus` 显示“轨迹字节预算”，不把截断当成失败。
+- 估算按 step JSON 字符数，属于近似值；只在显式设置预算时执行。
+- 引擎默认不限制，避免改变旧算法/测试的 5000 步截断语义；所有用户动画入口显式传入 16 MiB。
 
 本地初步测量（同一台 Windows，仅作方向参考，不是发布验收）：
 
@@ -94,13 +108,13 @@
 | 10×10 全表写 | 227 | 约 0.4 MiB |
 | 20×20 全表写 | 847 | 约 5.2 MiB |
 
-50×50 全表写没有继续作为默认测试，因为全量快照会远超 16 MiB 量级；在容器差分/字节预算完成前，不应宣称大矩阵轨迹可交互。16 MiB 只是设计初值，未作为通过标准。
+50×50 全表写在 16 MiB 预算下会停止录制，但继续执行并保留输出；在容器差分/检查点完成前，不应宣称大矩阵轨迹可交互。16 MiB 只是保护阈值，不是性能通过标准。
 
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **66 个测试文件、1154 个测试通过**
-- 新增 `tests/engine/cpp-vector-subset.test.ts` 覆盖 V01/V02/V03/V04/V05/V08、深复制、LCS、0/1 背包、sort、回放、自动面板、未支持诊断
+- 全量 **66 个测试文件、1159 个测试通过**
+- 新增 `tests/engine/cpp-vector-subset.test.ts` 覆盖 V01/V02/V03/V04/V05/V08、深复制、LCS、0/1 背包、sort、回放、自动面板、函数传值/引用/const/返回、同名作用域、轨迹字节预算、未支持诊断
 - 浏览器隔离测试：
   - `1.1.2-vector-test`
   - 一维 `[0,7,0]` 面板，前进/后退正确
@@ -109,10 +123,10 @@
 
 ## 后续优先级
 
-1. 先补 `insert/erase`、`reserve/capacity` 与失效检测（P0 合同剩余项）。
-2. 补 vector 函数传值/const&/返回生命周期。
-3. 补 `greater<int>()`、简单 lambda 与比较器语义。
+1. 补 `insert/erase`、`reserve/capacity` 与失效检测（P0 合同剩余项）。
+2. 补局部 vector 引用、保存迭代器与失效检测。
+3. 补 `greater<int>()`、简单 lambda 与更完整比较器语义。
 4. 补行 range-for 与不规则二维行。
-5. 轨迹差分/字节预算/检查点与性能基准。
-6. 源码 span、稳定 bindingId、同名不同作用域。
+5. 轨迹差分/检查点与性能基准（当前已有字节预算，尚无差分）。
+6. 源码 span、稳定 bindingId（当前同名局部/循环已用作用域隔离，UI 面板仍按名字去重）。
 7. P1 元素类型（long long/double/string）另立门槛，不挤占 P0。

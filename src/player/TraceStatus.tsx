@@ -16,6 +16,7 @@ export function TraceStatus({
   const reasonKey = trace.meta.limitsHit ?? (trace.meta.outputTruncated ? 'output' : 'budget');
   const reason =
     reasonKey === 'traceSteps' ? '步骤录制预算' :
+    reasonKey === 'traceBytes' ? '轨迹字节预算' :
     reasonKey === 'time' ? '运行时间预算' :
     reasonKey === 'output' ? '输出字节预算' :
     reasonKey === 'depth' ? '调用深度预算' : '执行预算';

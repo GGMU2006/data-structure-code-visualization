@@ -110,6 +110,7 @@ interface DeclaratorInfo {
   name: string;
   type: CType;
   loc: Loc;
+  isRef?: boolean;
   func?: { params: FuncParam[]; variadic: boolean };
 }
 
@@ -575,6 +576,8 @@ class Parser {
   private isTypeStartAt(offset: number): boolean {
     const token = this.peek(offset);
     if (token.k !== 'id') return false;
+    if (token.v === 'vector' || token.v === 'auto') return true;
+    if (token.v === 'std' && this.peek(offset + 1).v === '::' && this.peek(offset + 2).v === 'vector') return true;
     if (TYPE_WORDS.has(token.v) || QUALIFIER_WORDS.has(token.v)) return true;
     return this.typedefs.has(token.v) || this.tagTypes.has(token.v);
   }
@@ -598,8 +601,14 @@ class Parser {
 
   private parseDeclarator(base: CType, allowAbstract: boolean): DeclaratorInfo {
     const startToken = this.peek();
-    if (base.kind === 'vector' && this.at('&')) {
-      this.errorAt('当前 vector 动画暂不支持引用声明', 'complex 引用/迭代器语义留到后续阶段；请先用值或下标访问。');
+    let isRef = false;
+    if (this.at('&')) {
+      if (base.kind === 'vector') {
+        this.next();
+        isRef = true;
+      } else {
+        this.errorAt('暂不支持 C++ 引用声明', '请改用指针（*）并显式取地址。');
+      }
     }
     const stars = this.parsePointerStars();
     if (this.at('(')) {
@@ -620,8 +629,12 @@ class Parser {
     for (let i = 0; i < stars; i += 1) type = ptrTo(type);
 
     let func: DeclaratorInfo['func'];
-    // vector 名后的 (n, value) 是构造参数，不是函数参数。
-    if (this.at('(') && base.kind !== 'vector') {
+    // vector 名后的 (n, value) 是构造参数；只有形如 (类型...) 或 () 才按函数解析。
+    const vectorFunction =
+      base.kind === 'vector' &&
+      this.at('(') &&
+      (this.peek(1).v === ')' || this.isTypeStartAt(1));
+    if (this.at('(') && (base.kind !== 'vector' || vectorFunction)) {
       const parsed = this.parseParams();
       func = { params: parsed.params, variadic: parsed.variadic };
     } else if (this.at('[')) {
@@ -650,7 +663,7 @@ class Parser {
       }
       type = arrayOf(type, dims);
     }
-    return { name, type, loc: this.loc(startToken), func };
+    return { name, type, loc: this.loc(startToken), isRef, func };
   }
 
   private parseParams(): { params: FuncParam[]; variadic: boolean } {
@@ -685,7 +698,7 @@ class Parser {
       if (paramType.kind === 'func') {
         this.errorAt('暂不支持函数指针参数', '请改用普通函数或枚举标记。');
       }
-      params.push({ name: decl.name || `arg${params.length}`, type: paramType, ...this.loc(this.peek()) });
+      params.push({ name: decl.name || `arg${params.length}`, type: paramType, isRef: decl.isRef, ...this.loc(this.peek()) });
       if (this.eat(',')) continue;
       break;
     }
@@ -813,7 +826,15 @@ class Parser {
     }
     for (const item of declarations) {
       const storage: VarDecl['storage'] = topLevel ? 'global' : specs.storage;
-      this.globals.push({ name: item.decl.name, type: item.decl.type, init: item.init, storage, ...item.decl.loc });
+      this.globals.push({
+        name: item.decl.name,
+        type: item.decl.type,
+        init: item.init,
+        storage,
+        isRef: item.decl.isRef,
+        isConst: item.decl.type.isConst,
+        ...item.decl.loc,
+      });
     }
   }
 
@@ -1128,6 +1149,8 @@ class Parser {
         type,
         init,
         storage: specs.storage,
+        isRef: item.isRef,
+        isConst: type.isConst,
         ...item.loc,
       });
       if (!this.eat(',')) break;

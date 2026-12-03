@@ -27,6 +27,8 @@ export interface PtrValue {
   elem: CType;
   /** 指向结构体字段时记录字段名 */
   field?: string;
+  /** const vector 引用派生的只读视图 */
+  readonly?: boolean;
 }
 
 export interface ObjValue {
@@ -34,6 +36,8 @@ export interface ObjValue {
   id: number;
   /** 对象自身类型（数组/结构体） */
   t: CType;
+  /** 通过 const vector 引用读取时标记只读 */
+  readonly?: boolean;
 }
 
 export interface FnValue {
@@ -286,12 +290,15 @@ export function nullPtr(elem: CType = { kind: 'void' }): PtrValue {
   return { k: 'ptr', id: null, off: 0, elem };
 }
 
-export function makePtr(id: number, off: number, elem: CType, field?: string): PtrValue {
-  return field === undefined ? { k: 'ptr', id, off, elem } : { k: 'ptr', id, off, elem, field };
+export function makePtr(id: number, off: number, elem: CType, field?: string, readonly?: boolean): PtrValue {
+  const ptr: PtrValue = { k: 'ptr', id, off, elem };
+  if (field !== undefined) ptr.field = field;
+  if (readonly) ptr.readonly = true;
+  return ptr;
 }
 
-export function objValue(id: number, t: CType): ObjValue {
-  return { k: 'obj', id, t };
+export function objValue(id: number, t: CType, readonly = false): ObjValue {
+  return readonly ? { k: 'obj', id, t, readonly: true } : { k: 'obj', id, t };
 }
 
 export function fnValue(name: string): FnValue {

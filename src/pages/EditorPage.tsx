@@ -245,7 +245,7 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
           files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
           entry: runFile.id,
           stdin,
-          limits: { maxTraceSteps: 5000, maxExecSteps: 200000, timeMs: 6000 },
+          limits: { maxTraceSteps: 5000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
         });
         if (requestRef.current !== reqId) return;
         setTrace(result);

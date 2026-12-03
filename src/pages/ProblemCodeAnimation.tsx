@@ -42,7 +42,7 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
         files: [{ id: 'main.cpp', path: 'main.cpp', source: solution.code }],
         entry: 'main.cpp',
         stdin: sampleInput.startsWith('（') ? '' : sampleInput,
-        limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },
+        limits: { maxTraceSteps: 6000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
       };
       const result = await window.codeverse.runEngine(request);
       if (result.error) {

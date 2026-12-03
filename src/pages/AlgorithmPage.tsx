@@ -67,7 +67,7 @@ export function AlgorithmPage({
           files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
           entry: meta.entry,
           stdin,
-          limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },
+          limits: { maxTraceSteps: 6000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
         };
         const result = await window.codeverse.runEngine(request);
         if (reqRef.current === reqId) {

@@ -250,6 +250,8 @@ export interface VarDecl extends Loc {
 export interface FuncParam extends Loc {
   name: string;
   type: CType;
+  /** vector 参数是否为引用绑定 */
+  isRef?: boolean;
 }
 
 export interface BlockStmt extends Loc {

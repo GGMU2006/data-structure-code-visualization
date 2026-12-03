@@ -96,6 +96,7 @@ export interface EngineFile {
 export interface EngineLimits {
   maxExecSteps: number;
   maxTraceSteps: number;
+  maxTraceBytes: number;
   maxDepth: number;
   maxObjects: number;
   maxOutputBytes: number;
@@ -352,6 +353,11 @@ export class Interp {
 
   private recording = true;
 
+  /** 已录制轨迹的近似字节数（JSON 字符数）。 */
+  private traceBytes = 0;
+
+  private readonly traceByteLimited: boolean;
+
   private error?: TraceError;
 
   constructor(options: ExecOptions) {
@@ -361,6 +367,7 @@ export class Interp {
     this.stdinText = options.stdin;
     this.entryFile = options.entryFile;
     this.language = options.language;
+    this.traceByteLimited = Number.isFinite(this.limits.maxTraceBytes) && this.limits.maxTraceBytes < Number.MAX_SAFE_INTEGER;
     this.lastFile = options.entryFile;
     this.heap = new Heap(this.limits.maxObjects, () => ({ file: this.lastFile, line: this.lastLine }));
     for (const file of this.files) this.directives.set(file.id, parseDirectives(file.source));
@@ -541,6 +548,16 @@ export class Interp {
       step.touches = unique;
       this.touches = [];
     }
+    if (this.traceByteLimited) {
+      const estimatedBytes = JSON.stringify(step).length + 1;
+      if (this.traceBytes + estimatedBytes > this.limits.maxTraceBytes) {
+        this.recording = false;
+        this.markTruncated('traceBytes');
+        if (this.steps.length === 0) this.pushSyntheticEnd();
+        return;
+      }
+      this.traceBytes += estimatedBytes;
+    }
     this.steps.push(step);
   }
 
@@ -653,7 +670,9 @@ export class Interp {
       const obj = this.heap.objects.get(cell.objId);
       if (obj && obj.scalar) return obj.scalar;
     }
-    return cell.value;
+    const value = cell.value;
+    if (cell.readonly && value.k === 'obj') return objValue(value.id, value.t, true);
+    return value;
   }
 
   private writeCell(cell: Cell, value: CValue): void {
@@ -696,6 +715,9 @@ export class Interp {
   private buildCell(decl: VarDecl, frame: FrameState | null, frameDepth: number): Cell {
     const type = decl.type;
     const loc = { file: decl.file, line: decl.line };
+    if (decl.isRef) {
+      fail(decl.file, decl.line, '当前 vector 局部引用声明暂不支持', '函数参数引用已支持；局部引用留到后续阶段。');
+    }
     if (type.kind === 'vector') {
       const value = this.buildVectorValue(type, decl.init, frame, loc, frameDepth);
       const cell: Cell = { name: decl.name, type, value, scope: 'local' };
@@ -1203,16 +1225,33 @@ export class Interp {
     const loc = { file: callLoc.file, line: callLoc.line };
     for (let i = 0; i < fn.params.length; i += 1) {
       const param = fn.params[i];
-      const raw = args[i] ?? defaultValue(param.type);
+      const fallback = param.type.kind === 'vector' ? null : defaultValue(param.type);
+      const raw = args[i] ?? fallback;
+      if (!raw) fail(loc.file, loc.line, `函数参数 ${param.name} 缺少实参`, '请检查函数调用。');
       let value: CValue;
-      if (param.type.kind === 'struct') {
+      if (param.type.kind === 'vector') {
+        if (raw.k !== 'obj') fail(loc.file, loc.line, `参数 ${param.name} 需要 vector 值`, '请检查函数调用。');
+        if (param.isRef) {
+          value = raw;
+        } else {
+          value = this.heap.cloneObjectTree(raw, frame.depth, loc);
+          if (value.k === 'obj') this.trackObject(value.id, frame);
+        }
+      } else if (param.type.kind === 'struct') {
         if (raw.k !== 'obj') fail(loc.file, loc.line, `参数 ${param.name} 需要结构体值`, '请检查函数调用。');
         value = this.heap.cloneObjectTree(raw, frame.depth, loc);
         if (value.k === 'obj') this.trackObject(value.id, frame);
       } else {
         value = convertValue(raw, param.type, loc.file, loc.line);
       }
-      const cell: Cell = { name: param.name, type: param.type, value, scope: 'param', scopeRef: frame.scopes[0] };
+      const cell: Cell = {
+        name: param.name,
+        type: param.type,
+        value,
+        scope: 'param',
+        scopeRef: frame.scopes[0],
+        readonly: Boolean(param.type.isConst && param.type.kind === 'vector'),
+      };
       frame.scopes[0].vars.set(param.name, cell);
       frame.order.push(param.name);
     }
@@ -1250,6 +1289,11 @@ export class Interp {
 
   private convertReturnValue(value: CValue, retType: CType, frame: FrameState, loc: HeapLoc): CValue {
     if (retType.kind === 'void') return VOID_VALUE;
+    if (retType.kind === 'vector') {
+      if (value.k !== 'obj') fail(loc.file, loc.line, '函数返回 vector 时缺少值', '请检查 return 语句。');
+      const callerDepth = Math.max(0, this.frames.length - 2);
+      return this.heap.cloneObjectTree(value, callerDepth, loc);
+    }
     if (retType.kind === 'struct') {
       if (value.k !== 'obj') fail(loc.file, loc.line, '函数返回结构体时缺少值', '请检查 return 语句。');
       const callerDepth = Math.max(0, this.frames.length - 2);
@@ -1527,6 +1571,10 @@ export class Interp {
     }
     const obj = this.heap.get(value.id, { file: member.file, line: member.line });
     const loc = { file: member.file, line: member.line };
+    const mutating = new Set(['push_back', 'pop_back', 'clear', 'resize', 'assign', 'insert', 'erase']);
+    if (value.readonly && mutating.has(member.name)) {
+      fail(member.file, member.line, `const vector 不能调用 ${member.name}()`, 'const 引用只读。');
+    }
     const dims = value.t.dims ?? [];
     const base = value.t.base ?? { kind: 'int' as const };
     const is2d = value.t.base?.kind === 'vector' || dims.length >= 2;
@@ -1694,12 +1742,12 @@ export class Interp {
             address: () => makePtr(element.id, 0, base),
           };
         }
-        return this.elementLValue(obj.id, index, base, loc);
+        return this.elementLValue(obj.id, index, base, loc, Boolean(baseValue.readonly));
       }
       const elementType = arrayElemType(baseValue.t) ?? base;
       const off = index * sizeofType(elementType);
       const decayed = arrayElemType(elementType) ?? elementType;
-      const pointer = makePtr(obj.id, off, decayed);
+      const pointer = makePtr(obj.id, off, decayed, undefined, Boolean(baseValue.readonly));
       return this.arrayViewLValue(pointer, elementType, loc);
     }
     let pointer: PtrValue;
@@ -1714,7 +1762,7 @@ export class Interp {
     if (elem.kind === 'array') {
       const off = pointer.off + index * sizeofType(elem);
       const decayed = arrayElemType(elem) ?? elem;
-      return this.arrayViewLValue(makePtr(pointer.id, off, decayed), elem, loc);
+      return this.arrayViewLValue(makePtr(pointer.id, off, decayed, undefined, pointer.readonly), elem, loc);
     }
     if (elem.kind === 'struct') {
       const off = pointer.off + index * sizeofType(elem);
@@ -1722,10 +1770,10 @@ export class Interp {
       return this.structObjectLValue(target.id, elem, loc);
     }
     const off = pointer.off + index * sizeofType(elem);
-    return this.pointerElementLValue(pointer.id, off, elem, file, line);
+    return this.pointerElementLValue(pointer.id, off, elem, file, line, Boolean(pointer.readonly));
   }
 
-  private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc): LValue {
+  private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc, readonly = false): LValue {
     return {
       type,
       assignable: true,
@@ -1734,10 +1782,11 @@ export class Interp {
         return this.heap.readElement(this.heap.get(objId, loc), index, loc);
       },
       set: (value: CValue) => {
+        if (readonly) fail(loc.file, loc.line, '不能修改 const vector 的元素', 'const 引用只读。');
         this.noteTouch(objId, index, 'write');
         this.heap.writeElement(this.heap.get(objId, loc), index, value, loc);
       },
-      address: () => makePtr(objId, index * sizeofType(type), type),
+      address: () => makePtr(objId, index * sizeofType(type), type, undefined, readonly),
     };
   }
 
@@ -1747,7 +1796,7 @@ export class Interp {
       assignable: false,
       get: () => pointer,
       set: () => fail(loc.file, loc.line, '数组不能整体赋值', '请使用循环逐个赋值。'),
-      address: () => makePtr(pointer.id as ObjId, pointer.off, fullType),
+      address: () => makePtr(pointer.id as ObjId, pointer.off, fullType, undefined, pointer.readonly),
     };
   }
 
@@ -1764,7 +1813,7 @@ export class Interp {
     };
   }
 
-  private pointerElementLValue(objId: ObjId, off: number, type: CType, file: string, line: number): LValue {
+  private pointerElementLValue(objId: ObjId, off: number, type: CType, file: string, line: number, readonly = false): LValue {
     const loc = { file, line };
     const obj = this.heap.get(objId, loc);
     if (obj.kind === 'heapobj') {
@@ -1795,10 +1844,11 @@ export class Interp {
         return convertValue(value, type, file, line);
       },
       set: (value: CValue) => {
+        if (readonly) fail(file, line, '不能修改 const vector 的元素', 'const 引用只读。');
         this.noteTouch(objId, index, 'write');
         this.heap.writeElement(obj, index, convertValue(value, elemType, file, line), loc);
       },
-      address: () => makePtr(objId, off, type),
+      address: () => makePtr(objId, off, type, undefined, readonly),
     };
   }
 
@@ -1817,7 +1867,7 @@ export class Interp {
       const target = this.resolveStructObject(pointer, file, line);
       return this.structObjectLValue(target.id, pointer.elem, loc);
     }
-    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line);
+    return this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, file, line, Boolean(pointer.readonly));
   }
 
   private resolveStructObject(pointer: PtrValue, file: string, line: number): HeapObject {

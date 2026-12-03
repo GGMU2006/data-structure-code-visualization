@@ -10,6 +10,7 @@ export interface EngineFile {
 
 export interface EngineLimits {
   maxTraceSteps?: number;
+  maxTraceBytes?: number;
   maxExecSteps?: number;
   maxDepth?: number;
   timeMs?: number;
