@@ -40,7 +40,7 @@
 - 81 个测试文件、1284 个测试通过、3 个跳过（1287 项）
 - 54 张 smoke 截图
 - `pnpm e2e:variant` 通过
-- Windows 安装版/便携版构建与启动验证
+- Windows 安装版/便携版构建；便携版启动、vector 页面与版本号验证
 - macOS 构建在 GitHub Actions macOS runner 上完成，签名门禁通过；1.3 macOS 包未做真实机器完整人工验收
 
 ## 已知边界
