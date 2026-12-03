@@ -1,6 +1,8 @@
-# 星码 CodeVerse v1.1.2 · macOS 版
+# 星码 CodeVerse v1.1.2 · macOS 测试版
 
-本版新增 macOS 构建，并把 Windows 版本同步到 1.1.2。功能与 v1.1.1 一致：五套主题、图谱例题「详细讲解与代码」、本题动画/相关演示区分、例题样例数据，以及 G01–G08 复审修复。
+本版新增 macOS 测试版构建，并把 Windows 版本同步到 1.1.2。功能与 v1.1.1 一致：五套主题、图谱例题「详细讲解与代码」、本题动画/相关演示区分、例题样例数据，以及 G01–G08 复审修复。
+
+> **macOS 是测试版**：CI 打包、包结构、架构和内置 Python 已检查，但还没有在真实 Apple Silicon / Intel 机器上完成完整人工启动验收。欢迎 Mac 用户试用并反馈；反馈会用于下一轮修正。
 
 ## 下载
 
@@ -8,8 +10,8 @@
 |---|---|---|
 | Windows 安装版 | `CodeVerse-Setup-1.1.2.exe` | 安装到当前用户，可改目录，创建快捷方式 |
 | Windows 便携版 | `CodeVerse-1.1.2-portable.exe` | 免安装，双击运行 |
-| macOS Apple Silicon | `CodeVerse-1.1.2-mac-arm64.dmg` | M1/M2/M3/M4，macOS 11+ |
-| macOS Intel | `CodeVerse-1.1.2-mac-x64.dmg` | Intel Mac，macOS 11+ |
+| macOS Apple Silicon（测试版） | `CodeVerse-1.1.2-mac-arm64.dmg` | M1/M2/M3/M4，macOS 11+ |
+| macOS Intel（测试版） | `CodeVerse-1.1.2-mac-x64.dmg` | Intel Mac，macOS 11+ |
 
 同一 Release 还提供对应的 macOS `.zip`；解压后把应用拖入 Applications 即可。
 

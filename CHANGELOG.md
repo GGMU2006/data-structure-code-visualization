@@ -1,8 +1,8 @@
 # Changelog
 
-## v1.1.2 — 2026-12-03 · macOS 版
+## v1.1.2 — 2026-12-03 · macOS 测试版
 
-- 新增 macOS 11+ 版本，提供 Apple Silicon（arm64）与 Intel（x64）的 DMG 和 ZIP。
+- 新增 macOS 11+ **测试版**，提供 Apple Silicon（arm64）与 Intel（x64）的 DMG 和 ZIP；不是稳定版，等待真实 Mac 反馈。
 - macOS 包内置可重定位 CPython 3.12.16；`python3` 路径、追踪脚本与资源目录按平台适配，C/C++ 动画引擎不受影响。
 - macOS 包未签名、未公证；首次打开需右键「打开」或在系统设置中允许，具体见发布说明。
 - Windows 安装版/便携版同步更新到 1.1.2。

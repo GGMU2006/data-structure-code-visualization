@@ -34,8 +34,10 @@
 |---|---|---|
 | 安装版 | [CodeVerse-Setup-1.1.2.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-Setup-1.1.2.exe) | 希望出现在开始菜单、可卸载 |
 | 便携版 | [CodeVerse-1.1.2-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-portable.exe) | 放到 U 盘/任意目录，双击即用 |
-| macOS Apple Silicon | [CodeVerse-1.1.2-mac-arm64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-arm64.dmg) | M1/M2/M3/M4，macOS 11+ |
-| macOS Intel | [CodeVerse-1.1.2-mac-x64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-x64.dmg) | Intel Mac，macOS 11+ |
+| macOS Apple Silicon（测试版） | [CodeVerse-1.1.2-mac-arm64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-arm64.dmg) | M1/M2/M3/M4，macOS 11+ |
+| macOS Intel（测试版） | [CodeVerse-1.1.2-mac-x64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-x64.dmg) | Intel Mac，macOS 11+ |
+
+> macOS 包是本轮新增的**测试版**：已通过 CI 打包与包结构检查，但还没有在真实 Mac 上做完整人工验收。欢迎试用后反馈启动、Python 运行、窗口交互等问题。
 
 > macOS 包同样未签名、未公证。首次打开请右键应用 →「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」；不要在终端关闭 Gatekeeper。ZIP 版可从同一 Release 下载。
 
