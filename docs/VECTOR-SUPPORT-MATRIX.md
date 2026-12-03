@@ -45,6 +45,10 @@
 | ref-local | 局部 vector<int>& / const& / 二维引用 | ✅ | vector-ref-lifecycle 回归 |
 | ref-element | 元素引用、front/back 可写引用 | ✅ | vector-ref-lifecycle 回归 |
 | ref-invalidation | push/pop/resize/clear/整体赋值使元素引用失效 | ✅ | 保守失效回归 |
+| ref-invalidation-2d | 二维元素引用使用同一失效合同 | ✅ | B04 回归 |
+| ref-address | 元素引用取地址指向原元素 | ✅ | B03 回归；const 指针拒绝写入 |
+| ref-auto-const | auto& 推导被绑定对象的 const | ✅ | B05 回归 |
+| ref-trace-invalid | 轨迹显示失效引用但不触发用户读取 | ✅ | B01 回归 + completed/回放 |
 | ref-iterator | 保存迭代器、引用失效与跨操作使用 | ⛔ | 后续批次 |
 | ref-const-write | const 元素写入、push/sort 拒绝 | ✅ | VFR02 / B 回归 |
 | func-value | vector 传值参数独立复制 | ✅ | 函数测试 / VFR03 |
@@ -80,6 +84,7 @@
 | twoD-index | dp[i][j] 下标读写 | ✅ | V08 / LCS / 背包 |
 | twoD-row-size | dp[i].size()/empty() 下标一次与边界 | ✅ | VFR06 |
 | twoD-row-empty | dp[i].empty() 行空判断 | 🟡 | 已实现，尚无独立空行回归 |
+| twoD-dynamic-shape | 二维整体赋值后所有别名读取动态尺寸 | ✅ | B02 回归 |
 | twoD-row-range | for (auto& row : dp) 行遍历 | ⛔ | 明确拒绝 |
 | twoD-ragged | 不规则行/动态 push_back 行 | ⛔ | 当前只支持矩形 |
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |

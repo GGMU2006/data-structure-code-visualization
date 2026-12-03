@@ -388,7 +388,7 @@ export function convertValue(v: CValue, target: CType, file: string, line: numbe
   if (target.kind === 'ptr') {
     if (v.k === 'ptr') {
       if (v.id === null) return nullPtr(target.base ?? { kind: 'void' });
-      return makePtr(v.id, v.off, target.base ?? { kind: 'void' }, v.field);
+      return makePtr(v.id, v.off, target.base ?? { kind: 'void' }, v.field, v.readonly);
     }
     if (v.k === 'obj') return makePtr(v.id, 0, target.base ?? { kind: 'void' });
     if (v.k === 'num' && v.n === 0) return nullPtr(target.base ?? { kind: 'void' });

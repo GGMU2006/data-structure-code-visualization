@@ -164,6 +164,10 @@ interface LValue {
   /** const vector 元素/引用派生的只读左值 */
   readonly?: boolean;
   get(): CValue;
+  /** 轨迹观察用：不触发用户访问/失效检查 */
+  peek?(): CValue;
+  /** 轨迹观察用：引用是否仍有效（不抛用户错误） */
+  isValid?(): boolean;
   set(value: CValue): void;
   address(): PtrValue;
 }
@@ -427,7 +431,11 @@ export class Interp {
     if (err instanceof CError && err.limit) this.markTruncated(err.limit);
     this.error = info;
     if (this.recording && this.steps.length < this.limits.maxTraceSteps) {
-      this.record('error', info.file, info.line, undefined, info.message);
+      try {
+        this.record('error', info.file, info.line, undefined, info.message);
+      } catch {
+        if (this.steps.length === 0) this.pushSyntheticEnd();
+      }
     } else if (this.steps.length === 0) {
       this.pushSyntheticEnd();
     }
@@ -595,6 +603,14 @@ export class Interp {
   }
 
   private cellTraceValue(cell: Cell): Val {
+    if (cell.alias) {
+      try {
+        if (cell.alias.isValid && !cell.alias.isValid()) return { k: 'prim', t: 'ref', v: '<失效引用>' };
+        return toTraceVal(cell.alias.peek ? cell.alias.peek() : cell.alias.get());
+      } catch {
+        return { k: 'prim', t: 'ref', v: '<失效引用>' };
+      }
+    }
     const value = this.readCell(cell);
     if (value.k === 'obj') return toTraceVal(value);
     if (cell.objId !== undefined) {
@@ -676,9 +692,18 @@ export class Interp {
       const obj = this.heap.objects.get(cell.objId);
       if (obj && obj.scalar) return obj.scalar;
     }
-    const value = cell.refObjId !== undefined ? this.refCellRuntimeValue(cell) : cell.value;
+    const value = cell.refObjId !== undefined
+      ? this.refCellRuntimeValue(cell)
+      : this.vectorCellRuntimeValue(cell);
     if (cell.readonly && value.k === 'obj') return objValue(value.id, value.t, true);
     return value;
+  }
+
+  private vectorCellRuntimeValue(cell: Cell): CValue {
+    if (cell.type.kind !== 'vector' || cell.value.k !== 'obj') return cell.value;
+    const obj = this.heap.get(cell.value.id, { file: this.lastFile, line: this.lastLine });
+    const type = { ...cell.type, base: this.vectorLeafBase(cell.type), dims: obj.dims ? [...obj.dims] : [] };
+    return objValue(cell.value.id, type);
   }
 
   private refCellRuntimeValue(cell: Cell): CValue {
@@ -731,6 +756,11 @@ export class Interp {
   }
 
   private addressOfCell(cell: Cell, frame: FrameState | null): PtrValue {
+    if (cell.alias) {
+      const pointer = cell.alias.address();
+      if (cell.readonly && !pointer.readonly) pointer.readonly = true;
+      return pointer;
+    }
     const value = this.readCell(cell);
     if (cell.refObjId !== undefined) return makePtr(cell.refObjId, 0, cell.type, undefined, cell.readonly);
     if (cell.type.kind === 'array' || cell.type.kind === 'struct') {
@@ -763,7 +793,8 @@ export class Interp {
       if (lvValue.k === 'obj' && lvValue.t.kind === 'vector' && (type.kind === 'vector' || decl.isAuto)) {
         const targetType = decl.isAuto ? lvValue.t : type;
         this.requireVectorValue(lvValue, targetType, decl.file, decl.line, 'vector 引用');
-        if (!type.isConst && lvValue.readonly) {
+        const effectiveConst = decl.isAuto ? Boolean(type.isConst || lvValue.readonly) : Boolean(type.isConst);
+        if (!effectiveConst && lvValue.readonly) {
           fail(decl.file, decl.line, '不能把 const vector 绑定到非 const 引用', '请加 const。');
         }
         return {
@@ -772,7 +803,7 @@ export class Interp {
           value: lvValue,
           refObjId: lvValue.id,
           scope: 'local',
-          readonly: Boolean(type.isConst || lvValue.readonly),
+          readonly: effectiveConst,
         };
       }
       if (type.kind === 'vector') {
@@ -782,7 +813,8 @@ export class Interp {
       if (!decl.isAuto && typeName(lv.type) !== typeName(type)) {
         fail(decl.file, decl.line, `引用类型不匹配：${typeName(type)} 不能绑定 ${typeName(lv.type)}`, '请检查声明与初始化表达式。');
       }
-      if (lv.readonly && !type.isConst) {
+      const effectiveConst = decl.isAuto ? Boolean(type.isConst || lv.readonly) : Boolean(type.isConst);
+      if (lv.readonly && !effectiveConst) {
         fail(decl.file, decl.line, '不能把 const 元素绑定到非 const 引用', '请加 const。');
       }
       return {
@@ -791,7 +823,7 @@ export class Interp {
         value: lvValue,
         alias: lv,
         scope: 'local',
-        readonly: Boolean(type.isConst || lv.readonly),
+        readonly: effectiveConst,
       };
     }
     if (type.kind === 'vector') {
@@ -1505,7 +1537,7 @@ export class Interp {
         const target = this.resolveStructObject(pointer, expr.file, expr.line);
         return objValue(target.id, pointer.elem);
       }
-      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line);
+      const lv = this.pointerElementLValue(pointer.id, pointer.off, pointer.elem, expr.file, expr.line, Boolean(pointer.readonly));
       return this.readLValue(lv);
     }
     if (expr.op === 'pre++' || expr.op === 'pre--') {
@@ -1563,6 +1595,9 @@ export class Interp {
         return lv.get();
       }
       const raw = this.evalExpr(expr.value, frame);
+      if (lv.type.kind === 'ptr' && raw.k === 'ptr' && raw.readonly && !lv.type.base?.isConst) {
+        fail(expr.file, expr.line, '不能把 const 元素地址赋给非 const 指针', '请使用 const 指针或去掉 const。');
+      }
       if (lv.type.kind === 'struct') {
         const target = lv.get();
         if (target.k !== 'obj' || raw.k !== 'obj') {
@@ -1929,13 +1964,18 @@ export class Interp {
         this.noteTouch(objId, index, 'read');
         return this.heap.readElement(this.heap.get(objId, loc), index, loc);
       },
+      peek: () => this.heap.readElement(this.heap.get(objId, loc), index, loc),
+      isValid: () => !guard || (this.heap.get(objId, loc).shapeVersion ?? 0) === guard.version,
       set: (value: CValue) => {
         check();
         if (readonly) fail(loc.file, loc.line, '不能修改 const vector 的元素', 'const 引用只读。');
         this.noteTouch(objId, index, 'write');
         this.heap.writeElement(this.heap.get(objId, loc), index, value, loc);
       },
-      address: () => makePtr(objId, index * sizeofType(type), type, undefined, readonly),
+      address: () => {
+        check();
+        return makePtr(objId, index * sizeofType(type), type, undefined, readonly);
+      },
     };
   }
 
@@ -1985,21 +2025,38 @@ export class Interp {
     }
     const index = off / elemSize;
     const elemType = obj.elemType ?? type;
+    const guard = (obj.kind === 'vector' || obj.kind === 'matrix')
+      ? { version: obj.shapeVersion ?? 0 }
+      : undefined;
+    const check = (): void => {
+      if (!guard) return;
+      const current = this.heap.get(objId, loc);
+      if ((current.shapeVersion ?? 0) !== guard.version) {
+        fail(file, line, '元素引用已失效：vector 结构已改变', 'push_back/pop_back/resize/clear/整体赋值后不能继续使用旧元素引用。');
+      }
+    };
     return {
       type,
       assignable: true,
       readonly,
       get: () => {
+        check();
         this.noteTouch(objId, index, 'read');
         const value = this.heap.readElement(obj, index, loc);
         return convertValue(value, type, file, line);
       },
+      peek: () => convertValue(this.heap.readElement(obj, index, loc), type, file, line),
+      isValid: () => !guard || (this.heap.get(objId, loc).shapeVersion ?? 0) === guard.version,
       set: (value: CValue) => {
+        check();
         if (readonly) fail(file, line, '不能修改 const vector 的元素', 'const 引用只读。');
         this.noteTouch(objId, index, 'write');
         this.heap.writeElement(obj, index, convertValue(value, elemType, file, line), loc);
       },
-      address: () => makePtr(objId, off, type, undefined, readonly),
+      address: () => {
+        check();
+        return makePtr(objId, off, type, undefined, readonly);
+      },
     };
   }
 
