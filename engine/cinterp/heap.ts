@@ -619,6 +619,36 @@ export class Heap {
     this.touch(dst);
   }
 
+  /** 把一个 vector 的内容复制进已有对象，保持目标对象 id/身份不变。 */
+  copyVectorInto(dst: HeapObject, src: HeapObject, loc: HeapLoc): void {
+    if (dst.kind !== 'vector' && dst.kind !== 'matrix') {
+      fail(loc.file, loc.line, '引用赋值目标不是 vector', '教学运行时内部错误。');
+    }
+    if (src.kind !== 'vector' && src.kind !== 'matrix') {
+      fail(loc.file, loc.line, 'vector 赋值来源不是 vector', '请检查赋值表达式。');
+    }
+    if (dst.id === src.id) return;
+    for (const childId of dst.ownedIds ?? []) this.destroyIfAlive(childId);
+    dst.kind = src.kind;
+    dst.type = src.type;
+    dst.dims = src.dims ? [...src.dims] : undefined;
+    dst.cap = src.cap;
+    dst.elemType = src.elemType;
+    dst.tag = src.tag;
+    dst.elems = [];
+    dst.ownedIds = [];
+    for (const item of src.elems ?? []) {
+      if (item.k === 'obj') {
+        const cloned = this.cloneObjectTree(item, dst.frameDepth, loc);
+        if (cloned.k === 'obj') dst.ownedIds?.push(cloned.id);
+        dst.elems.push(cloned);
+      } else {
+        dst.elems.push(item);
+      }
+    }
+    this.touch(dst);
+  }
+
   /** 释放对象；级联销毁内嵌子对象。重复释放会得到中文运行时错误。 */
   destroy(id: ObjId, loc: HeapLoc): void {
     const obj = this.objects.get(id);

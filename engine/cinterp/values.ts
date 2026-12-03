@@ -132,7 +132,11 @@ export function typeName(t: CType): string {
     case 'vector': {
       const elem = t.base ?? { kind: 'int' as const };
       const dims = t.dims ?? [];
-      if (dims.length >= 2) return `vector<vector<${typeName(elem)}>>`;
+      if (dims.length >= 2) {
+        // 声明型二维 vector 的 base 已经是行 vector；运行时二维 vector 的 base 是叶类型。
+        if (elem.kind === 'vector') return `vector<${typeName(elem)}>`;
+        return `vector<vector<${typeName(elem)}>>`;
+      }
       return `vector<${typeName(elem)}>`;
     }
     case 'struct':
