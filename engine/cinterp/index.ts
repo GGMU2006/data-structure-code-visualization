@@ -16,6 +16,7 @@ import { transformCppStreams } from './cppstream';
 import { transformCppStl } from './cppstl';
 import { executeProgram, type EngineLimits } from './exec';
 import type { LintDiagnostic } from '../../shared/lint';
+import { classifyCppEntry } from '../../shared/vectorEntry';
 
 export interface CFileInput {
   id: string;
@@ -82,6 +83,7 @@ function resolveLimits(limits: CinterpLimits | undefined): EngineLimits {
 
 function detectLanguage(files: CFileInput[]): 'c' | 'cpp' {
   const patterns: RegExp[] = [
+    /\bvector\s*</,
     /\bnew\s+[A-Za-z_(]/,
     /\bdelete\b/,
     /\bnullptr\b/,
@@ -145,14 +147,28 @@ function ensureKnownFileId(files: CFileInput[], id: string): string {
 }
 
 /**
- * 只在错误明确属于旧 string/class 或非 int vector 元素类型时回退。
- * 带 vector 语义的新错误保持新路径诊断，不静默改成旧正则动画。
+ * 结构化入口分类：只允许 legacy 源码走旧 cppstl 转换；
+ * vector/mixed 入口不再读取错误消息来决定是否回退。
  */
-function isLegacyVectorFallback(error: CErrorInfo): boolean {
-  if (error.message.includes('只支持 vector<int>')) return true;
-  if (error.message.includes('暂不支持 C++ STL')) return true;
-  if (!error.message.includes('vector')) return true;
-  return false;
+function entryErrorTrace(
+  files: CFileInput[],
+  entryFile: string,
+  message: string,
+  hint: string,
+  language: 'c' | 'cpp',
+  limits: EngineLimits,
+): Trace {
+  return errorTrace(
+    files,
+    {
+      file: ensureKnownFileId(files, entryFile),
+      line: 1,
+      message,
+      hint,
+    },
+    language,
+    limits,
+  );
 }
 
 /**
@@ -191,30 +207,42 @@ export function runC(options: RunCOptions): Trace {
       limits,
     );
   }
+  const classification = language === 'cpp' ? classifyCppEntry(files, entryId) : null;
+  if (classification?.kind === 'mixed') {
+    return entryErrorTrace(
+      files,
+      classification.entryFile,
+      classification.reason ?? '同一程序混合使用了新 vector 与旧 STL',
+      '请拆分为纯 vector<int>/vector<vector<int>> 代码，或使用真实编译运行；动画不会猜测执行其中一条路径。',
+      language,
+      limits,
+    );
+  }
   try {
-    // 先尝试原生 vector/typed AST；只做流转换，不进入 cppstl 正则降级。
-    if (language === 'cpp') {
+    // 新 vector 入口由结构分类决定；一旦接管，解析/类型/运行期错误都不再回退旧转换。
+    if (language === 'cpp' && classification?.kind === 'vector') {
       const directFiles = files.map((file) => ({ ...file, source: transformCppStreams(file.source) }));
-      // 旧流方向错误保留原有诊断，不进入新执行路径。
-      if (files.some((file) => /\b(?:cout\s*>>|cin\s*<<)/.test(file.source))) {
-        // fall through to legacy
-      } else {
-        const directPp: PpSourceFile[] = directFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
-        const direct = parseFiles(directPp, entryId, true);
-        if (direct.program) {
-          return executeProgram({
-            program: direct.program,
-            files: directFiles,
-            limits,
-            stdin: options?.stdin ?? '',
-            entryFile: entryId,
-            language,
-          });
-        }
-        if (direct.error && !isLegacyVectorFallback(direct.error)) {
-          return errorTrace(files, direct.error, language, limits);
-        }
+      const directPp: PpSourceFile[] = directFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
+      const direct = parseFiles(directPp, entryId, true);
+      if (direct.error) return errorTrace(files, direct.error, language, limits);
+      if (!direct.program) {
+        return entryErrorTrace(
+          files,
+          entryId,
+          'vector 入口解析器没有返回程序',
+          '这通常是解释器内部错误。',
+          language,
+          limits,
+        );
       }
+      return executeProgram({
+        program: direct.program,
+        files: directFiles,
+        limits,
+        stdin: options?.stdin ?? '',
+        entryFile: entryId,
+        language,
+      });
     }
     const workingFiles =
       language === 'cpp'
@@ -222,7 +250,9 @@ export function runC(options: RunCOptions): Trace {
         : files;
     const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     if (language === 'cpp') {
-      const issue = checkCppUnsupported(workingFiles);
+      const participating = new Set(classification?.participatingFiles ?? []);
+      const checked = classification ? workingFiles.filter((file) => participating.has(file.id)) : workingFiles;
+      const issue = checkCppUnsupported(checked);
       if (issue) return errorTrace(files, issue, language, limits);
     }
     const parsed = parseFiles(ppFiles, entryId, language === 'cpp');
@@ -301,41 +331,41 @@ export function lintC(options: { files: CFileInput[]; entry?: string; language?:
     : [];
   if (files.length === 0) return [];
   const language = options?.language ?? detectLanguage(files);
-  if (language === 'cpp') {
+  const entryId = options?.entry && files.some((file) => file.id === options.entry) ? options.entry : files[0].id;
+  const lintError = (file: string, line: number, message: string, hint?: string): LintDiagnostic[] => [
+    {
+      file: ensureKnownFileId(files, file),
+      line: Math.max(1, line),
+      message,
+      hint,
+      severity: 'error',
+    },
+  ];
+  const classification = language === 'cpp' ? classifyCppEntry(files, entryId) : null;
+  if (classification?.kind === 'mixed') {
+    return lintError(
+      classification.entryFile,
+      1,
+      classification.reason ?? '同一程序混合使用了新 vector 与旧 STL',
+      '请拆分为纯 vector<int>/vector<vector<int>> 代码，或使用真实编译运行；动画不会猜测执行其中一条路径。',
+    );
+  }
+  if (language === 'cpp' && classification?.kind === 'vector') {
     const directFiles = files.map((file) => ({ ...file, source: transformCppStreams(file.source) }));
     const directPp: PpSourceFile[] = directFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
-    const direct = parseFiles(directPp, files.some((file) => file.id === options.entry) ? options.entry! : files[0].id, true);
+    const direct = parseFiles(directPp, entryId, true);
     if (direct.program) return [];
-    if (direct.error && !isLegacyVectorFallback(direct.error)) {
-      return [
-        {
-          file: files.some((file) => file.id === direct.error?.file) ? (direct.error.file as string) : files[0].id,
-          line: Math.max(1, direct.error.line),
-          message: direct.error.message,
-          hint: direct.error.hint,
-          severity: 'error',
-        },
-      ];
-    }
+    if (direct.error) return lintError(direct.error.file, direct.error.line, direct.error.message, direct.error.hint);
+    return lintError(entryId, 1, 'vector 入口解析器没有返回程序', '这通常是解释器内部错误。');
   }
   const transformedFiles =
     language === 'cpp' ? files.map((file) => ({ ...file, source: transformCppStl(file.source) })) : files;
   if (language === 'cpp') {
-    const issue = checkCppUnsupported(transformedFiles);
-    if (issue) {
-      const known = files.some((file) => file.id === issue.file) ? issue.file : files[0].id;
-      return [
-        {
-          file: known,
-          line: Math.max(1, issue.line),
-          message: issue.message,
-          hint: issue.hint,
-          severity: 'error',
-        },
-      ];
-    }
+    const participating = new Set(classification?.participatingFiles ?? []);
+    const checked = classification ? transformedFiles.filter((file) => participating.has(file.id)) : transformedFiles;
+    const issue = checkCppUnsupported(checked);
+    if (issue) return lintError(issue.file, issue.line, issue.message, issue.hint);
   }
-  const entryId = options?.entry && files.some((file) => file.id === options.entry) ? options.entry : files[0].id;
   try {
     const workingFiles =
       language === 'cpp'

@@ -6,7 +6,7 @@ import { collectPanels, parseDirectives } from '@shared/directives';
 import { PlayerView } from '@/player/PlayerView';
 import { inferPanels } from '@/viz/inferPanels';
 import type { ProblemSolution } from '@content/problems/types';
-import { analyzeCppSource } from '@/editor/cppSupport';
+import { analyzeCppProject } from '@/editor/cppSupport';
 
 function nextRequestId(): string {
   return `problem-code-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -25,7 +25,7 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
     setTrace(null);
     try {
       if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
-      const capability = analyzeCppSource(solution.code);
+      const capability = analyzeCppProject([{ id: 'main.cpp', path: 'main.cpp', source: solution.code }], 'main.cpp');
       if (capability.mode === 'real') {
         setMessage(`这段代码需要真实编译器，动画子集无法等价转换。${capability.reason ?? ''} 请用编辑器里的「编译运行」。`);
         return;

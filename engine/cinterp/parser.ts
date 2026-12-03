@@ -32,6 +32,7 @@ import { preprocess } from './preprocess';
 import type { Token } from './lexer';
 import { tokenize } from './lexer';
 import { fail } from './errors';
+import { typeName } from './values';
 
 const STORAGE_WORDS = new Set(['typedef', 'static', 'extern', 'auto', 'register', 'inline']);
 const QUALIFIER_WORDS = new Set(['const', 'volatile', 'restrict', '__restrict']);
@@ -745,6 +746,27 @@ class Parser {
     this.parseVariableList(specs, first, true);
   }
 
+  private registerFunction(fn: FuncDef): void {
+    const previous = this.functions.filter((item) => item.name === fn.name);
+    const signatureOf = (item: FuncDef): string =>
+      item.params
+        .map((param) => `${typeName(param.type)}${param.type.isConst ? ' const' : ''}${param.isRef ? '&' : ''}`)
+        .join(',');
+    const signature = signatureOf(fn);
+    for (const item of previous) {
+      if (signatureOf(item) !== signature) {
+        fail(fn.file, fn.line, `暂不支持函数重载：${fn.name}`, '请给不同参数版本的函数使用不同名字。');
+      }
+      if (typeName(item.retType) !== typeName(fn.retType)) {
+        fail(fn.file, fn.line, `函数 ${fn.name} 的返回类型与已有声明冲突`, '请保持声明与定义一致。');
+      }
+      if (item.body && fn.body) {
+        fail(fn.file, fn.line, `函数 ${fn.name} 重复定义`, '请删除重复的函数定义。');
+      }
+    }
+    this.functions.push(fn);
+  }
+
   private parseFunctionTail(specs: DeclSpecs, first: DeclaratorInfo): void {
     if (specs.storage === 'typedef') {
       this.errorAt('typedef 不能定义函数', '请改用普通函数声明。');
@@ -756,7 +778,7 @@ class Parser {
       const loc = first.loc;
       const body = this.parseBlock();
       const params = first.func?.params ?? [];
-      this.functions.push({
+      this.registerFunction({
         name: first.name,
         retType: first.type,
         params,
@@ -768,7 +790,7 @@ class Parser {
     }
     // 原型
     const params = first.func?.params ?? [];
-    this.functions.push({
+    this.registerFunction({
       name: first.name,
       retType: first.type,
       params,
@@ -788,7 +810,7 @@ class Parser {
       if (more.func.variadic) {
         this.errorAt('暂不支持可变参数的自定义函数', '只支持 printf/scanf 等内建可变参数函数。');
       }
-      this.functions.push({
+      this.registerFunction({
         name: more.name,
         retType: more.type,
         params: more.func.params,

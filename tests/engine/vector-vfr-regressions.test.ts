@@ -123,4 +123,25 @@ int i=0; cout<<a[i++].size()<<i; }`;
     expect(trace.meta.completed).toBe(true);
     expect(trace.output).toBe('中文输出');
   });
+
+  it('组合语义：const 复制、二维引用重置、range 引用实时写回', () => {
+    const source = `int firstOfCopy(const vector<int>& src){
+  vector<int> copy=src;
+  copy[0]=9;
+  return copy[0]+src[0];
+}
+void reset(vector<vector<int>>& a){
+  vector<vector<int>> b(2, vector<int>(2,3));
+  a=b;
+}
+int main(){
+  vector<int> v{1,2,3};
+  for(int& x:v){ x+=10; if(x==12) v[2]=99; }
+  cout<<firstOfCopy(v)<<":"<<v[0]<<v[1]<<v[2];
+  vector<vector<int>> m(2, vector<int>(2,0));
+  reset(m);
+  cout<<":"<<m[1][1];
+}`;
+    expect(output(source)).toBe('20:1112109:3');
+  });
 });

@@ -1,0 +1,94 @@
+/**
+ * vector 动画支持矩阵（唯一状态来源）。
+ *
+ * - verified：已有独立测试或浏览器验收证据；
+ * - pending：代码已实现，但没有独立验收证据，不能当成已验收；
+ * - unsupported：明确拒绝或不属于本轮范围。
+ *
+ * 文档中的矩阵必须与此表同步；新增支持项时先在这里登记，再补验收。
+ */
+
+export type VectorSupportStatus = 'verified' | 'pending' | 'unsupported';
+
+export type VectorSupportCategory =
+  | 'type'
+  | 'construct'
+  | 'assign'
+  | 'reference'
+  | 'function'
+  | 'method'
+  | 'algorithm'
+  | 'twoD'
+  | 'animation'
+  | 'entry';
+
+export interface VectorSupportItem {
+  id: string;
+  category: VectorSupportCategory;
+  label: string;
+  status: VectorSupportStatus;
+  evidence: string;
+}
+
+export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
+  { id: 'type-int', category: 'type', label: 'vector<int> 一维容器', status: 'verified', evidence: 'cpp-vector-subset / VFR 回归' },
+  { id: 'type-2d', category: 'type', label: 'vector<vector<int>> 矩形二维容器', status: 'verified', evidence: 'V08 / VFR05' },
+  { id: 'type-std', category: 'type', label: 'std::vector 与 using namespace std', status: 'verified', evidence: 'cpp-vector-subset std vector 测试' },
+  { id: 'type-other', category: 'type', label: 'vector<bool>/long long/double/string 新路径', status: 'unsupported', evidence: '旧兼容路径或真实编译；不进入新运行时' },
+  { id: 'construct-default', category: 'construct', label: 'vector<int> a;', status: 'verified', evidence: 'cpp-vector-subset' },
+  { id: 'construct-count', category: 'construct', label: 'vector<int> a(n);', status: 'verified', evidence: 'cpp-vector-subset' },
+  { id: 'construct-fill', category: 'construct', label: 'vector<int> a(n,value);', status: 'verified', evidence: 'V01 / V08' },
+  { id: 'construct-brace', category: 'construct', label: 'vector<int> a{...}; 与 vector<int> a={...};', status: 'verified', evidence: 'V02 / V03' },
+  { id: 'construct-assign-list', category: 'construct', label: '声明后 a={...};', status: 'verified', evidence: 'cpp-vector-subset assign init list' },
+  { id: 'construct-2d-fill', category: 'construct', label: 'vector<vector<int>> dp(n, vector<int>(m,0));', status: 'verified', evidence: 'V08 / LCS / 背包' },
+  { id: 'construct-2d-row', category: 'construct', label: 'vector<vector<int>> a(n, row); 完整行复制', status: 'verified', evidence: 'VFR05' },
+  { id: 'construct-2d-brace', category: 'construct', label: '二维嵌套花括号初始化', status: 'unsupported', evidence: '明确拒绝' },
+  { id: 'assign-copy', category: 'assign', label: '复制构造/整体赋值（值语义）', status: 'verified', evidence: 'V03 / 2d copy' },
+  { id: 'assign-ref-param', category: 'assign', label: '引用参数 a=b / a={...} 保持对象身份', status: 'verified', evidence: 'VFR01，含二维和嵌套转发' },
+  { id: 'assign-type-check', category: 'assign', label: '复制/赋值检查实际 vector 类型', status: 'verified', evidence: 'VFR03' },
+  { id: 'ref-param', category: 'reference', label: 'vector<int>& 函数参数', status: 'verified', evidence: 'VFR01 / 函数测试' },
+  { id: 'ref-const-param', category: 'reference', label: 'const vector<int>& 只读参数', status: 'verified', evidence: 'VFR02' },
+  { id: 'ref-local', category: 'reference', label: '局部 vector 引用声明', status: 'unsupported', evidence: '构建阶段明确拒绝' },
+  { id: 'ref-iterator', category: 'reference', label: '保存迭代器、引用失效与跨操作使用', status: 'unsupported', evidence: '后续批次' },
+  { id: 'ref-const-write', category: 'reference', label: 'const 元素写入、push/sort 拒绝', status: 'verified', evidence: 'VFR02' },
+  { id: 'func-value', category: 'function', label: 'vector 传值参数独立复制', status: 'verified', evidence: '函数测试 / VFR03' },
+  { id: 'func-ref', category: 'function', label: 'vector 引用参数修改写回', status: 'verified', evidence: 'VFR01' },
+  { id: 'func-return', category: 'function', label: '返回 vector 得到独立副本', status: 'verified', evidence: '函数测试 / VFR03' },
+  { id: 'func-overload', category: 'function', label: 'vector 重载解析', status: 'unsupported', evidence: '当前不实现重载语义' },
+  { id: 'method-basic', category: 'method', label: 'size/empty/front/back', status: 'verified', evidence: 'cpp-vector-subset methods' },
+  { id: 'method-mutate', category: 'method', label: 'push_back/pop_back/clear/resize', status: 'verified', evidence: 'V05 / methods' },
+  { id: 'method-unsupported', category: 'method', label: 'insert/erase/at/reserve/capacity', status: 'unsupported', evidence: '明确诊断' },
+  { id: 'method-sort', category: 'method', label: 'sort(begin,end) 与具名比较器', status: 'verified', evidence: 'V02 / sort cmp' },
+  { id: 'method-greater', category: 'method', label: 'greater<int>() 与 lambda 比较器', status: 'unsupported', evidence: '明确拒绝' },
+  { id: 'method-begin-end', category: 'method', label: 'begin/end 只服务 sort，const 传播只读', status: 'verified', evidence: 'VFR02' },
+  { id: 'algorithm-count', category: 'algorithm', label: '计数排序 vector 写法', status: 'verified', evidence: 'cpp-vector-subset count sort' },
+  { id: 'algorithm-transpose', category: 'algorithm', label: '矩阵转置 vector 写法', status: 'verified', evidence: 'cpp-vector-subset transpose' },
+  { id: 'algorithm-lcs', category: 'algorithm', label: 'LCS 二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset LCS' },
+  { id: 'algorithm-knapsack', category: 'algorithm', label: '0/1 背包二维 vector 写法', status: 'verified', evidence: 'cpp-vector-subset knapsack' },
+  { id: 'algorithm-merge-helper', category: 'algorithm', label: '归并逆序对的辅助函数与 std::copy', status: 'unsupported', evidence: '需后续函数/拷贝能力' },
+  { id: 'algorithm-teaching', category: 'algorithm', label: '各算法教学分镜接入', status: 'pending', evidence: '容器支持不等于教学动画验收' },
+  { id: 'twoD-index', category: 'twoD', label: 'dp[i][j] 下标读写', status: 'verified', evidence: 'V08 / LCS / 背包' },
+  { id: 'twoD-row-size', category: 'twoD', label: 'dp[i].size()/empty() 下标一次与边界', status: 'verified', evidence: 'VFR06' },
+  { id: 'twoD-row-range', category: 'twoD', label: 'for (auto& row : dp) 行遍历', status: 'unsupported', evidence: '明确拒绝' },
+  { id: 'twoD-ragged', category: 'twoD', label: '不规则行/动态 push_back 行', status: 'unsupported', evidence: '当前只支持矩形' },
+  { id: 'anim-auto-panel', category: 'animation', label: '无 @panel 自动数组/矩阵面板', status: 'verified', evidence: '浏览器 1.1.2-vector-test' },
+  { id: 'anim-replay', category: 'animation', label: '前进/后退/跳步回放', status: 'verified', evidence: '浏览器 V01 / V08' },
+  { id: 'anim-trace-budget', category: 'animation', label: '16 MiB 录制预算与截断状态', status: 'verified', evidence: 'trace byte budget / VFR 回归' },
+  { id: 'anim-panel-identity', category: 'animation', label: '同名变量面板稳定 bindingId', status: 'pending', evidence: '运行时作用域已隔离，UI 仍按名字去重' },
+  { id: 'anim-diff', category: 'animation', label: '容器差分轨迹/检查点', status: 'pending', evidence: '仍使用 dirty 全快照' },
+  { id: 'entry-structured', category: 'entry', label: '结构化 vector/legacy/mixed 入口分类', status: 'verified', evidence: 'vector-entry 回归' },
+  { id: 'entry-comments', category: 'entry', label: '注释、字符串、同名标识符不改路径', status: 'verified', evidence: 'vector-entry 回归' },
+  { id: 'entry-participating', category: 'entry', label: '只分析参与执行的入口/#include 文件', status: 'verified', evidence: 'vector-entry 回归' },
+  { id: 'entry-mixed', category: 'entry', label: '新 vector 与旧 STL 混合明确拒绝/真实编译', status: 'verified', evidence: 'vector-entry 回归' },
+  { id: 'entry-legacy', category: 'entry', label: 'vector<string>/priority_queue 旧兼容路径', status: 'verified', evidence: 'vector-entry + 全量旧测试' },
+] as const;
+
+export function vectorSupportCounts(): Record<VectorSupportStatus, number> {
+  return VECTOR_SUPPORT_MATRIX.reduce(
+    (counts, item) => {
+      counts[item.status] += 1;
+      return counts;
+    },
+    { verified: 0, pending: 0, unsupported: 0 },
+  );
+}

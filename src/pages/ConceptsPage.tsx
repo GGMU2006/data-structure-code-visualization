@@ -10,6 +10,7 @@ import { getAlgorithm } from '@content/catalog/registry';
 import { problemsForAlgorithm } from '@content/problems/links';
 import { PlayerView } from '@/player/PlayerView';
 import { inferPanels } from '@/viz/inferPanels';
+import { analyzeCppProject } from '@/editor/cppSupport';
 import { Chip, EmptyState, NeonButton, PageHeader, Panel } from '@/components/ui';
 
 const EXAMPLE_TEXT: Record<string, string> = {
@@ -96,11 +97,18 @@ export function ConceptPage({ id }: { id: string }) {
     setError(null);
     const presetIndex = meta.input?.defaultIndex ?? 0;
     const stdin = meta.input?.presets[presetIndex]?.text ?? '';
+    const files = Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }));
+    const capability = analyzeCppProject(files, meta.entry);
+    if (capability.mode === 'real') {
+      setError(capability.reason ?? '这段讲义代码需要真实编译器，当前页面不提供动画执行。');
+      setRunning(false);
+      return;
+    }
     void window.codeverse
       ?.runEngine({
         reqId,
         language: 'cpp',
-        files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+        files,
         entry: meta.entry,
         stdin,
         limits: { maxTraceSteps: 6000, maxExecSteps: 200000, timeMs: 6000 },

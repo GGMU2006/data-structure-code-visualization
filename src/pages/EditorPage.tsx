@@ -17,7 +17,7 @@ import { projectFromTemplate, useProject, type Project } from '@/state/project';
 import { getAlgorithm } from '@content/catalog/registry';
 import { lintPython } from '@/editor/pythonLint';
 import { pickRunFile } from '@/editor/runTarget';
-import { analyzeCppSource, CXX_ANIMATION_SUPPORT, needsRealCompiler } from '@/editor/cppSupport';
+import { analyzeCppProject } from '@/editor/cppSupport';
 import { copyText } from '@/utils/clipboard';
 import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
@@ -216,14 +216,15 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
   const run = useCallback(
     async (debug: boolean) => {
       if (!runFile) return;
-      if (project.language === 'cpp' && needsRealCompiler(runFile.source)) {
+      const entryCapability = analyzeCppProject(project.files, runFile.id);
+      if (project.language === 'cpp' && entryCapability.mode === 'real') {
         setMarkers([]);
         setStale(false);
         if (!cxxReady) {
-          setError('这段代码包含动画子集无法等价转换的复杂 STL/class/template；请安装 g++ 后用「编译运行」。');
+          setError(`${entryCapability.reason ?? '这段代码需要真实编译器'}；请安装 g++ 后用「编译运行」。`);
           return;
         }
-        setError(`这段代码包含复杂 STL/class/template，${CXX_ANIMATION_SUPPORT} 已改用真实 g++ 编译运行。`);
+        setError(`${entryCapability.reason ?? '这段代码需要真实编译器'} 已改用真实 g++ 编译运行。`);
         await realCompileRef.current();
         return;
       }
@@ -671,7 +672,7 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
 
   const activeLine = trace && !stale && step && step.file === activeFile?.id ? step.line : undefined;
   const note = debugNote ?? step?.explain?.note;
-  const capability = project.language === 'cpp' ? analyzeCppSource(runFile?.source ?? '') : { mode: 'animate' as const, features: [] };
+  const capability = project.language === 'cpp' ? analyzeCppProject(project.files, runFile?.id) : { mode: 'animate' as const, features: [] };
   const usesRealCompiler = capability.mode === 'real';
   const dismissEditorGuide = () => {
     setShowEditorGuide(false);

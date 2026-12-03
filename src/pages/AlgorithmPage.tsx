@@ -10,6 +10,7 @@ import type { EngineRequest } from '@shared/engine';
 import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
 import { PlayerView } from '@/player/PlayerView';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
+import { analyzeCppProject } from '@/editor/cppSupport';
 import { savedAlgorithmInput } from './algorithmInput';
 
 function requestId(): string {
@@ -61,10 +62,16 @@ export function AlgorithmPage({
         if (!window.codeverse?.runEngine) {
           throw new Error('引擎宿主尚未接入：请等待下一阶段构建');
         }
+        const files = Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }));
+        const capability = analyzeCppProject(files, meta.entry);
+        if (capability.mode === 'real') {
+          setError(capability.reason ?? '这段算法代码需要真实编译器，当前页面不提供动画执行。');
+          return;
+        }
         const request: EngineRequest = {
           reqId,
           language: 'cpp',
-          files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+          files,
           entry: meta.entry,
           stdin,
           limits: { maxTraceSteps: 6000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
