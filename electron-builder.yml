@@ -2,6 +2,9 @@ appId: cn.starcode.codeverse
 productName: 星码 CodeVerse
 copyright: Copyright © 2026 GGMU2006
 asar: true
+# 未购买证书时，由该钩子在 macOS 打包后做 ad-hoc 自签（否则下载后必报「已损坏」）。
+# 配了 CSC_LINK / CSC_NAME 时脚本会自动跳过，不会覆盖 Developer ID 签名。
+afterPack: scripts/after-pack-mac.mjs
 directories:
   output: release
   buildResources: resources
