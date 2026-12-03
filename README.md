@@ -20,28 +20,33 @@
 
 | 项目 | 要求 |
 |---|---|
-| 操作系统 | Windows 10 / 11，64 位 |
-| 磁盘空间 | 安装版约 300 MB；便携版约 130 MB |
+| 操作系统 | Windows 10 / 11 64 位；macOS 11+（Apple Silicon / Intel） |
+| 磁盘空间 | Windows 安装版约 300 MB、便携版约 130 MB；macOS 包约 130–260 MB |
 | 内存 | 4 GB 以上（推荐 8 GB） |
 | 网络 | 首次下载安装包需要；安装后可完全离线使用 |
 | 权限 | 安装版需要管理员权限；便携版不需要 |
 
 **下载地址**
 
-到 [GitHub Releases · v1.1.1](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.1.1) 下载：
+到 [GitHub Releases · v1.1.2](https://github.com/GGMU2006/data-structure-code-visualization/releases/tag/v1.1.2) 下载：
 
 | 版本 | 文件 | 适合谁 |
 |---|---|---|
-| 安装版 | [CodeVerse-Setup-1.1.1.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.1/CodeVerse-Setup-1.1.1.exe) | 希望出现在开始菜单、可卸载 |
-| 便携版 | [CodeVerse-1.1.1-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.1/CodeVerse-1.1.1-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| 安装版 | [CodeVerse-Setup-1.1.2.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-Setup-1.1.2.exe) | 希望出现在开始菜单、可卸载 |
+| 便携版 | [CodeVerse-1.1.2-portable.exe](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-portable.exe) | 放到 U 盘/任意目录，双击即用 |
+| macOS Apple Silicon | [CodeVerse-1.1.2-mac-arm64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-arm64.dmg) | M1/M2/M3/M4，macOS 11+ |
+| macOS Intel | [CodeVerse-1.1.2-mac-x64.dmg](https://github.com/GGMU2006/data-structure-code-visualization/releases/download/v1.1.2/CodeVerse-1.1.2-mac-x64.dmg) | Intel Mac，macOS 11+ |
+
+> macOS 包同样未签名、未公证。首次打开请右键应用 →「打开」，或到「系统设置 → 隐私与安全性」点「仍要打开」；不要在终端关闭 Gatekeeper。ZIP 版可从同一 Release 下载。
 
 > 安装包暂未购买代码签名证书。Windows 可能提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可；这是系统对未签名程序的通用提示，不是应用在联网下载东西。
 
 **安装 / 启动**
 
-1. 安装版：双击 `CodeVerse-Setup-1.1.1.exe`，选择目录并安装，然后从开始菜单启动。
-2. 便携版：把 `CodeVerse-1.1.1-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
-3. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
+1. 安装版：双击 `CodeVerse-Setup-1.1.2.exe`，选择目录并安装，然后从开始菜单启动。
+2. 便携版：把 `CodeVerse-1.1.2-portable.exe` 放到有写权限的目录，例如 `D:\Tools\CodeVerse\`，双击启动。
+3. macOS：按芯片下载对应 DMG，把「星码 CodeVerse」拖入 Applications；首次右键「打开」。如果下载的是 ZIP，解压后同样拖入 Applications。
+4. 首次启动会进入「总览」。不需要登录，不会上传任何数据。
 
 **可选：安装 g++（只影响“编译运行”）**
 

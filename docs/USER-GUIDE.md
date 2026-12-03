@@ -1,6 +1,6 @@
 # 星码 CodeVerse 使用说明
 
-> 适用版本：1.1.1　适用系统：Windows 10 / 11 64 位　运行方式：完全离线
+> 适用版本：1.1.2　适用系统：Windows 10 / 11 64 位、macOS 11+　运行方式：完全离线
 >
 > 这份说明与程序内左侧「说明」页是同一份内容，构建时会直接内联，因此不依赖网络。
 
@@ -56,11 +56,18 @@
 
 ### 2.1 两个安装包
 
-发布目录里有两个 Windows 安装包，功能相同，区别在安装方式：
+发布目录里有 Windows 安装版、便携版，以及 macOS 的 DMG/ZIP。macOS 包分 Apple Silicon（arm64）与 Intel（x64），功能相同。
+
+| 平台 | 文件 | 说明 |
+|---|---|---|
+| Windows | `CodeVerse-Setup-1.1.2.exe` | 安装到当前用户，可改目录，创建快捷方式 |
+| Windows | `CodeVerse-1.1.2-portable.exe` | 免安装，双击运行 |
+| macOS Apple Silicon | `CodeVerse-1.1.2-mac-arm64.dmg` | M1/M2/M3/M4，macOS 11+ |
+| macOS Intel | `CodeVerse-1.1.2-mac-x64.dmg` | Intel Mac，macOS 11+ |
 
 | 对比项 | 安装版 | 便携版 |
 |---|---|---|
-| 文件名 | `CodeVerse-Setup-1.1.1.exe` | `CodeVerse-1.1.1-portable.exe` |
+| 文件名 | `CodeVerse-Setup-1.1.2.exe` | `CodeVerse-1.1.2-portable.exe` |
 | 体积 | 约 139 MB | 约 123 MB |
 | 安装 | 运行向导，可改安装目录，按当前用户安装 | 不需要安装，双击即可运行 |
 | 快捷方式 | 向导会创建桌面与开始菜单快捷方式 | 没有，需要自己放快捷方式 |
@@ -72,7 +79,7 @@
 
 ### 2.2 安装版步骤
 
-1. 双击 `CodeVerse-Setup-1.1.1.exe`；出现 SmartScreen 提示时按 2.4 处理。
+1. 双击 `CodeVerse-Setup-1.1.2.exe`；出现 SmartScreen 提示时按 2.4 处理。
 2. 在向导里选择安装目录；不确定就保持默认，等待安装完成。
 3. 打开「星码 CodeVerse」，首次启动会创建本地数据目录，并显示总览页的三步引导。
 
@@ -80,11 +87,18 @@
 
 ### 2.3 便携版步骤
 
-1. 把 `CodeVerse-1.1.1-portable.exe` 放到一个有写权限的目录，例如 `D:\Tools\CodeVerse\`。
+1. 把 `CodeVerse-1.1.2-portable.exe` 放到一个有写权限的目录，例如 `D:\Tools\CodeVerse\`。
 2. 双击运行。首次启动会解压运行时，杀毒软件扫描时可能稍慢。
 3. 建议右键 exe →「发送到 → 桌面快捷方式」，以后从桌面启动。
 
 便携版不写注册表、不建开始菜单项，但**设置、工程与学习进度仍然保存在当前用户的 `%APPDATA%` 目录**，不是保存在 exe 旁边。换一台电脑时，只复制 exe 不会带走你的代码和已掌握标记。
+
+### 2.3.1 macOS 步骤
+
+1. 按芯片下载 `CodeVerse-1.1.2-mac-arm64.dmg` 或 `CodeVerse-1.1.2-mac-x64.dmg`；不确定时点左上角  →「关于本机」，看「芯片」一栏。
+2. 打开 DMG，把「星码 CodeVerse」拖到 Applications。
+3. 首次启动如果被 Gatekeeper 拦截：在 Finder 里右键应用 →「打开」→ 再点「打开」；或到「系统设置 → 隐私与安全性」点「仍要打开」。不要关闭 Gatekeeper，也不要在终端执行移除隔离属性的命令。
+4. macOS 包未签名、未公证；这是免费项目的限制，不是应用在联网下载东西。macOS 包内置 Python 3.12.16，不需要另装 Python；C/C++ 动画由内置解释器生成。
 
 ### 2.4 SmartScreen 提示的处理
 
@@ -156,7 +170,7 @@
 | 算法 95 条 / 题库 143 题 | 当前打包的内容数量 |
 | 本地运行 · 无联网 | 应用自身的运行方式 |
 | 当前页面 | 如「算法库」，窗口较窄时隐藏 |
-| Ctrl K 命令面板 / v1.1.1 · MIT | 快捷键提示、版本与许可证 |
+| Ctrl K 命令面板 / v1.1.2 · MIT | 快捷键提示、版本与许可证 |
 
 引擎标签只表示「引擎进程已经握手」；某次运行是否成功，仍要看 OUTPUT 或错误卡片。
 

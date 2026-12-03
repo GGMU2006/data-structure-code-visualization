@@ -110,7 +110,13 @@ export function resolvePythonRuntime(baseDir?: string): ResolvedPythonRuntime {
   const candidates =
     process.platform === 'win32'
       ? [path.join(dir, 'python.exe'), path.join(dir, 'python3.exe'), path.join(dir, 'python')]
-      : [path.join(dir, 'python3'), path.join(dir, 'python'), path.join(dir, 'python.exe')];
+      : [
+          path.join(dir, 'python3'),
+          path.join(dir, 'python'),
+          path.join(dir, 'bin', 'python3'),
+          path.join(dir, 'bin', 'python'),
+          path.join(dir, 'python.exe'),
+        ];
   const python = candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0];
   return {
     available: fs.existsSync(python),

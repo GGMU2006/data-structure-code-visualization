@@ -65,8 +65,10 @@ async function registerAppProtocol(): Promise<void> {
 }
 
 function pythonRuntimePath(): string {
-  if (app.isPackaged) return path.join(process.resourcesPath, 'python', 'python.exe');
-  return path.join(__dirname, '..', '..', 'vendor', 'python', 'python.exe');
+  const base = app.isPackaged
+    ? path.join(process.resourcesPath, 'python')
+    : path.join(__dirname, '..', '..', 'vendor', 'python');
+  return process.platform === 'win32' ? path.join(base, 'python.exe') : path.join(base, 'bin', 'python3');
 }
 
 interface EnginePending {

@@ -24,7 +24,11 @@ let busy = false;
 
 function pythonBaseDir(): string {
   const devBase = path.join(__dirname, '..', '..', 'vendor', 'python');
-  if (fs.existsSync(path.join(devBase, 'python.exe'))) return devBase;
+  const hasBundled =
+    fs.existsSync(path.join(devBase, 'python.exe')) ||
+    fs.existsSync(path.join(devBase, 'bin', 'python3')) ||
+    fs.existsSync(path.join(devBase, 'python3'));
+  if (hasBundled) return devBase;
   return path.join(process.resourcesPath ?? '', 'python');
 }
 
