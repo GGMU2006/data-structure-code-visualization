@@ -601,6 +601,9 @@ export class Heap {
   cloneObjectTree(value: CValue, frameDepth: number, loc: HeapLoc): CValue {
     if (value.k !== 'obj') return value;
     const src = this.get(value.id, loc);
+    if (src.rowOf !== undefined && src.rowIndex !== undefined && src.rowLength !== undefined) {
+      return this.cloneRow(src.rowOf, src.rowIndex, src.rowLength, frameDepth, loc);
+    }
     const obj = this.addObject({
       kind: src.kind,
       type: src.type,
@@ -676,6 +679,14 @@ export class Heap {
     }
     if (src.kind !== 'vector' && src.kind !== 'matrix') {
       fail(loc.file, loc.line, 'vector 赋值来源不是 vector', '请检查赋值表达式。');
+    }
+    if (src.rowOf !== undefined && src.rowIndex !== undefined && src.rowLength !== undefined) {
+      const temp = this.cloneRow(src.rowOf, src.rowIndex, src.rowLength, dst.frameDepth, loc);
+      if (temp.k === 'obj') {
+        this.copyVectorInto(dst, this.get(temp.id, loc), loc);
+        this.destroyIfAlive(temp.id);
+      }
+      return;
     }
     if (dst.id === src.id) return;
     for (const childId of dst.ownedIds ?? []) this.destroyIfAlive(childId);

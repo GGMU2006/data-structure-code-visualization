@@ -1354,7 +1354,7 @@ export class Interp {
         value: current,
         scope: 'local',
         scopeRef: scope,
-        readonly: Boolean(stmt.isConst || raw.readonly),
+        readonly: Boolean(stmt.isConst || (stmt.isRef && raw.readonly)),
       };
       if (stmt.isRef) cell.alias = this.indexLValue(raw, index, stmt.file, stmt.line);
       scope.vars.set(stmt.declName, cell);
@@ -2165,7 +2165,7 @@ export class Interp {
   }
 
   private elementLValue(objId: ObjId, index: number, type: CType, loc: HeapLoc, readonly = false): LValue {
-    const guard = this.heap.get(objId, loc).kind === 'vector'
+    const guard = (this.heap.get(objId, loc).kind === 'vector' || this.heap.get(objId, loc).kind === 'matrix')
       ? { objId, version: this.heap.get(objId, loc).shapeVersion ?? 0 }
       : undefined;
     const check = (): void => {

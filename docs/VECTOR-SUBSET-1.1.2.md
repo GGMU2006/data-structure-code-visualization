@@ -136,6 +136,12 @@ D3 不规则行仍未实现，矩阵状态为 ⚪。
 
 回归见 `tests/engine/vector-d2-row-range.test.ts`。
 
+D2 复核收尾：
+
+- R01：行视图按值复制时物化父矩阵实际行内容，`vector<int> b=row`、传值参数和 `b=row` 都不再得到空容器。
+- R02：行元素引用绑定矩阵 shapeVersion，父矩阵整体赋值后旧引用写入明确失效。
+- R03：const 行的 `for(auto x:row)` 只复制值，副本可修改；`for(auto& x:row)` 仍继承只读。
+
 D3 不规则行仍未实现。
 
 ## Trace 兼容与预算
@@ -176,7 +182,7 @@ D3 不规则行仍未实现。
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **74 个测试文件、1223 个测试通过**
+- 全量 **74 个测试文件、1226 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

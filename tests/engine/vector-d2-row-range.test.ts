@@ -70,6 +70,54 @@ describe('D2 矩形容器行遍历', () => {
     expect(write.error?.message).toContain('const');
   });
 
+  it('D2-R01 行视图按值复制得到实际内容', () => {
+    expect(output(`int main(){
+  vector<vector<int>> a(1,vector<int>(2,3));
+  for(const auto& row:a){ vector<int> b=row; cout<<b.size()<<b[0]; }
+}`)).toBe('23');
+
+    expect(output(`void f(vector<int> b){ cout<<b.size()<<b[0]; }
+int main(){ vector<vector<int>> a(1,vector<int>(2,3)); for(const auto& row:a) f(row); }`)).toBe('23');
+
+    expect(output(`int main(){
+  vector<vector<int>> a(1,vector<int>(2,3));
+  vector<int> b;
+  for(const auto& row:a){ b=row; }
+  cout<<b.size()<<b[0];
+}`)).toBe('23');
+  });
+
+  it('D2-R02 行元素引用在父矩阵整体赋值后失效', () => {
+    const trace = run(`int main(){
+  vector<vector<int>> a(1,vector<int>(2,3));
+  for(auto& row:a){
+    int& x=row[0];
+    a=vector<vector<int>>(1,vector<int>(2,9));
+    cout<<"before|";
+    x=8;
+  }
+}`);
+    expect(trace.error?.message).toContain('失效');
+    expect(trace.error?.line).toBe(10);
+    expect(trace.output).toBe('before|');
+    expect(trace.meta.completed).toBeFalsy();
+  });
+
+  it('D2-R03 const 行的按值元素遍历允许修改副本', () => {
+    expect(output(`int main(){
+  const vector<vector<int>> a(1,vector<int>(2,3));
+  for(const auto& row:a)
+    for(auto x:row){ x+=1; cout<<x; }
+}`)).toBe('44');
+
+    const byRef = run(`int main(){
+  const vector<vector<int>> a(1,vector<int>(2,3));
+  for(const auto& row:a)
+    for(auto& x:row) x+=1;
+}`);
+    expect(byRef.error?.message).toContain('const');
+  });
+
   it('嵌套行/元素引用遍历', () => {
     const source = `int main(){
   vector<vector<int>> a(2,vector<int>(3,0));
