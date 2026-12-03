@@ -120,7 +120,7 @@ C 复核收尾：
 
 回归见 `tests/engine/vector-d1-boundaries.test.ts`。
 
-D2 行遍历、D3 不规则行仍未实现，矩阵状态为 ⚪。
+D3 不规则行仍未实现，矩阵状态为 ⚪。
 
 ## D2：矩形行遍历
 
