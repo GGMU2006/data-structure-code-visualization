@@ -4,7 +4,7 @@
 
 ## 唯一支持矩阵
 
-唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 80 项：67 项已验证、0 项待验证、3 项未实现、10 项明确不支持。
+唯一的逐项状态表在 [VECTOR-SUPPORT-MATRIX.md](VECTOR-SUPPORT-MATRIX.md)，代码侧对应 `shared/vectorSupport.ts`。当前 82 项：71 项已验证、0 项待验证、1 项未实现、10 项明确不支持。
 
 - ✅ 已实现并验证
 - 🟡 已实现待验证
@@ -165,6 +165,52 @@ D2 复核收尾：
 
 D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 
+## E：行视图、身份、差分与性能
+
+### 变量身份
+
+- `FrameVar` 增加稳定 `bindingId`，按变量绑定生成，不按名字去重。
+- 同名块变量、不同函数调用、嵌套作用域获得不同 bindingId。
+- 引用共享同一对象 id，复制产生不同对象 id。
+- `inferPanels` 以 bindingId 区分面板；单变量仍保留旧面板 id，同名追加稳定后缀。
+- 旧轨迹没有 bindingId 时回退到变量名。
+
+### 行视图与差分
+
+- 不规则行矩阵面板显示真实行长度，例如 `3 行 · 长度 [0,2,1]`，不补零。
+- 零行显示 `0 行`，保留空行。
+- `rowIds` 是对象关系来源，`rows` 是单元格内容快照；同一快照内按 rowIds 读取行对象校验一致。
+- 随机跳步使用 dirty/removed 增量状态；旧扁平 matrix（无 rowIds）仍读取 rows。
+- 行创建、修改、删除、外层 clear 均可回放。
+
+### 性能
+
+固定样例：20×20 vector<vector<int>> 全表写入并输出 `a[19][19]`。
+
+机器：Windows 11 26100，Intel i7-14650HX（16C/24T），32 GiB RAM，Node v24.18.0。
+
+| 指标 | 完整录制 | 256 KiB 预算截断 |
+|---|---:|---:|
+| 步骤数 | 848 | 38 |
+| trace JSON 字节 | 5,864,057 | 截断 |
+| 生成耗时 | 约 24 ms | — |
+| 输出 | `38` | `38` |
+| completed | true | true |
+| 首帧 objectAt(0) | <1 ms | — |
+| 随机跳步（848 步） | 约 2 ms | — |
+
+完整与截断只影响录制量，不改变 stdout 和完成状态。
+
+回归见 `tests/engine/vector-e-inference.test.ts`。
+
+浏览器验收：`1.1.2-vector-test`，自定义 ragged 代码运行后：
+
+- 第 6 步矩阵面板显示 `3 行 · 长度 [0,2,1]`。
+- 第 8 步追加行并清空第 3 行后显示 `4 行 · 长度 [0,2,0,1]`，保留空行，缺失单元格留空不补零。
+- 在 0/6/8/11 之间随机跳步，行内容与长度恢复正确。
+
+![不规则行矩阵面板](e-ragged-browser.png)
+
 ## Trace 兼容与预算
 
 本轮仍复用 `dirty` 全对象快照，没有新增容器差分 schema；旧播放器/`TraceView` 可直接回放。
@@ -203,7 +249,7 @@ D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **75 个测试文件、1233 个测试通过**
+- 全量 **76 个测试文件、1239 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

@@ -6,25 +6,25 @@ import { detectChildFields, detectField } from '@/viz/data';
 
 const MAX_PANELS = 6;
 
-function panelFor(variableName: string, obj: Obj): PanelSpec | null {
+function panelFor(variableName: string, obj: Obj, bindingId?: string): PanelSpec | null {
   if (obj.kind === 'array' || obj.kind === 'vector') {
-    return { id: variableName, kind: 'array', label: variableName, options: {} };
+    return { id: variableName, kind: 'array', label: variableName, bindingId, options: {} };
   }
   if (obj.kind === 'matrix') {
     // 自动 vector 矩阵必须保留全零行/列；只有手工 @panel 才使用 trim。
-    return { id: variableName, kind: 'matrix', label: variableName, options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
+    return { id: variableName, kind: 'matrix', label: variableName, bindingId, options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
   }
   if (obj.kind === 'struct' || obj.kind === 'node' || obj.kind === 'pyobj' || obj.kind === 'list') {
     const fields = obj.fields ? Object.keys(obj.fields) : [];
     const children = detectChildFields(obj);
     if (fields.includes(children.left) && fields.includes(children.right)) {
-      return { id: variableName, kind: 'tree', label: variableName, options: {} };
+      return { id: variableName, kind: 'tree', label: variableName, bindingId, options: {} };
     }
     if (fields.includes('next') || fields.includes('link')) {
       const field = detectField(obj, ['next', 'link', 'succ'], 'next');
       const options: Record<string, string> = { field };
       if (fields.includes('prev')) options.prev = 'prev';
-      return { id: variableName, kind: 'list', label: variableName, options };
+      return { id: variableName, kind: 'list', label: variableName, bindingId, options };
     }
   }
   return null;
@@ -32,37 +32,36 @@ function panelFor(variableName: string, obj: Obj): PanelSpec | null {
 
 export function inferPanels(trace: Trace): PanelSpec[] {
   const objects = new Map<ObjId, Obj>();
-  const seenVariables = new Set<string>();
+  const seenBindings = new Set<string>();
   const panels: PanelSpec[] = [];
   const panelIds = new Set<string>();
-  const variablesInOrder: Array<{ name: string; id: ObjId }> = [];
+  const variablesInOrder: Array<{ name: string; id: ObjId; bindingId?: string; key: string }> = [];
 
   const collect = (step: Step) => {
     for (const frame of step.frames) {
       for (const variable of frame.vars) {
-        if (seenVariables.has(variable.name)) continue;
-        if (variable.val.k !== 'ref') {
-          seenVariables.add(variable.name);
-          continue;
-        }
-        seenVariables.add(variable.name);
-        variablesInOrder.push({ name: variable.name, id: variable.val.id });
+        const key = variable.bindingId ?? variable.name;
+        if (seenBindings.has(key)) continue;
+        seenBindings.add(key);
+        if (variable.val.k !== 'ref') continue;
+        variablesInOrder.push({ name: variable.name, id: variable.val.id, bindingId: variable.bindingId, key });
       }
     }
     for (const obj of step.dirty) objects.set(obj.id, obj);
   };
 
-  const steps = trace.steps;
-  for (let index = 0; index < steps.length; index += 1) {
-    collect(steps[index]);
-  }
+  for (const step of trace.steps) collect(step);
 
   for (const variable of variablesInOrder) {
     const obj = objects.get(variable.id);
     if (!obj) continue;
-    const panel = panelFor(variable.name, obj);
-    if (!panel || panelIds.has(panel.id)) continue;
-    panelIds.add(panel.id);
+    const panel = panelFor(variable.name, obj, variable.bindingId);
+    if (!panel) continue;
+    let id = panel.id;
+    if (panelIds.has(id)) id = `${panel.id}#${variable.key}`;
+    if (panelIds.has(id)) continue;
+    panel.id = id;
+    panelIds.add(id);
     panels.push(panel);
     if (panels.length >= MAX_PANELS) break;
   }

@@ -24,6 +24,8 @@ export interface PanelSpec {
   id: string;
   kind: PanelKind;
   label?: string;
+  /** 稳定变量绑定 id；不参与旧 URL/名称键 */
+  bindingId?: string;
   /** 声明面板时附带的选项：field=next、left=lchild、deps=up,left、directed、weight=w 等 */
   options: Record<string, string>;
 }

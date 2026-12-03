@@ -67,8 +67,11 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
   }
 
   const obj = ctx.objects.get(variable.val.id);
-  if (!obj?.rows || obj.rows.length === 0) {
+  if (!obj?.rows) {
     return pendingScene(label, `${label} · 尚未分配`, 320, 90);
+  }
+  if (obj.rows.length === 0) {
+    return pendingScene(label, `${label} · 0 行`, 320, 90);
   }
 
   let rows = obj.rows;
@@ -100,7 +103,12 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
 
   const width = PAD * 2 + ROW_HEAD + colCount * cellW;
   const height = PAD * 2 + COL_HEAD + rowCount * cellH;
-  const scene: Scene = { width: Math.max(width, 220), height: Math.max(height, 120), nodes: [], edges: [], caption: `${label} · ${rowCount}×${colCount}` };
+  const lengths = rows.map((row) => row.length);
+  const ragged = new Set(lengths).size > 1;
+  const caption = ragged
+    ? `${label} · ${rowCount} 行 · 长度 [${lengths.join(',')}]`
+    : `${label} · ${rowCount}×${colCount}`;
+  const scene: Scene = { width: Math.max(width, 220), height: Math.max(height, 120), nodes: [], edges: [], caption };
 
   for (let col = 0; col < colCount; col += 1) {
     scene.nodes.push({

@@ -132,6 +132,8 @@ interface Cell {
   scopeRef?: Scope;
   /** static 局部变量的对象不随栈帧销毁 */
   staticCell?: boolean;
+  /** 稳定绑定 id：同名/不同调用/嵌套作用域的身份 */
+  bindingId?: string;
 }
 
 interface Scope {
@@ -315,6 +317,7 @@ export class Interp {
 
   private readonly functions = new Map<string, FuncDef>();
 
+  private bindingSeq = 0;
   private readonly directives = new Map<string, DirectiveMap>();
 
   private readonly globals = new Map<string, Cell>();
@@ -587,13 +590,13 @@ export class Interp {
       for (const name of this.globalOrder) {
         const cell = this.globals.get(name);
         if (!cell) continue;
-        vars.push({ name, val: this.cellTraceValue(cell), scope: 'global' });
+        vars.push({ name, bindingId: this.ensureBindingId(cell), val: this.cellTraceValue(cell), scope: 'global' });
       }
     }
     for (const name of frame.order) {
       const cell = this.lookupLocal(frame, name);
       if (!cell) continue;
-      vars.push({ name, val: this.cellTraceValue(cell), scope: cell.scope === 'param' ? 'param' : 'local' });
+      vars.push({ name, bindingId: this.ensureBindingId(cell), val: this.cellTraceValue(cell), scope: cell.scope === 'param' ? 'param' : 'local' });
     }
     return {
       depth: frame.depth,
@@ -602,6 +605,14 @@ export class Interp {
       file: frame.file,
       vars,
     };
+  }
+
+  private ensureBindingId(cell: Cell): string {
+    if (!cell.bindingId) {
+      this.bindingSeq += 1;
+      cell.bindingId = `b${this.bindingSeq}`;
+    }
+    return cell.bindingId;
   }
 
   private cellTraceValue(cell: Cell): Val {

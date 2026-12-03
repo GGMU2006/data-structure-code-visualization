@@ -107,8 +107,10 @@
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |
 | anim-replay | 前进/后退/跳步回放 | ✅ | 浏览器 V01 / V08 |
 | anim-trace-budget | 16 MiB 录制预算与截断状态 | ✅ | trace byte budget / VFR |
-| anim-panel-identity | 同名变量面板稳定 bindingId | ⚪ | 尚未实现；UI 仍按名字去重 |
-| anim-diff | 容器差分轨迹/检查点 | ⚪ | 尚未实现；仍使用 dirty 全快照 |
+| anim-panel-identity | 同名变量面板稳定 bindingId | ✅ | E identity 回归 |
+| anim-diff | 容器差分轨迹/随机跳步一致性 | ✅ | E diff 回归；dirty/removed |
+| anim-row-panel | 不规则行矩阵面板真实长度 | ✅ | 浏览器 E ragged + matrix caption |
+| anim-performance | 固定样例体积/首帧/跳步性能 | ✅ | E performance 记录 |
 
 ## 执行入口
 

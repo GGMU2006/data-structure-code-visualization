@@ -54,8 +54,10 @@ describe('vector 唯一支持矩阵', () => {
     expect(byId.get('twoD-bounds')?.status).toBe('verified');
     expect(byId.get('entry-structured')?.status).toBe('verified');
     expect(byId.get('entry-mixed')?.status).toBe('verified');
-    expect(byId.get('anim-panel-identity')?.status).toBe('unimplemented');
-    expect(byId.get('anim-diff')?.status).toBe('unimplemented');
+    expect(byId.get('anim-panel-identity')?.status).toBe('verified');
+    expect(byId.get('anim-diff')?.status).toBe('verified');
+    expect(byId.get('anim-row-panel')?.status).toBe('verified');
+    expect(byId.get('anim-performance')?.status).toBe('verified');
     expect(byId.get('algorithm-teaching')?.status).toBe('unimplemented');
     const counts = vectorSupportCounts();
     expect(counts.verified).toBeGreaterThan(0);

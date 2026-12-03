@@ -32,6 +32,8 @@ export interface FrameVar {
   name: string;
   val: Val;
   scope: VarScope;
+  /** 稳定绑定 id；同名变量/不同调用/嵌套作用域据此区分面板 */
+  bindingId?: string;
 }
 
 export interface Frame {
