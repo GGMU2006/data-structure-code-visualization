@@ -97,7 +97,7 @@
 | twoD-bounds | 行列越界检查 | ✅ | D1 回归 |
 | twoD-index-side-effect | 二维下标副作用只发生一次 | ✅ | D1 回归 |
 | twoD-dynamic-shape | 二维整体赋值后所有别名读取动态尺寸 | ✅ | B02 回归 |
-| twoD-row-range | for (auto& row : dp) 行遍历 | ⚪ | D2 待实现 |
+| twoD-row-range | for (auto& row : dp) 行遍历 | ✅ | D2 回归 |
 | twoD-ragged | 不规则行/动态 push_back 行 | ⚪ | D3 待实现 |
 | anim-auto-panel | 无 @panel 自动数组/矩阵面板 | ✅ | 浏览器 1.1.2-vector-test |
 | anim-replay | 前进/后退/跳步回放 | ✅ | 浏览器 V01 / V08 |

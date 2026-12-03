@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import { runC } from '@engine/cinterp';
+import { createTraceView } from '@shared/trace';
+import type { Trace } from '@shared/trace';
+
+const PREAMBLE = `#include <vector>
+#include <iostream>
+using namespace std;
+`;
+
+function run(source: string): Trace {
+  return runC({
+    files: [{ id: 'main.cpp', path: 'main.cpp', source: `${PREAMBLE}${source}` }],
+    entry: 'main.cpp',
+    language: 'cpp',
+    limits: { maxTraceSteps: 8000, maxExecSteps: 200000, timeMs: 8000 },
+  });
+}
+
+function output(source: string): string {
+  const trace = run(source);
+  if (trace.error) throw new Error(`${trace.error.message} @${trace.error.line}`);
+  return trace.output ?? '';
+}
+
+function variableId(trace: Trace, name: string): number | undefined {
+  for (let i = trace.steps.length - 1; i >= 0; i -= 1) {
+    for (const frame of trace.steps[i].frames) {
+      const found = frame.vars.find((item) => item.name === name);
+      if (found?.val.k === 'ref') return found.val.id;
+    }
+  }
+  return undefined;
+}
+
+describe('D2 矩形容器行遍历', () => {
+  it('auto row 是副本，修改不影响矩阵', () => {
+    const source = `int main(){
+  vector<vector<int>> a(2,vector<int>(3,0));
+  a[0][0]=1;
+  for(auto row:a){ row[0]=9; }
+  cout<<a[0][0];
+}`;
+    expect(output(source)).toBe('1');
+  });
+
+  it('auto& row 引用原行，修改写回', () => {
+    const source = `int main(){
+  vector<vector<int>> a(2,vector<int>(3,0));
+  a[0][0]=1;
+  for(auto& row:a){ row[0]=9; row[2]=7; }
+  cout<<a[0][0]<<a[0][2]<<a[1][0]<<a[1][2];
+}`;
+    expect(output(source)).toBe('9797');
+  });
+
+  it('const auto& row 可读，写入拒绝', () => {
+    const source = `int main(){
+  const vector<vector<int>> a(2,vector<int>(3,1));
+  int sum=0;
+  for(const auto& row:a) sum+=row[0]+row[2];
+  cout<<sum;
+}`;
+    expect(output(source)).toBe('4');
+
+    const write = run(`int main(){
+  const vector<vector<int>> a(2,vector<int>(3,1));
+  for(const auto& row:a){ row[0]=9; }
+}`);
+    expect(write.error?.message).toContain('const');
+  });
+
+  it('嵌套行/元素引用遍历', () => {
+    const source = `int main(){
+  vector<vector<int>> a(2,vector<int>(3,0));
+  for(auto& row:a){
+    for(auto& x:row) x=2;
+  }
+  cout<<a[0][0]<<a[0][1]<<a[1][2];
+}`;
+    expect(output(source)).toBe('222');
+  });
+
+  it('嵌套按值遍历不写回', () => {
+    const source = `int main(){
+  vector<vector<int>> a(2,vector<int>(3,1));
+  for(auto row:a){
+    for(auto& x:row) x=9;
+  }
+  cout<<a[0][0]<<a[1][2];
+}`;
+    expect(output(source)).toBe('11');
+  });
+
+  it('空行与零行', () => {
+    expect(output(`int main(){
+  vector<vector<int>> a(2,vector<int>(0,0));
+  for(auto& row:a) cout<<row.size()<<row.empty();
+}`)).toBe('0101');
+
+    expect(output(`int main(){
+  vector<vector<int>> a(0,vector<int>(3,0));
+  int n=0;
+  for(auto& row:a) n++;
+  cout<<n;
+}`)).toBe('0');
+  });
+
+  it('行长度变化和行整体赋值明确拒绝 D3', () => {
+    for (const body of [
+      'for(auto& row:a) row.push_back(1);',
+      'for(auto& row:a) row.resize(4);',
+      'for(auto& row:a) row.clear();',
+      'for(auto& row:a) row=a[0];',
+    ]) {
+      const trace = run(`int main(){ vector<vector<int>> a(2,vector<int>(3,0)); ${body} }`);
+      expect(trace.error?.message, body).toMatch(/D3|行视图/);
+    }
+  });
+
+  it('行遍历后对象身份与回放状态', () => {
+    const trace = run(`int main(){
+  vector<vector<int>> a(2,vector<int>(3,1));
+  for(auto& row:a){ row[0]=5; }
+}`);
+    expect(trace.error, trace.error?.message).toBeUndefined();
+    const id = variableId(trace, 'a');
+    const view = createTraceView(trace);
+    const final = view.objectAt(Math.max(0, trace.steps.length - 2)).get(id!);
+    expect(final?.kind).toBe('matrix');
+    expect(final?.rows?.map((row) => row.length)).toEqual([3, 3]);
+    expect(final?.rows?.[0][0]).toMatchObject({ k: 'prim', v: '5' });
+    expect(final?.rows?.[1][0]).toMatchObject({ k: 'prim', v: '5' });
+  });
+
+  it('行 front/back 可写引用', () => {
+    expect(output(`int main(){
+  vector<vector<int>> a(2,vector<int>(3,0));
+  for(auto& row:a){ row.front()=4; row.back()=6; }
+  cout<<a[0][0]<<a[0][2]<<a[1][0]<<a[1][2];
+}`)).toBe('4646');
+  });
+});

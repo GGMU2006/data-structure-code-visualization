@@ -93,7 +93,7 @@ export const VECTOR_SUPPORT_MATRIX: readonly VectorSupportItem[] = [
   { id: 'twoD-bounds', category: 'twoD', label: '行列越界检查', status: 'verified', evidence: 'D1 回归' },
   { id: 'twoD-index-side-effect', category: 'twoD', label: '二维下标副作用只发生一次', status: 'verified', evidence: 'D1 回归' },
   { id: 'twoD-dynamic-shape', category: 'twoD', label: '二维整体赋值后所有别名读取动态尺寸', status: 'verified', evidence: 'B02 回归' },
-  { id: 'twoD-row-range', category: 'twoD', label: 'for (auto& row : dp) 行遍历', status: 'unimplemented', evidence: 'D2 待实现' },
+  { id: 'twoD-row-range', category: 'twoD', label: 'for (auto& row : dp) 行遍历', status: 'verified', evidence: 'D2 回归' },
   { id: 'twoD-ragged', category: 'twoD', label: '不规则行/动态 push_back 行', status: 'unimplemented', evidence: 'D3 待实现' },
   { id: 'anim-auto-panel', category: 'animation', label: '无 @panel 自动数组/矩阵面板', status: 'verified', evidence: '浏览器 1.1.2-vector-test' },
   { id: 'anim-replay', category: 'animation', label: '前进/后退/跳步回放', status: 'verified', evidence: '浏览器 V01 / V08' },

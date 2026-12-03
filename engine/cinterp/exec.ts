@@ -163,6 +163,8 @@ interface LValue {
   assignable: boolean;
   /** const vector 元素/引用派生的只读左值 */
   readonly?: boolean;
+  /** 行视图整体赋值/长度变化由 D3 处理 */
+  rowView?: boolean;
   get(): CValue;
   /** 轨迹观察用：不触发用户访问/失效检查 */
   peek?(): CValue;
@@ -737,6 +739,13 @@ export class Interp {
     }
     if (
       cell.type.kind === 'vector' &&
+      cell.value.k === 'obj' &&
+      this.heap.get(cell.value.id, { file: this.lastFile, line: this.lastLine }).rowOf !== undefined
+    ) {
+      fail(this.lastFile, this.lastLine, '行视图不支持整体赋值', '行整体赋值/长度变化留到 D3。');
+    }
+    if (
+      cell.type.kind === 'vector' &&
       value.k === 'obj' &&
       cell.value.k === 'obj' &&
       cell.value.id !== value.id
@@ -1254,10 +1263,11 @@ export class Interp {
       fail(stmt.file, stmt.line, 'range-for 需要 vector 或数组', '当前仅支持 vector<int> 的一维 range-for。');
     }
     const obj = this.heap.get(raw.id, { file: stmt.file, line: stmt.line });
-    if (!obj.elems) fail(stmt.file, stmt.line, 'range-for 对象没有元素', '请检查容器。');
+    if (obj.rowOf !== undefined) return this.execRowViewRange(stmt, raw, obj, frame);
     if ((raw.t.dims ?? []).length >= 2 || raw.t.base?.kind === 'vector') {
-      fail(stmt.file, stmt.line, '二维 vector 的 range-for 暂不支持', '请使用行下标 + 列下标遍历，例如 dp[i][j]。');
+      return this.execMatrixRowRange(stmt, raw, obj, frame);
     }
+    if (!obj.elems) fail(stmt.file, stmt.line, 'range-for 对象没有元素', '请检查容器。');
     const elementType = raw.t.base ?? { kind: 'int' as const };
     const iterationLength = obj.elems.length;
     for (let i = 0; i < iterationLength; i += 1) {
@@ -1279,6 +1289,74 @@ export class Interp {
         if (!value) fail(stmt.file, stmt.line, 'range-for 引用绑定失败', '请检查容器。');
         cell.alias = this.indexLValue(value, i, stmt.file, stmt.line);
       }
+      scope.vars.set(stmt.declName, cell);
+      if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
+      try {
+        const flow = this.execStmt(stmt.body, frame);
+        if (flow.t === 'break') return NORMAL;
+        if (flow.t === 'return') return flow;
+      } finally {
+        this.popScope(frame, true);
+      }
+    }
+    return NORMAL;
+  }
+
+  private execMatrixRowRange(stmt: Extract<Stmt, { t: 'rangeFor' }>, raw: Extract<CValue, { k: 'obj' }>, obj: HeapObject, frame: FrameState): Flow {
+    const rows = obj.dims?.[0] ?? 0;
+    const cols = obj.dims?.[1] ?? 0;
+    const rowType: CType = { kind: 'vector', base: { kind: 'int' } };
+    for (let rowIndex = 0; rowIndex < rows; rowIndex += 1) {
+      const loc = { file: stmt.file, line: stmt.line };
+      const scope = this.pushScope(frame);
+      const value = stmt.isRef
+        ? this.heap.createRowView(obj.id, rowIndex, cols, frame.depth, loc)
+        : this.heap.cloneRow(obj.id, rowIndex, cols, frame.depth, loc);
+      if (value.k === 'obj') this.trackObject(value.id, frame);
+      const cell: Cell = {
+        name: stmt.declName,
+        type: rowType,
+        value,
+        scope: 'local',
+        scopeRef: scope,
+        readonly: Boolean(stmt.isConst || (stmt.isRef && raw.readonly)),
+      };
+      scope.vars.set(stmt.declName, cell);
+      if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
+      try {
+        const flow = this.execStmt(stmt.body, frame);
+        if (flow.t === 'break') return NORMAL;
+        if (flow.t === 'return') return flow;
+      } finally {
+        this.popScope(frame, true);
+      }
+    }
+    return NORMAL;
+  }
+
+  private execRowViewRange(stmt: Extract<Stmt, { t: 'rangeFor' }>, raw: Extract<CValue, { k: 'obj' }>, obj: HeapObject, frame: FrameState): Flow {
+    if (obj.rowOf === undefined || obj.rowIndex === undefined || obj.rowLength === undefined) {
+      fail(stmt.file, stmt.line, '行视图缺少父矩阵信息', '这通常是解释器内部错误。');
+    }
+    const parent = this.heap.get(obj.rowOf, { file: stmt.file, line: stmt.line });
+    if ((parent.shapeVersion ?? 0) !== (obj.rowShapeVersion ?? 0)) {
+      fail(stmt.file, stmt.line, '行视图已失效：父矩阵结构已改变', '行遍历期间不能改变矩阵结构。');
+    }
+    const cols = parent.dims?.[1] ?? obj.rowLength;
+    const baseIndex = obj.rowIndex * cols;
+    const elementType = { kind: 'int' as const };
+    for (let index = 0; index < obj.rowLength; index += 1) {
+      const scope = this.pushScope(frame);
+      const current = parent.elems?.[baseIndex + index] ?? defaultValue(elementType);
+      const cell: Cell = {
+        name: stmt.declName,
+        type: elementType,
+        value: current,
+        scope: 'local',
+        scopeRef: scope,
+        readonly: Boolean(stmt.isConst || raw.readonly),
+      };
+      if (stmt.isRef) cell.alias = this.indexLValue(raw, index, stmt.file, stmt.line);
       scope.vars.set(stmt.declName, cell);
       if (!frame.order.includes(stmt.declName)) frame.order.push(stmt.declName);
       try {
@@ -1588,6 +1666,9 @@ export class Interp {
     if (!lv.assignable || lv.type.kind === 'array') {
       fail(expr.file, expr.line, '该表达式不能被赋值', '请检查赋值左侧是否是可修改的变量或数组元素。');
     }
+    if (lv.rowView) {
+      fail(expr.file, expr.line, '行视图不支持整体赋值', '行整体赋值/长度变化留到 D3。');
+    }
     if (expr.op === '=') {
       if (lv.type.kind === 'vector') {
         const raw = this.buildVectorValue(lv.type, expr.value, frame, { file: expr.file, line: expr.line }, frame?.depth ?? -1);
@@ -1723,20 +1804,31 @@ export class Interp {
     }
     const obj = this.heap.get(value.id, { file: member.file, line: member.line });
     const loc = { file: member.file, line: member.line };
+    const rowView = obj.rowOf !== undefined;
     const mutating = new Set(['push_back', 'pop_back', 'clear', 'resize', 'reserve', 'assign', 'insert', 'erase']);
+    if (rowView && mutating.has(member.name)) {
+      fail(member.file, member.line, `行视图不支持 ${member.name}() 改变长度`, '行长度变化留到 D3；D2 只支持元素读写和行遍历。');
+    }
     if (value.readonly && mutating.has(member.name)) {
       fail(member.file, member.line, `const vector 不能调用 ${member.name}()`, 'const 引用只读。');
     }
     const dims = value.t.dims ?? [];
     const base = value.t.base ?? { kind: 'int' as const };
     const is2d = value.t.base?.kind === 'vector' || dims.length >= 2;
-    const rowCount = dims.length >= 2 ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0);
+    const rowCount = rowView
+      ? (obj.rowLength ?? 0)
+      : dims.length >= 2
+        ? (obj.dims?.[0] ?? 0)
+        : (obj.elems?.length ?? 0);
     const method = member.name;
     if (method === 'size') return num(rowCount, { kind: 'long', unsigned: true });
     if (method === 'empty') return num(rowCount === 0 ? 1 : 0, { kind: 'bool' });
     if (method === 'capacity') {
       if (args.length !== 0) fail(member.file, member.line, 'capacity 不接受参数', '请写 a.capacity()。');
-      return num(obj.cap ?? (is2d ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0)), { kind: 'long', unsigned: true });
+      return num(
+        rowView ? (obj.rowLength ?? 0) : (obj.cap ?? (is2d ? (obj.dims?.[0] ?? 0) : (obj.elems?.length ?? 0))),
+        { kind: 'long', unsigned: true },
+      );
     }
     if (method === 'reserve') {
       if (args.length !== 1) fail(member.file, member.line, 'reserve 需要 1 个容量参数', '例如 a.reserve(10)。');
@@ -1751,10 +1843,10 @@ export class Interp {
       return VOID_VALUE;
     }
     if (method === 'at') {
-      if (is2d) fail(member.file, member.line, '二维 vector 暂不支持 at()', '请使用行列下标访问。');
+      if (is2d && !rowView) fail(member.file, member.line, '二维 vector 暂不支持 at()', '请使用行列下标访问。');
       if (args.length !== 1) fail(member.file, member.line, 'at 需要 1 个下标参数', '例如 a.at(0)。');
       const index = intOf(this.evalExpr(args[0], frame), member.file, member.line);
-      const length = obj.elems?.length ?? 0;
+      const length = rowView ? (obj.rowLength ?? 0) : (obj.elems?.length ?? 0);
       if (index < 0 || index >= length) fail(member.file, member.line, `at(${index}) 越界（共 ${length} 个元素）`, '请检查下标或先检查 size()。');
       return this.readLValue(this.indexLValue(value, index, member.file, member.line));
     }
@@ -1955,7 +2047,7 @@ export class Interp {
       }
       const obj = this.heap.get(base.id, { file: expr.file, line: expr.line });
       const index = intOf(this.evalExpr(expr.args[0], frame), expr.file, expr.line);
-      const length = obj.elems?.length ?? 0;
+      const length = obj.rowOf !== undefined ? (obj.rowLength ?? 0) : (obj.elems?.length ?? 0);
       if (index < 0 || index >= length) {
         fail(expr.file, expr.line, `at(${index}) 越界（共 ${length} 个元素）`, '请检查下标或先检查 size()。');
       }
@@ -1970,7 +2062,7 @@ export class Interp {
         fail(expr.file, expr.line, `${expr.callee.name}() 需要一维 vector`, '二维行视图的 front/back 暂不支持。');
       }
       const obj = this.heap.get(base.id, { file: expr.file, line: expr.line });
-      const length = obj.elems?.length ?? 0;
+      const length = obj.rowOf !== undefined ? (obj.rowLength ?? 0) : (obj.elems?.length ?? 0);
       if (length === 0) fail(expr.file, expr.line, `空 vector 不能调用 ${expr.callee.name}()`, '请先检查 empty()。');
       return this.indexLValue(base, expr.callee.name === 'front' ? 0 : length - 1, expr.file, expr.line);
     }
@@ -1978,10 +2070,12 @@ export class Interp {
   }
 
   private cellLValue(cell: Cell, frame: FrameState | null): LValue {
+    const cellObj = cell.value.k === 'obj' ? this.heap.objects.get(cell.value.id) : undefined;
     return {
       type: cell.type,
       assignable: true,
       readonly: cell.readonly,
+      rowView: cellObj?.rowOf !== undefined,
       get: () => this.readCell(cell),
       set: (value: CValue) => this.writeCell(cell, value),
       address: () => this.addressOfCell(cell, frame),
@@ -1992,6 +2086,18 @@ export class Interp {
     const loc = { file, line };
     if (baseValue.k === 'obj' && (baseValue.t.kind === 'array' || baseValue.t.kind === 'vector')) {
       const obj = this.heap.get(baseValue.id, loc);
+      if (obj.rowOf !== undefined && obj.rowLength !== undefined && obj.rowIndex !== undefined) {
+        if (index < 0 || index >= obj.rowLength) {
+          fail(file, line, `行内下标 ${index} 越界（共 ${obj.rowLength} 列）`, '请检查二维 vector 的列下标。');
+        }
+        const parent = this.heap.get(obj.rowOf, loc);
+        if ((parent.shapeVersion ?? 0) !== (obj.rowShapeVersion ?? 0)) {
+          fail(file, line, '行视图已失效：父矩阵结构已改变', '行遍历期间不能改变矩阵结构。');
+        }
+        const cols = parent.dims?.[1] ?? obj.rowLength;
+        const flat = obj.rowIndex * cols + index;
+        return this.elementLValue(parent.id, flat, obj.elemType ?? { kind: 'int' }, loc, Boolean(baseValue.readonly));
+      }
       const dims = baseValue.t.dims ?? [];
       const base = baseValue.t.base ?? { kind: 'int' as const };
       if (dims.length <= 1) {

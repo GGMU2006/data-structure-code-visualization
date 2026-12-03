@@ -37,6 +37,11 @@ export interface HeapObject {
   ver: number;
   /** 结构变化版本：元素引用/迭代器失效检测使用。 */
   shapeVersion?: number;
+  /** 二维行视图：父矩阵 id、行号、行长度和父矩阵结构版本。 */
+  rowOf?: ObjId;
+  rowIndex?: number;
+  rowLength?: number;
+  rowShapeVersion?: number;
   cap?: number;
   tag?: string;
   scalar?: CValue;
@@ -268,6 +273,49 @@ export class Heap {
   }
 
   /** 堆内存块：malloc/new 出来的裸对象，首次访问时按指针元素类型物化。 */
+  /** 创建二维行视图对象；元素读写仍回到父矩阵，不复制行。 */
+  createRowView(parentId: ObjId, rowIndex: number, rowLength: number, frameDepth: number, loc: HeapLoc): CValue {
+    const parent = this.get(parentId, loc);
+    const type: CType = { kind: 'vector', base: { kind: 'int' }, dims: [rowLength] };
+    const obj = this.addObject({
+      kind: 'vector',
+      type: typeName(type),
+      dims: [rowLength],
+      cap: rowLength,
+      elemType: { kind: 'int' },
+      isHeap: false,
+      frameDepth,
+      ownedIds: [],
+      rowOf: parentId,
+      rowIndex,
+      rowLength,
+      rowShapeVersion: parent.shapeVersion ?? 0,
+    });
+    return objValue(obj.id, type);
+  }
+
+  /** 按值复制一行，作为独立一维 vector，修改不影响父矩阵。 */
+  cloneRow(parentId: ObjId, rowIndex: number, rowLength: number, frameDepth: number, loc: HeapLoc): CValue {
+    const parent = this.get(parentId, loc);
+    const elems: CValue[] = [];
+    for (let col = 0; col < rowLength; col += 1) {
+      elems.push(parent.elems?.[rowIndex * rowLength + col] ?? defaultValue({ kind: 'int' }));
+    }
+    const type: CType = { kind: 'vector', base: { kind: 'int' }, dims: [rowLength] };
+    const obj = this.addObject({
+      kind: 'vector',
+      type: typeName(type),
+      elems,
+      dims: [rowLength],
+      cap: rowLength,
+      elemType: { kind: 'int' },
+      isHeap: false,
+      frameDepth,
+      ownedIds: [],
+    });
+    return objValue(obj.id, type);
+  }
+
   allocateHeapBytes(byteSize: number, options: AllocOptions): CValue {
     const obj = this.addObject({
       kind: 'heapobj',
