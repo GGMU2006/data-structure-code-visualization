@@ -203,6 +203,14 @@ D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 
 回归见 `tests/engine/vector-e-inference.test.ts`。
 
+DE 复核修复：
+
+- DE01：Trace 暴露遮蔽作用域变量；面板按 bindingId/objectId 渲染，同名面板分别显示外层 `1` 和内层 `3`。
+
+![同名面板分层显示](de01-identity-browser.png)
+- DE02：二维 `resize(n,row)` 使用填充行，`resize(2,vector<int>(1,2))` 输出 `222`。
+- DE03：行引用/函数引用参数赋值同样执行矩阵总预算检查。
+
 浏览器验收：`1.1.2-vector-test`，自定义 ragged 代码运行后：
 
 - 第 6 步矩阵面板显示 `3 行 · 长度 [0,2,1]`。
@@ -249,7 +257,7 @@ D3 未包含行区间 insert/erase、保存迭代器；这些继续延期。
 ## 验证
 
 - `pnpm typecheck` 通过
-- 全量 **76 个测试文件、1239 个测试通过**
+- 全量 **76 个测试文件、1242 个测试通过**
 - 新增/更新回归：
   - `tests/engine/vector-vfr-regressions.test.ts`：VFR01–06 及组合语义（const 复制、二维引用重置、range 引用写回）
   - `tests/engine/vector-entry.test.ts`：入口分类、混合拒绝、参与文件、无回退、能力分析一致性

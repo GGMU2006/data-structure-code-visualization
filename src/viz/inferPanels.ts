@@ -7,24 +7,25 @@ import { detectChildFields, detectField } from '@/viz/data';
 const MAX_PANELS = 6;
 
 function panelFor(variableName: string, obj: Obj, bindingId?: string): PanelSpec | null {
+  const common = { id: variableName, label: variableName, bindingId, variableName };
   if (obj.kind === 'array' || obj.kind === 'vector') {
-    return { id: variableName, kind: 'array', label: variableName, bindingId, options: {} };
+    return { ...common, kind: 'array', options: {} };
   }
   if (obj.kind === 'matrix') {
     // 自动 vector 矩阵必须保留全零行/列；只有手工 @panel 才使用 trim。
-    return { id: variableName, kind: 'matrix', label: variableName, bindingId, options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
+    return { ...common, kind: 'matrix', options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
   }
   if (obj.kind === 'struct' || obj.kind === 'node' || obj.kind === 'pyobj' || obj.kind === 'list') {
     const fields = obj.fields ? Object.keys(obj.fields) : [];
     const children = detectChildFields(obj);
     if (fields.includes(children.left) && fields.includes(children.right)) {
-      return { id: variableName, kind: 'tree', label: variableName, bindingId, options: {} };
+      return { ...common, kind: 'tree', options: {} };
     }
     if (fields.includes('next') || fields.includes('link')) {
       const field = detectField(obj, ['next', 'link', 'succ'], 'next');
       const options: Record<string, string> = { field };
       if (fields.includes('prev')) options.prev = 'prev';
-      return { id: variableName, kind: 'list', label: variableName, bindingId, options };
+      return { ...common, kind: 'list', options };
     }
   }
   return null;
@@ -57,7 +58,9 @@ export function inferPanels(trace: Trace): PanelSpec[] {
     if (!obj) continue;
     const panel = panelFor(variable.name, obj, variable.bindingId);
     if (!panel) continue;
-    let id = panel.id;
+    const sameName = variablesInOrder.filter((item) => item.name === variable.name).length > 1;
+    if (sameName) panel.objectId = variable.id;
+    let id = sameName ? `${panel.id}#${variable.bindingId ?? variable.key}` : panel.id;
     if (panelIds.has(id)) id = `${panel.id}#${variable.key}`;
     if (panelIds.has(id)) continue;
     panel.id = id;

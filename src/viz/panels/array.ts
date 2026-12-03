@@ -40,11 +40,7 @@ function numericOf(text: string | undefined): number {
 export function buildArrayPanel(ctx: PanelContext): Scene {
   const { spec, step } = ctx;
   const label = spec.label ?? spec.id;
-  const variable = step.frames
-    .slice()
-    .reverse()
-    .flatMap((frame) => frame.vars)
-    .find((item) => item.name === spec.id);
+  const variable = findVar(step, spec.variableName ?? spec.id, spec.bindingId);
 
   if (!variable) {
     return {
@@ -70,7 +66,7 @@ export function buildArrayPanel(ctx: PanelContext): Scene {
     return scene;
   }
 
-  const obj = ctx.objects.get(variable.val.id);
+  const obj = spec.objectId !== undefined ? ctx.objects.get(spec.objectId) : ctx.objects.get(variable.val.id);
   if (!obj?.elems) {
     return { ...emptyScene(320, 96), caption: `${label} · 尚未分配` };
   }

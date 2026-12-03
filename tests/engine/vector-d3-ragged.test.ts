@@ -135,6 +135,27 @@ describe('D3 不规则行与行长度变化', () => {
     expect(trace.error?.message).toContain('10000');
   });
 
+  it('DE02 二维 resize 使用填充行', () => {
+    expect(output(`int main(){
+  vector<vector<int>> a;
+  a.resize(2,vector<int>(1,2));
+  cout<<a.size()<<a[0][0]<<a[1][0];
+}`)).toBe('222');
+  });
+
+  it('DE03 行引用赋值同样受矩阵总预算约束', () => {
+    const local = run(`int main(){
+  vector<vector<int>> a(2,vector<int>(5000,0));
+  vector<int> big(6000,1);
+  vector<int>& r=a[0];
+  r=big;
+}`);
+    expect(local.error?.message).toContain('10000');
+    const param = run(`void f(vector<int>& x){ vector<int> big(6000,1); x=big; }
+int main(){ vector<vector<int>> a(2,vector<int>(5000,0)); f(a[0]); }`);
+    expect(param.error?.message).toContain('10000');
+  });
+
   it('创建→行修改→追加→清空回放状态', () => {
     const trace = run(`int main(){
   vector<vector<int>> a;

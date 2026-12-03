@@ -1,13 +1,27 @@
 /** 从轨迹步骤里解析面板数据源的通用工具。 */
 
 import type { FrameVar, Obj, ObjId, Step, Val } from '@shared/trace';
+import type { PanelSpec } from '@shared/scene';
 
-export function findVar(step: Step, name: string): FrameVar | undefined {
+export function findVar(step: Step, name: string, bindingId?: string): FrameVar | undefined {
+  const hash = name.indexOf('#');
+  const baseName = hash >= 0 ? name.slice(0, hash) : name;
+  const key = bindingId ?? (hash >= 0 ? name.slice(hash + 1) : undefined);
+  if (key) {
+    for (let i = step.frames.length - 1; i >= 0; i -= 1) {
+      const found = step.frames[i]?.vars.find((variable) => variable.bindingId === key);
+      if (found) return found;
+    }
+  }
   for (let i = step.frames.length - 1; i >= 0; i -= 1) {
-    const found = step.frames[i]?.vars.find((variable) => variable.name === name);
+    const found = step.frames[i]?.vars.find((variable) => variable.name === baseName);
     if (found) return found;
   }
   return undefined;
+}
+
+export function findPanelVar(step: Step, spec: PanelSpec): FrameVar | undefined {
+  return findVar(step, spec.variableName ?? spec.id, spec.bindingId);
 }
 
 export function deref(objects: ReadonlyMap<ObjId, Obj>, value: Val | undefined): Obj | undefined {

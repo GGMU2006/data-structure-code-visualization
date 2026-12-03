@@ -3,6 +3,9 @@ import { runC } from '@engine/cinterp';
 import { createTraceView } from '@shared/trace';
 import type { Obj, Trace } from '@shared/trace';
 import { inferPanels } from '@/viz/inferPanels';
+import { buildArrayPanel } from '@/viz/panels/array';
+import { buildFocus } from '@/viz/focus';
+import { EMPTY_CHANGES } from '@/viz/changes';
 
 const PREAMBLE = `#include <vector>
 #include <iostream>
@@ -30,6 +33,22 @@ describe('E 变量身份、行视图与差分回放', () => {
     const panels = inferPanels(trace).filter((panel) => panel.label === 'a');
     expect(panels).toHaveLength(2);
     expect(new Set(panels.map((panel) => panel.id)).size).toBe(2);
+  });
+
+  it('E-identity 同名面板按 bindingId 渲染各自对象', () => {
+    const trace = run(`int main(){
+  vector<int> a{1};
+  { vector<int> a{2}; a[0]++; cout<<a[0]; }
+  a[0]++; cout<<a[0];
+}`);
+    const panels = inferPanels(trace).filter((panel) => panel.label === 'a');
+    expect(panels.map((panel) => panel.objectId)).toEqual([1, 2]);
+    const stepIndex = trace.steps.findLastIndex((step) => step.frames.some((frame) => frame.vars.filter((v) => v.name === 'a').length > 1));
+    const step = trace.steps[stepIndex];
+    const objects = createTraceView(trace).objectAt(stepIndex);
+    const scenes = panels.map((spec) => buildArrayPanel({ step, objects, spec, index: stepIndex, focus: buildFocus(step), changes: EMPTY_CHANGES }));
+    const values = scenes.map((scene) => scene.nodes.filter((node) => node.shape === 'cell').map((node) => node.label));
+    expect(values).toEqual([['1'], ['3']]);
   });
 
   it('E-identity 引用共享对象与复制对象区分', () => {

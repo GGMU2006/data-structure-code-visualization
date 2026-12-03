@@ -594,9 +594,16 @@ export class Interp {
       }
     }
     for (const name of frame.order) {
-      const cell = this.lookupLocal(frame, name);
-      if (!cell) continue;
-      vars.push({ name, bindingId: this.ensureBindingId(cell), val: this.cellTraceValue(cell), scope: cell.scope === 'param' ? 'param' : 'local' });
+      for (let scopeIndex = frame.scopes.length - 1; scopeIndex >= 0; scopeIndex -= 1) {
+        const cell = frame.scopes[scopeIndex]?.vars.get(name);
+        if (!cell) continue;
+        vars.push({
+          name,
+          bindingId: this.ensureBindingId(cell),
+          val: this.cellTraceValue(cell),
+          scope: cell.scope === 'param' ? 'param' : 'local',
+        });
+      }
     }
     return {
       depth: frame.depth,
@@ -759,6 +766,11 @@ export class Interp {
       this.requireVectorValue(value, cell.type, this.lastFile, this.lastLine, `引用参数 ${cell.name} 赋值`);
       const dst = this.heap.get(cell.refObjId, { file: this.lastFile, line: this.lastLine });
       const src = this.heap.get(value.id, { file: this.lastFile, line: this.lastLine });
+      if (dst.parentMatrixId !== undefined) {
+        const parent = this.heap.get(dst.parentMatrixId, { file: this.lastFile, line: this.lastLine });
+        const extra = (src.elems?.length ?? 0) - (dst.elems?.length ?? 0);
+        this.checkMatrixElementBudget(parent, extra, { file: this.lastFile, line: this.lastLine });
+      }
       this.heap.copyVectorInto(dst, src, { file: this.lastFile, line: this.lastLine });
       if (value.id !== cell.refObjId) this.heap.destroyIfAlive(value.id);
       cell.value = this.refCellRuntimeValue(cell);
@@ -1928,13 +1940,21 @@ export class Interp {
         const n = intOf(this.evalExpr(args[0], frame), member.file, member.line);
         if (n < 0) fail(member.file, member.line, '二维 resize 行数不能为负', '请检查参数。');
         if (n > 10000) fail(member.file, member.line, '二维 resize 行数超过 10000', '请缩小教学样例。');
+        let fillElems: CValue[] = [];
+        if (args[1]) {
+          const rawFill = this.evalExpr(args[1], frame);
+          const fill = this.requireVectorValue(rawFill, { kind: 'vector', base: obj.elemType ?? { kind: 'int' } }, member.file, member.line, '二维 resize 填充行');
+          fillElems = [...(this.heap.get(fill.id, loc).elems ?? [])];
+        }
         obj.rowIds ??= [];
         if (n < obj.rowIds.length) {
           for (const rowId of obj.rowIds.slice(n)) this.heap.destroyIfAlive(rowId);
           obj.rowIds = obj.rowIds.slice(0, n);
-        } else {
+        } else if (n > obj.rowIds.length) {
+          const added = n - obj.rowIds.length;
+          this.checkMatrixElementBudget(obj, added * fillElems.length, loc);
           while (obj.rowIds.length < n) {
-            const rowId = this.heap.addRowObject([], obj.elemType ?? { kind: 'int' }, obj.frameDepth, obj.id, obj.rowIds.length, false);
+            const rowId = this.heap.addRowObject(fillElems, obj.elemType ?? { kind: 'int' }, obj.frameDepth, obj.id, obj.rowIds.length, false);
             obj.rowIds.push(rowId);
             obj.ownedIds ??= [];
             obj.ownedIds.push(rowId);

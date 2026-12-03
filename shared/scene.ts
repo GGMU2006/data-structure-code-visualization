@@ -26,6 +26,10 @@ export interface PanelSpec {
   label?: string;
   /** 稳定变量绑定 id；不参与旧 URL/名称键 */
   bindingId?: string;
+  /** 原变量名；面板 id 可能带同名后缀 */
+  variableName?: string;
+  /** 同名绑定面板的直接对象 id，避免渲染层按名字回退 */
+  objectId?: number;
   /** 声明面板时附带的选项：field=next、left=lchild、deps=up,left、directed、weight=w 等 */
   options: Record<string, string>;
 }

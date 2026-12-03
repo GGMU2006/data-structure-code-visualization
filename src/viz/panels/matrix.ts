@@ -1,7 +1,7 @@
 /** 二维矩阵 / DP 表 / 棋盘面板。 */
 
 import type { Scene, SceneNode } from '@shared/scene';
-import { formatValue, primitiveText } from '../data';
+import { findVar, formatValue, primitiveText } from '../data';
 import type { PanelContext } from '../types';
 import { pendingScene } from './shared';
 
@@ -36,11 +36,7 @@ function resolveDim(step: PanelContext['step'], raw: string | undefined): number
 export function buildMatrixPanel(ctx: PanelContext): Scene {
   const { spec, step } = ctx;
   const label = spec.label ?? spec.id;
-  const variable = step.frames
-    .slice()
-    .reverse()
-    .flatMap((frame) => frame.vars)
-    .find((item) => item.name === spec.id);
+  const variable = findVar(step, spec.variableName ?? spec.id, spec.bindingId);
 
   if (!variable) {
     return pendingScene(label, `${label} · 尚未声明`, 320, 90);
@@ -66,7 +62,7 @@ export function buildMatrixPanel(ctx: PanelContext): Scene {
     };
   }
 
-  const obj = ctx.objects.get(variable.val.id);
+  const obj = spec.objectId !== undefined ? ctx.objects.get(spec.objectId) : ctx.objects.get(variable.val.id);
   if (!obj?.rows) {
     return pendingScene(label, `${label} · 尚未分配`, 320, 90);
   }
