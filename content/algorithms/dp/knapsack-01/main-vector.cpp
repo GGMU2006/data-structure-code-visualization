@@ -17,7 +17,13 @@ int main() {
     vector<int> w(n + 1, 0);
     vector<int> v(n + 1, 0);
     // @note 读入每件物品的重量与价值到 vector
-    for (int i = 1; i <= n; i++) cin >> w[i] >> v[i];
+    for (int i = 1; i <= n; i++) {
+        cin >> w[i] >> v[i];
+        if (w[i] < 0) {
+            cout << "w[i] must be >= 0" << endl;
+            return 0;
+        }
+    }
     vector<vector<int>> dp(n + 1, vector<int>(cap + 1, 0));
     for (int i = 1; i <= n; i++) {
         // @note 第 i 件物品逐容量比较放与不放

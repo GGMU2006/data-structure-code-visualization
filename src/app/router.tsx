@@ -7,8 +7,8 @@ import { rememberRoute } from './navMemory';
 export type Route =
   | { name: 'home' }
   | { name: 'catalog'; category?: CategoryId }
-  | { name: 'algorithm'; id: string; sampleInput?: string; sampleOutput?: string; sampleLabel?: string }
-  | { name: 'editor'; algo?: string; template?: string; sampleInput?: string }
+  | { name: 'algorithm'; id: string; variant?: string; sampleInput?: string; sampleOutput?: string; sampleLabel?: string }
+  | { name: 'editor'; algo?: string; variant?: string; template?: string; sampleInput?: string }
   | { name: 'problems'; tag?: string; focus?: string }
   | { name: 'concepts' }
   | { name: 'concept'; id: string }
@@ -39,10 +39,10 @@ function initialRoute(): Route {
       return { name: 'catalog', category: (params.get('category') as CategoryId | null) ?? undefined };
     case 'algorithm': {
       const id = params.get('id');
-      return id ? { name: 'algorithm', id } : { name: 'home' };
+      return id ? { name: 'algorithm', id, variant: params.get('variant') ?? undefined } : { name: 'home' };
     }
     case 'editor':
-      return { name: 'editor', algo: params.get('algo') ?? undefined, template: params.get('template') ?? undefined, sampleInput: params.get('sampleInput') ?? undefined };
+      return { name: 'editor', algo: params.get('algo') ?? undefined, variant: params.get('variant') ?? undefined, template: params.get('template') ?? undefined, sampleInput: params.get('sampleInput') ?? undefined };
     case 'problems':
       return { name: 'problems', tag: params.get('tag') ?? undefined, focus: params.get('focus') ?? undefined };
     case 'concepts':

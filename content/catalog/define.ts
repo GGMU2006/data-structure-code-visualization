@@ -18,6 +18,22 @@ export function defineAlgorithm(meta: AlgorithmMeta): AlgorithmMeta {
     if (!meta.expectedOutput) throw new Error(`算法 ${meta.id} 缺少 expectedOutput`);
     if (!meta.complexity.time) throw new Error(`算法 ${meta.id} 缺少时间复杂度`);
   }
+  const variantIds = new Set<string>();
+  for (const variant of meta.variants ?? []) {
+    if (!variant.id || !variant.label) {
+      throw new Error(`算法 ${meta.id} 的变体缺少 id/label`);
+    }
+    if (variantIds.has(variant.id)) {
+      throw new Error(`算法 ${meta.id} 的变体 id 重复：${variant.id}`);
+    }
+    variantIds.add(variant.id);
+    if (!variant.files[variant.entry]) {
+      throw new Error(`算法 ${meta.id} 的变体 ${variant.id} 缺少入口文件 ${variant.entry}`);
+    }
+    if (!variant.expectedOutput) {
+      throw new Error(`算法 ${meta.id} 的变体 ${variant.id} 缺少 expectedOutput`);
+    }
+  }
   return meta;
 }
 

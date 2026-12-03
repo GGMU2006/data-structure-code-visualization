@@ -52,4 +52,13 @@ describe('F04 教学样例规模边界', () => {
     expect(full.error, full.error?.message).toBeUndefined();
     expect(full.meta.completed).toBe(true);
   });
+
+  it('LCS 超长串和背包负重量也在写入/索引前诊断', () => {
+    const lcs = runAlgorithm('dp/lcs', `${'A'.repeat(600)} B\n`);
+    expect(lcs.error, lcs.error?.message).toBeUndefined();
+    expect(lcs.output).toContain('string length must be <= 50');
+    const knapsack = runAlgorithm('dp/knapsack-01', '1 5\n-1 3\n');
+    expect(knapsack.error, knapsack.error?.message).toBeUndefined();
+    expect(knapsack.output).toContain('w[i] must be >= 0');
+  });
 });

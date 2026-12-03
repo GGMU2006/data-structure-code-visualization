@@ -2,8 +2,8 @@
 #include <iostream>
 using namespace std;
 // @panel dp kind=matrix label=dp 表 rows=n+1 cols=m+1
-char s1[512];
-char s2[512];
+char s1[1024];
+char s2[1024];
 
 int main() {
     cin >> s1 >> s2;

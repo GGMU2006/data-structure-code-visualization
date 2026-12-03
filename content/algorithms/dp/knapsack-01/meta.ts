@@ -15,7 +15,7 @@ export default defineAlgorithm({
     { id: 'vector', label: 'vector 写法', entry: 'main-vector.cpp', files: { 'main-vector.cpp': vectorSource }, expectedOutput: '16' },
   ],
   input: {
-    label: '输入格式：第一行 n 与容量 cap（n≤10，cap≤200），接下来 n 行每行 w[i] v[i]',
+    label: '输入格式：第一行 n（≤10）与容量 cap（≤200），接下来 n 行每行 w[i]（≥0） v[i]',
     presets: [
       { name: '课堂样例（4 件 / 容量 9）', text: '4 9\n2 4\n3 5\n4 7\n1 1' },
       { name: '3 件 / 容量 5', text: '3 5\n1 2\n2 3\n3 4' },

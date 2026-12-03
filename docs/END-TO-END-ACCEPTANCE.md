@@ -15,11 +15,11 @@
 ## 自动化
 
 - `pnpm typecheck`：通过
-- `pnpm test`：80 个测试文件，1280 通过，3 跳过（1283 项）
+- `pnpm test`：81 个测试文件，1284 通过，3 跳过（1287 项）
 - `node scripts/build.mjs`：通过
 - `pnpm smoke`：**54 / 54 张截图完成**
-- `electron-builder --win --dir --x64 --publish never`：通过
-- 打包后 `release-e2e/win-unpacked/星码 CodeVerse.exe` 启动成功，数组版/vector 版计数排序、Python 模板页可运行
+- `electron-builder --win --dir --x64 --publish never --config.directories.output=release-e2e`：通过
+- 构建产物 `release-e2e/win-unpacked/星码 CodeVerse.exe` 启动成功，数组版/vector 版计数排序、Python 模板页可运行；该临时产物已在验收后删除，不进入仓库
 
 ## 关键链路
 
@@ -31,6 +31,8 @@
 | 逆序对 | 16 个分镜，最终输出 `4`，末分镜 L45，阶段高亮延续 |
 | 矩阵转置 | 原矩阵/转置矩阵面板，最终输出 `1 4 / 2 5 / 3 6` |
 | 五个 vector 变体 | 同一页切换“数组版 / vector 写法”，最终输出与数组版一致 |
+| 变体 URL | 点击写 `variant=vector`；刷新保持；浏览器后退回数组版；非法 variant 规范化删除 |
+| 编辑器导入 | vector 页点“去编辑器改输入”载入 `main-vector.cpp`，不是 `main.cpp` |
 | 编辑器自定义 vector | 14 步轨迹，最终输出 `3132`；矩阵面板与单个 `row` 面板 |
 | 打包应用 | 首页、计数排序数组版/vector 版、Python LCS 模板运行正常 |
 
@@ -46,7 +48,7 @@
 
 ## 预算与性能
 
-- 50×50 `vector<vector<int>>` 全表写入，`maxTraceBytes=16 MiB`：
+- 50×50 `vector<vector<int>>` 全表写入，`maxTraceBytes=16 MiB`（引擎进程，不是浏览器 UI）：
   - 输出 `98`
   - `completed=true`
   - `truncated=true`
@@ -85,7 +87,8 @@
 
 ## 证据
 
-- `docs/screenshots/`：49 张
+- `docs/screenshots/`：54 张
+- URL/点击/刷新/后退与编辑器导入：本轮浏览器手工验收
 - `docs/screenshots/46-algo-count-sort.png`
 - `docs/screenshots/47-algo-inversion.png`
 - `docs/screenshots/48-algo-transpose.png`

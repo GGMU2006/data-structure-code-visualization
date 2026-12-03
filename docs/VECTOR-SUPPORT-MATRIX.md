@@ -85,7 +85,7 @@
 | algorithm-knapsack | 0/1 背包二维 vector 写法 | ✅ | knapsack 测试 |
 | algorithm-merge-helper | 归并逆序对的辅助函数与 std::copy | ⛔ | 需后续函数/拷贝能力 |
 | algorithm-teaching | 重点算法教学分镜与讲义接入 | ✅ | F：计数/逆序对/LCS/背包/转置 |
-| vector-teaching-e2e | 五份教学样例的 vector 写法端到端验收 | ✅ | F：五个 vector 变体 + 页面切换 + 引擎/g++ 对照 |
+| vector-teaching-e2e | 五份教学样例的 vector 写法端到端验收 | ✅ | F：五个 vector 变体 + 同页切换 + URL/刷新/回退 + 编辑器导入 + 引擎/g++ 对照 |
 
 ## 二维与动画
 

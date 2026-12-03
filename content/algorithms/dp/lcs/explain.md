@@ -28,7 +28,7 @@ s1 = ABCBDA、s2 = BDCABA。dp[1][1]：A 对 B 不同，max(0,0) = 0；dp[2][1]�
 
 ## 代码是怎么跑的
 
-第 4 行 @panel dp kind=matrix label=dp 表 trim=1 只画 0..n 行、0..m 列的有效区域。第 20–23 行相等时 @kind write 走左上；第 26–34 行不等时先比较上、左两格再 @kind write。第 38 行 @kind answer 标在 cout 前，高亮 dp[n][m]，也就是右下角。第 13 行的 @note 说明第 0 行第 0 列为 0，第 19、25 行分别解释两支。
+@panel dp kind=matrix label=dp 表 trim=1 只画 0..n 行、0..m 列的有效区域。字符相等时 @kind write 走左上；不等时先比较上、左两格再 @kind write。@kind answer 标在 cout 前，高亮 dp[n][m]，也就是右下角。@note 解释第 0 行第 0 列为 0，以及相等/不等两支。
 
 ## 为什么这样不会错
 

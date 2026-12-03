@@ -19,6 +19,10 @@ int main() {
     // @note 读入每件物品的重量 w[i] 与价值 v[i]
     for (int i = 1; i <= n; i++) {
         cin >> w[i] >> v[i];
+        if (w[i] < 0) {
+            cout << "w[i] must be >= 0" << endl;
+            return 0;
+        }
     }
     for (int i = 1; i <= n; i++) {
         // @note 第 i 件物品：对每个容积 j 比较“不放”和“放”两种方案

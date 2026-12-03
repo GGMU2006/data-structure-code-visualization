@@ -59,7 +59,7 @@ function findBreakpointHit(trace: Trace, fromIndex: number, breakpoints: Set<str
 
 let pendingImportBackup: Project | null = null;
 
-export function EditorPage({ algo, template, sampleInput }: { algo?: string; template?: string; sampleInput?: string }) {
+export function EditorPage({ algo, variant, template, sampleInput }: { algo?: string; variant?: string; template?: string; sampleInput?: string }) {
   const { replace } = useRouter();
   const project = useProject((state) => state.project);
   const projectRef = useRef(project);
@@ -491,21 +491,32 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
   compileRef.current = realCompile;
   useEffect(() => {
     if (!algo) return;
-    if (consumedAlgoRef.current === algo) return;
-    consumedAlgoRef.current = algo;
+    const importKey = `${algo}:${variant ?? ''}`;
+    if (consumedAlgoRef.current === importKey) return;
+    consumedAlgoRef.current = importKey;
     const meta = getAlgorithm(algo);
     if (!meta) return;
+    const activeVariant = variant ? meta.variants?.find((item) => item.id === variant) : undefined;
+    const sourceMeta = activeVariant
+      ? {
+          ...meta,
+          files: activeVariant.files,
+          entry: activeVariant.entry,
+          input: activeVariant.input ?? meta.input,
+          expectedOutput: activeVariant.expectedOutput ?? meta.expectedOutput,
+        }
+      : meta;
     setImportBackup(projectRef.current);
     pendingImportBackup = projectRef.current;
     importBackupStdinRef.current = stdinRef.current;
     loadProject({
-      name: meta.title,
+      name: sourceMeta.title,
       language: 'cpp',
-      entryId: meta.entry,
-      files: Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source })),
+      entryId: sourceMeta.entry,
+      files: Object.entries(sourceMeta.files).map(([path, source]) => ({ id: path, path, source })),
     });
-    const presetIndex = meta.input?.defaultIndex ?? 0;
-    setStdin(sampleInput ?? savedAlgorithmInput(meta.id, meta.input?.presets[presetIndex]?.text ?? ''));
+    const presetIndex = sourceMeta.input?.defaultIndex ?? 0;
+    setStdin(sampleInput ?? savedAlgorithmInput(sourceMeta.id, sourceMeta.input?.presets[presetIndex]?.text ?? ''));
     setTrace(null);
     setPanels([]);
     setDebugActive(false);
@@ -515,7 +526,7 @@ export function EditorPage({ algo, template, sampleInput }: { algo?: string; tem
     setMarkers([]);
     setBreakpoints([]);
     replace({ name: 'editor' });
-  }, [algo, loadProject, replace]);
+  }, [algo, variant, loadProject, replace]);
 
   useEffect(() => {
     if (!template || consumedTemplateRef.current === template) return;

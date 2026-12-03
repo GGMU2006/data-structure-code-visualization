@@ -11,6 +11,7 @@ import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
 import { PlayerView } from '@/player/PlayerView';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
 import { analyzeCppProject } from '@/editor/cppSupport';
+import { buildVariantUrl, normalizeVariantId } from './algorithmVariant';
 import { savedAlgorithmInput } from './algorithmInput';
 
 function requestId(): string {
@@ -19,18 +20,23 @@ function requestId(): string {
 
 export function AlgorithmPage({
   id,
+  variant,
   sampleInput,
   sampleOutput,
   sampleLabel,
 }: {
   id: string;
+  variant?: string;
   sampleInput?: string;
   sampleOutput?: string;
   sampleLabel?: string;
 }) {
   const { navigate } = useRouter();
   const baseMeta = getAlgorithm(id);
-  const initialVariant = new URLSearchParams(window.location.search).get('variant') ?? 'base';
+  const initialVariant = normalizeVariantId(
+    variant ?? new URLSearchParams(window.location.search).get('variant'),
+    baseMeta?.variants,
+  );
   const [variantId, setVariantId] = useState(initialVariant);
   const activeVariant = baseMeta?.variants?.find((variant) => variant.id === variantId);
   const meta = useMemo(() => {
@@ -46,6 +52,8 @@ export function AlgorithmPage({
     };
   }, [baseMeta, activeVariant]);
   const metaKey = `${id}:${activeVariant?.id ?? 'base'}`;
+  const metaKeyRef = useRef(metaKey);
+  metaKeyRef.current = metaKey;
   const sampleActive = sampleInput !== undefined;
 
   const [trace, setTrace] = useState<Trace | null>(null);
@@ -62,6 +70,50 @@ export function AlgorithmPage({
   }, [metaKey, sampleInput]);
   const reqRef = useRef<string | null>(null);
 
+  const selectVariant = useCallback(
+    (next: string, push = true) => {
+      if (next === (activeVariant?.id ?? 'base')) return;
+      setVariantId(next);
+      setTrace(null);
+      setLastRunInput(null);
+      setError(null);
+      const params = new URLSearchParams(window.location.search);
+      if (next === 'base') params.delete('variant');
+      else params.set('variant', next);
+      const search = params.toString();
+      const url = buildVariantUrl(window.location.pathname, `?${search}`, next);
+      if (push) window.history.pushState(null, '', url);
+      else window.history.replaceState(null, '', url);
+    },
+    [activeVariant?.id],
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = new URLSearchParams(window.location.search).get('variant') ?? 'base';
+      setVariantId(next);
+      setTrace(null);
+      setLastRunInput(null);
+      setError(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const urlVariant = new URLSearchParams(window.location.search).get('variant');
+    if (urlVariant && !baseMeta?.variants?.some((item) => item.id === urlVariant)) {
+      window.history.replaceState(null, '', buildVariantUrl(window.location.pathname, window.location.search, 'base'));
+    }
+  }, [baseMeta]);
+
+  useEffect(() => {
+    if (variantId !== 'base' && baseMeta && !baseMeta.variants?.some((item) => item.id === variantId)) {
+      setVariantId('base');
+      window.history.replaceState(null, '', buildVariantUrl(window.location.pathname, window.location.search, 'base'));
+    }
+  }, [baseMeta, variantId]);
+
   useEffect(() => {
     if (!meta) return;
     setInput(defaultInput);
@@ -73,6 +125,7 @@ export function AlgorithmPage({
       if (!meta) return;
       const reqId = requestId();
       reqRef.current = reqId;
+      const runKey = metaKeyRef.current;
       setRunning(true);
       setError(null);
       try {
@@ -94,7 +147,7 @@ export function AlgorithmPage({
           limits: { maxTraceSteps: 6000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
         };
         const result = await window.codeverse.runEngine(request);
-        if (reqRef.current === reqId) {
+        if (reqRef.current === reqId && metaKeyRef.current === runKey) {
           setTrace(result);
           setLastRunInput(stdin);
         }
@@ -185,7 +238,7 @@ export function AlgorithmPage({
               } catch {
                 // 隐私模式仍可跳转
               }
-              navigate({ name: 'editor', algo: meta.id, sampleInput: sampleActive ? input : undefined });
+              navigate({ name: 'editor', algo: meta.id, variant: activeVariant?.id, sampleInput: sampleActive ? input : undefined });
             }}
           >
             去编辑器改输入
@@ -197,12 +250,13 @@ export function AlgorithmPage({
       </header>
 
       {meta.variants && meta.variants.length > 0 && (
-        <div className="algo-variant-switch" aria-label="代码写法">
+        <div className="algo-variant-switch" role="group" aria-label="代码写法">
           <span className="algo-variant-switch__label">代码写法</span>
           <button
             type="button"
             className={`algo-variant-switch__item${activeVariant ? '' : ' is-active'}`}
-            onClick={() => setVariantId('base')}
+            aria-pressed={!activeVariant}
+            onClick={() => selectVariant('base')}
           >
             数组版
           </button>
@@ -211,7 +265,8 @@ export function AlgorithmPage({
               key={variant.id}
               type="button"
               className={`algo-variant-switch__item${activeVariant?.id === variant.id ? ' is-active' : ''}`}
-              onClick={() => setVariantId(variant.id)}
+              aria-pressed={activeVariant?.id === variant.id}
+              onClick={() => selectVariant(variant.id)}
             >
               {variant.label}
             </button>
@@ -287,6 +342,7 @@ export function AlgorithmPage({
       {trace ? (
         <div className="player-embed">
           <PlayerView
+            key={metaKey}
             trace={trace}
             files={Object.entries(meta.files).map(([path, source]) => ({ id: path, path, source }))}
             panels={panels}

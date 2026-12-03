@@ -59,10 +59,8 @@ describe('vector 唯一支持矩阵', () => {
     expect(byId.get('anim-row-panel')?.status).toBe('verified');
     expect(byId.get('anim-performance')?.status).toBe('verified');
     expect(byId.get('algorithm-teaching')?.status).toBe('verified');
+    expect(byId.get('vector-teaching-e2e')?.status).toBe('verified');
     const counts = vectorSupportCounts();
-    expect(counts.verified).toBeGreaterThan(0);
-    expect(counts.pending).toBe(0);
-    expect(counts.unimplemented).toBe(0);
-    expect(counts.unsupported).toBeGreaterThan(0);
+    expect(counts).toEqual({ verified: 73, pending: 0, unimplemented: 0, unsupported: 10 });
   });
 });
