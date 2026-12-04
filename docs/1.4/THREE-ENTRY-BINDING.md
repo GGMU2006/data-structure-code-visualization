@@ -28,7 +28,7 @@
 
 | 入口 | 来源 | runId/step | 证据 |
 |---|---|---|---|
-| 课程 | `graph/adj-matrix` 课程 preset | `course` 请求 + 第 85 步 | `docs/g0-binding-course-graph3.png` |
+| 课程 | `graph/adj-matrix` 课程 preset `3-node triangle` | `course` 请求 + 第 85 步 | `docs/g0-binding-course-graph3.png` |
 | 题库 | `eoj-1817` 本题参考代码 + 原题样例 | `problem-code-*` + 第 124 步 | `docs/g0-binding-problem-graph.png` |
 | 编辑器 | 同一课程源码，工程内运行 | `edit-*` + 第 85 步 | `docs/g0-binding-editor-graph3.png` |
 
@@ -65,7 +65,7 @@ root 1
 
 | 入口 | 来源 | runId/step | 证据 |
 |---|---|---|---|
-| 课程 | `tree/inorder` 课程 preset | `course` 请求 + 第 108 步 | `docs/g0-binding-course-tree3.png` |
+| 课程 | `tree/inorder` 课程 preset `3-node empty-left` | `course` 请求 + 第 108 步 | `docs/g0-binding-course-tree3.png` |
 | 题库 | `lc-94` 本题代码 + 动画输入 | `problem-code-*` + 第 116 步 | `docs/g0-binding-problem-tree3.png` |
 | 编辑器 | 同一课程源码，工程内运行 | `edit-*` + 第 108 步 | `docs/g0-binding-editor-tree3.png` |
 
@@ -106,3 +106,4 @@ root 1
 - 三入口树前进/后退仅做了 DOM 记录，没有自动化 UI 回归。
 - 图的三入口只覆盖无向矩阵；有向/邻接表/边表未三入口覆盖。
 - 题库树只新增了 `lc-94` 一个样例。
+- 课程新增两个 preset：`3-node triangle`、`3-node empty-left`，供三入口样例复用。

@@ -15,6 +15,7 @@ export default defineAlgorithm({
     presets: [
       { name: '六结点样例', text: '1 2 4 -1 -1 5 -1 -1 3 7 -1 -1 -1' },
       { name: '四结点样例', text: '5 3 1 -1 -1 -1 9 -1 -1' },
+      { name: '3-node empty-left sample', text: '1 -1 2 3 -1 -1 -1' },
     ],
     defaultIndex: 0,
   },

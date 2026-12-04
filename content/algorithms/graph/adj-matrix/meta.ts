@@ -15,6 +15,7 @@ export default defineAlgorithm({
     presets: [
       { name: '6 顶点 8 条边（教材样例）', text: '6 8\n0 1 2\n0 2 3\n1 3 4\n1 4 1\n2 4 5\n3 5 6\n4 5 2\n2 3 7' },
       { name: '6 顶点 5 条边（树形稀疏图）', text: '6 5\n0 1 1\n1 2 2\n2 3 3\n3 4 4\n4 5 5' },
+      { name: '3-node triangle (three-entry sample)', text: '3 3\n0 1 10\n1 2 15\n0 2 30' },
     ],
     defaultIndex: 0,
   },
