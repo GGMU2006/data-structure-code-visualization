@@ -3,8 +3,8 @@
 日期：2026-12-04
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
-状态：**G0 进行中，未通过**
-回归基线：86 个测试文件、1299 通过、3 跳过（1302 项）；`pnpm typecheck` 通过。
+状态：**G0 原型阶段结束；产品验收未通过**
+回归基线：87 个测试文件、1303 通过、3 跳过（1306 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -43,12 +43,13 @@
 - `engine/native/trace.ts`：把 GDB snapshots 转成现有 `Trace`/`Step`/`Obj`/`FrameVar` 契约。
 - `createTraceView` 可读取；vector 映射为 array/matrix，标量保留精确文本。
 - 仍是最小适配，不是完整 NativeTraceProvider：没有 source 版本、停点配置、预算/取消和真实对象身份全链路。
+- `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
 ### 4. 图/树共享逻辑模型与场景
 
 - `shared/semantic.ts`：邻接矩阵、邻接表、边表 -> `GraphSnapshot`；指针记录、节点池数组 -> `TreeSnapshot`。
 - `shared/semanticScene.ts`：图圆环布局、树分层布局，三表示生成同一最小场景。
-- `tests/shared/semantic-graph-tree.test.ts`：8 项通过。
+- `tests/shared/semantic-graph-tree.test.ts`：10 项通过（含树插入后的结构变化、自环/零权/负权）。
 - 生产图面板 `src/viz/panels/graph.ts` 已改用 semantic 适配；图/树场景共用 `SceneSvg`。
 - `G0LabPage`（`?route=g0lab`）：编辑器/教学/题库三个上下文切换，展示同一图/树模型；截图 `docs/g0-lab-0.png` 至 `g0-lab-2.png`。
 - 课程/题库/编辑器尚未统一读取 GraphBinding/TreeBinding；lab 仍是原型页。
@@ -60,19 +61,22 @@
 | 指标 | 结果 |
 |---|---:|
 | 种子 A/B/C 单次原生采集 | 约 1.8–2.9 s |
-| 100 次循环停点 | 104 snapshots / 约 312 ms |
-| 1000 元素 vector 观察 | 约 225 ms |
+| 100 次循环停点 | 104 snapshots / 约 332 ms |
+| 1000 元素 vector 观察 | 约 382 ms，pretty children 1001 个 |
 | 200 点 / 200 边图布局 | <1 ms |
 | 127 节点树布局 | 约 1 ms |
 | 60 份程序 g++ 编译+运行 | 约 44 s |
+| 50×50 取消（发起后 10 ms 取消） | 约 90 ms 收到“已取消执行” |
 
 这些是原型测量，不是完整应用首帧、RSS、取消延迟或 1000 停点验收。
 
-## 当前结论
+## G0 阶段结论（2026-12-04）
 
-- 执行可行：**已有证据**（60 份程序、种子 A/B/C、g++/GDB 连续停点、真实 stdout）。
-- 结构化观察可行：**部分证据**（基础类型、A/B/C 与现代 12 探针通过；大规模连续采集/性能未测）。
-- 动画清晰：**原型证据**（同一图/树模型与三上下文原型页；生产入口尚未接线）。
-- 性能可交付：**未测量**（尚无停点/编译/取消/内存表）。
+**原型阶段结束；G0 产品验收未通过。**
 
-G0 不能关闭；下一批把 GraphBinding/TreeBinding 接入现有三入口面板与 NativeTraceProvider，补现代 OJ 规模、图/树结构变化和性能表。
+- 执行路线可行：60 份程序、种子 A/B/C、函数式驱动、真实 stdout。
+- 结构化观察部分可行：GDB 连续快照、精确值、基础 STL；但未接入生产 NativeTraceProvider。
+- 动画清晰只有 G0Lab 原型和三上下文切换，不是三入口生产接线。
+- 性能已测原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
+
+G0 收尾建议：先以“受限原型”保留 Native 路线；不要据此进入 G1 的完整生产实现，直到补齐 NativeTraceProvider、三入口真实接线和跨平台采集证据。

@@ -49,6 +49,21 @@ describe('G0 图三表示归一', () => {
     expect(graph.diagnostics[0]).toContain('越界');
   });
 
+  it('自环、零权与负权都保留真实文本', () => {
+    const graph = graphFromMatrix(
+      [
+        [-1, 0, -3],
+        [-1, 0, 2],
+        [-1, -1, 0],
+      ],
+      3,
+      { directed: true, zeroIsEdge: true, noEdge: -1, selfLoops: true },
+    );
+    const texts = graph.edges.map((edge) => edge.weight?.text);
+    expect(texts).toEqual(expect.arrayContaining(['0', '-3', '2']));
+    expect(graph.edges.some((edge) => edge.source === '2' && edge.target === '2')).toBe(true);
+  });
+
   it('三种表示生成同一最小图场景', () => {
     const scenes = [
       graphScene(graphFromMatrix(matrix, 4, { directed: true, noEdge: 0 })),
@@ -118,5 +133,21 @@ describe('G0 树两种表示归一', () => {
       a.edges.map((edge) => [edge.from, edge.to, edge.label]),
     );
     expect(a.edges.map((edge) => edge.label)).toEqual(expect.arrayContaining(['L', 'R']));
+  });
+
+  it('树结构插入后根/子关系变化可重建，旧快照不被改写', () => {
+    const before = treeScene(treeFromRecords(records));
+    const grown = treeScene(
+      treeFromRecords([
+        ...records,
+        { id: 4, value: 5, left: null, right: null },
+      ].map((record) => (record.id === 3 ? { ...record, right: 4 } : record))),
+    );
+    expect(before.nodes).toHaveLength(4);
+    expect(grown.nodes).toHaveLength(5);
+    expect(grown.nodes.find((node) => node.id === 'tree-node-3')?.sub).toBe('3');
+    expect(grown.edges.some((edge) => edge.from === 'tree-node-3' && edge.to === 'tree-node-4' && edge.label === 'R')).toBe(true);
+    expect(before.nodes.find((node) => node.id === 'tree-node-3')).toBeDefined();
+    expect(before.edges.some((edge) => edge.to === 'tree-node-4')).toBe(false);
   });
 });

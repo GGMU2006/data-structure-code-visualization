@@ -22,8 +22,15 @@ int main(){
       { maxSnapshots: 120 },
     );
     const container = probeNative(
-      `#include <bits/stdc++.h>\nusing namespace std;\nint main(){vector<int> a(1000,1); int s=0; for(int x:a)s+=x; cout<<s;}`,
-      { maxSnapshots: 40 },
+      `#include <bits/stdc++.h>
+using namespace std;
+int main(){
+    vector<int> a(1000,1);
+    int s=0;
+    for(int x:a) s+=x;
+    cout<<s;
+}`,
+      { maxSnapshots: 1001 },
     );
     const graph = graphFromAdjList(
       Array.from({ length: 200 }, (_, index) => [[(index + 1) % 200, 1] as [number, number]]),
@@ -43,11 +50,15 @@ int main(){
     const treeStart = performance.now();
     const treeResult = treeScene(tree);
     const treeMs = performance.now() - treeStart;
+    const containerVector = container.snapshots
+      .flatMap((snapshot) => snapshot.locals)
+      .find((local) => local.name === 'a' && (local.value.children?.length ?? 0) > 100)?.value;
     console.log(
       JSON.stringify({
         loopSnapshots: loop.snapshots.length,
         loopGdbMs: Math.round(loop.gdbMs),
         containerSteps: container.snapshots.length,
+        containerChildren: containerVector?.children?.length ?? 0,
         containerGdbMs: Math.round(container.gdbMs),
         graphNodes: graphResult.nodes.length,
         graphEdges: graphResult.edges.length,
@@ -58,6 +69,7 @@ int main(){
     );
     expect(loop.snapshots.length).toBeGreaterThan(0);
     expect(container.stdout.trim()).toBe('1000');
+    expect(containerVector?.children?.length).toBeGreaterThanOrEqual(1000);
     expect(graphResult.edges).toHaveLength(200);
     expect(treeResult.nodes).toHaveLength(127);
   }, 120_000);
