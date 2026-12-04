@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 进行中，未通过**
-回归基线：82 个测试文件、1286 通过、3 跳过（1289 项）；`pnpm typecheck` 通过。
+回归基线：85 个测试文件、1296 通过、3 跳过（1299 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -25,16 +25,27 @@
 - `tests/engine/native-gdb-probe.test.ts`：
   - 标量、vector、嵌套 vector、pair、map、9007199254740993 连续快照通过；
   - 批量 stdin 与真实 stdout 通过。
+- `tests/engine/native-seed-probes.test.ts`：
+  - 种子 A：double 滚动 DP，`dp` 5 行，输出 `0.2000000000`；
+  - 种子 B：string + vector<long long> + 超 2^53 精确值；
+  - 种子 C：vector<string> + 比较器，简单函数 `cmp` 实参可见，输出 `343331`。
+  - GDB 初始化前未定义 vector 会显示原始结构/异常长度；测试以有效初始化后的快照为准。
 
-## 未通过 / 未完成
+### 3. 60 份课程程序执行基线
 
-- 种子 A（double 滚动 DP）和种子 C（vector<string> + 比较器）尚未稳定通过原生快照回归：
-  - GDB Python 在当前 MinGW 环境对部分 STL 类型没有自动加载/稳定命中 pretty printer；
-  - 在批量断点下出现采集超时/临时目录锁，已从正式测试移除，不能算通过。
-- 尚无 60 份分层 OJ 探针清单。
-- 无 NativeTraceProvider 到 Trace/播放器的正式适配，也没有三入口图/树统一模型。
-- 无图/树 G0 原型与三入口一致性截图。
-- 无冷/暖编译、100/1000 停点、1000 元素容器、图/树布局、取消延迟与内存表。
+- `tests/oj-compat/probes.ts`：60 份已发布课程程序。
+- `tests/oj-compat/course-probes.test.ts`：g++ 17 编译、真实 stdin、逐行比较默认输出。
+- 全部 60 份通过。
+- 注意：这 60 份是课程程序，不是最终 300 份常见 OJ 程序；`linear/static-list` 因 `using namespace std` 下 `data` 与 `std::data` 歧义无法用 g++17 编译，已从这批探针排除并单列为已知问题。
+
+### 4. 图/树共享逻辑模型
+
+- `shared/semantic.ts`：
+  - 邻接矩阵、邻接表、边表 -> `GraphSnapshot`；
+  - 指针/对象记录、节点池数组 -> `TreeSnapshot`；
+  - 有效 n、孤立点、方向、0 权、双向存储、根/左右/空孩子、合法 0/负值。
+- `tests/shared/semantic-graph-tree.test.ts`：6 项通过。
+- 当前只完成适配层/测试，尚未接入 Scene/播放器，也未做三入口 UI 截图。
 
 ## 当前结论
 

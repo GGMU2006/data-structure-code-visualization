@@ -52,6 +52,28 @@ function sourceLines(source: string): number[] {
     .slice(0, 160);
 }
 
+function findPrettyPrinters(gxx: string): string | undefined {
+  const configured = process.env.CODEVERSE_GDB_PRETTY;
+  if (configured) return configured;
+  const search = spawnSync(gxx, ['-print-search-dirs'], { encoding: 'utf8', timeout: 5000 });
+  const install = /^install:\s*(.+)$/m.exec(search.stdout ?? '')?.[1]?.trim();
+  if (!install) return undefined;
+  let current = path.resolve(install);
+  for (let depth = 0; depth < 7; depth += 1) {
+    const share = path.join(current, 'share');
+    if (fs.existsSync(share)) {
+      for (const entry of fs.readdirSync(share)) {
+        const python = path.join(share, entry, 'python');
+        if (fs.existsSync(path.join(python, 'libstdcxx', 'v6', 'printers.py'))) return python;
+      }
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return undefined;
+}
+
 /** G0 原型：g++ 编译 + GDB Python 快照；只验证结构化观察可行性。 */
 export function probeNative(source: string, options: NativeProbeOptions = {}): NativeProbeResult {
   const gxx = options.gxxPath ?? process.env.CODEVERSE_GXX ?? 'g++';
@@ -82,11 +104,17 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
     const compileMs = Date.now() - compileStart;
 
     const lines = sourceLines(source);
+    const pretty = findPrettyPrinters(gxx);
     const commands = [
       'set pagination off',
       'set confirm off',
-      'set print elements 0',
+      'set print elements 128',
       'set print pretty on',
+      ...(pretty
+        ? [
+            `python import sys; sys.path.insert(0, ${JSON.stringify(pretty)}); from libstdcxx.v6 import register_libstdcxx_printers; register_libstdcxx_printers(None)`,
+          ]
+        : []),
       `source gdb_snapshot.py`,
       ...lines.flatMap((line) => [
         `break main.cpp:${line}`,

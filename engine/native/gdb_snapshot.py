@@ -1,4 +1,5 @@
 import gdb
+import itertools
 import json
 import os
 
@@ -33,7 +34,7 @@ def encode(value, depth=0):
         visualizer = None
     if visualizer is not None:
         try:
-            children = list(visualizer.children())
+            children = list(itertools.islice(visualizer.children(), _MAX_CHILDREN + 1))
         except Exception:
             children = []
         encoded = []

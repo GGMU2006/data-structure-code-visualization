@@ -33,6 +33,14 @@ int main() {
     expect(snapshot).toBeDefined();
     const names = snapshot?.locals.map((local) => local.name) ?? [];
     expect(names).toEqual(expect.arrayContaining(['n', 'a', 'dp', 'p', 'm', 'big']));
+    const vector = snapshot?.locals.find((local) => local.name === 'a')?.value;
+    expect(vector?.kind).toBe('pretty');
+    expect(vector?.children?.map((child) => child.value.value)).toEqual(['1', '2', '3']);
+    const dictionary = result.snapshots
+      .flatMap((item) => item.locals)
+      .find((local) => local.name === 'm' && (local.value.children?.length ?? 0) > 0)?.value;
+    expect(dictionary?.kind).toBe('pretty');
+    expect(dictionary?.children?.length).toBeGreaterThanOrEqual(2);
   }, 30_000);
 
   it('支持批量 stdin 与真实 stdout', () => {
