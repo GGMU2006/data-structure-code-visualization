@@ -24,6 +24,7 @@ export interface NativeSnapshot {
 export interface NativeProbeResult {
   snapshots: NativeSnapshot[];
   stdout: string;
+  completed: boolean;
   compileMs: number;
   gdbMs: number;
   compiler: string;
@@ -33,6 +34,7 @@ export interface NativeProbeResult {
 export interface NativeProbeOptions {
   stdin?: string;
   maxSnapshots?: number;
+  maxChildren?: number;
   timeoutMs?: number;
   gdbPath?: string;
   gxxPath?: string;
@@ -131,7 +133,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
     const env = {
       ...process.env,
       CV_OUT: snapshotPath,
-      CV_MAX_CHILDREN: String(options.maxSnapshots ?? 64),
+      CV_MAX_CHILDREN: String(options.maxChildren ?? 64),
     };
     const gdbStart = Date.now();
     const debug = spawnSync(gdb, ['--batch', '-nx', '-x', gdbCommands, path.basename(exePath)], {
@@ -153,6 +155,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
     return {
       snapshots,
       stdout: fs.existsSync(stdoutPath) ? fs.readFileSync(stdoutPath, 'utf8') : '',
+      completed: debug.status === 0,
       compileMs,
       gdbMs,
       compiler: commandVersion(gxx, ['--version']),

@@ -3,8 +3,8 @@
 日期：2026-12-04
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
-状态：**G0 原型阶段结束；产品验收未通过**
-回归基线：87 个测试文件、1303 通过、3 跳过（1306 项）；`pnpm typecheck` 通过。
+状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
+回归基线：90 个测试文件、1306 通过、3 跳过（1309 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -36,13 +36,15 @@
 - `tests/oj-compat/probes.ts`：48 份课程程序 + 12 份现代 STL/lambda/struct 最小程序，共 60 份。
 - `tests/oj-compat/course-probes.test.ts`：g++ 17 编译、真实 stdin、逐行比较默认输出，全部通过。
 - 现代探针覆盖 pair、map<string,vector>、set、stack、queue、priority_queue、struct 比较器、stable_sort、tuple、bitset、stringstream、array。
-- 注意：这 60 份不是最终 300 份常见 OJ 程序；`linear/static-list` 的 `data`/`next` 与 `std::data`/`std::next` 歧义已改名为 `values`/`nxt`，现可编译并通过探针。
+- 注意：这 60 份不是最终 300 份常见 OJ 程序；覆盖偏向课程分类前段，DP/排序/查找等尚未按题型分层抽样，也没有留出集。
+- `linear/static-list` 已把 `data`/`next` 改名为 `values`/`nxt`，同步修正 `meta.ts`/`explain.md`；新增 `tests/content/static-list-naming.test.ts` 防止讲解与代码再次脱节。
 
 ### 3.1 原生快照到 Trace
 
 - `engine/native/trace.ts`：把 GDB snapshots 转成现有 `Trace`/`Step`/`Obj`/`FrameVar` 契约。
 - `createTraceView` 可读取；vector 映射为 array/matrix，标量保留精确文本。
-- 仍是最小适配，不是完整 NativeTraceProvider：没有 source 版本、停点配置、预算/取消和真实对象身份全链路。
+- 增量修正：只把内容真正变化的变量放入 `dirty`，变量消失进入 `removed`；`completed` 由原生进程状态传入，不再恒真。
+- 仍是最小适配，不是完整 NativeTraceProvider：单帧、无 source 版本/停点配置/预算/取消/真实对象身份全链路。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
 ### 4. 图/树共享逻辑模型与场景
@@ -61,22 +63,29 @@
 | 指标 | 结果 |
 |---|---:|
 | 种子 A/B/C 单次原生采集 | 约 1.8–2.9 s |
-| 100 次循环停点 | 104 snapshots / 约 332 ms |
-| 1000 元素 vector 观察 | 约 382 ms，pretty children 1001 个 |
-| 200 点 / 200 边图布局 | <1 ms |
-| 127 节点树布局 | 约 1 ms |
-| 60 份程序 g++ 编译+运行 | 约 74 s |
+| 100 次循环停点（5 次） | min/median/max 297/315/328 ms，104 snapshots |
+| 1000 元素 vector（5 次） | min/median/max 362/394/429 ms，1001 children |
+| 200 点 / 200 边图布局（5 次） | 0/0/1 ms |
+| 127 节点树布局（5 次） | 0/1/1 ms |
+| 60 份程序 g++ 编译+运行 | 约 41–74 s（机器负载相关） |
 | 50×50 取消（发起后 10 ms 取消） | 约 90 ms 收到“已取消执行” |
 
 这些是原型测量，不是完整应用首帧、RSS、取消延迟或 1000 停点验收。
 
 ## G0 阶段结论（2026-12-04）
 
-**原型阶段结束；G0 产品验收未通过。**
+**受限原型接受并冻结；G0 产品门槛未通过。**
 
 - 执行路线可行：60 份程序、种子 A/B/C、函数式驱动、真实 stdout。
 - 结构化观察部分可行：GDB 连续快照、精确值、基础 STL；但未接入生产 NativeTraceProvider。
 - 动画清晰只有 G0Lab 原型和三上下文切换，不是三入口生产接线。
-- 性能已测原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
+- 性能已有 5 次重复原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
 
-G0 收尾建议：先以“受限原型”保留 Native 路线；不要据此进入 G1 的完整生产实现，直到补齐 NativeTraceProvider、三入口真实接线和跨平台采集证据。
+复核后已修：
+
+- `static-list` 的 `data/next` -> `values/nxt` 已同步到 meta/explain，并加防回归测试。
+- `maxSnapshots` 与 `maxChildren` 已拆开，1000 元素不再被 300 上限截断。
+- Native Trace 只把变化对象标 dirty，变量消失进入 removed，completed 不再恒真。
+- 生产图面板支持 `loops`/`n` 选项；边表无 n 时仍保留最大编号+1 兼容推断。
+
+G0 收尾建议：以“受限原型”保留 Native 路线；进入 G1 前先完成 NativeTraceProvider 接入编辑器、课程/题库真实 Graph/TreeBinding 接线、树回放和跨平台固定条件性能表。

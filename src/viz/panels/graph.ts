@@ -10,6 +10,18 @@ import type { PanelContext } from '../types';
 const NODE_W = 38;
 const NODE_H = 38;
 
+function optionNumber(ctx: PanelContext, value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const literal = Number(value);
+  if (Number.isFinite(literal)) return literal;
+  const variable = findVar(ctx.step, value);
+  if (variable && variable.val.k === 'prim') {
+    const parsed = Number(variable.val.v);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
 function graphScene(
   caption: string,
   nodeCount: number,
@@ -65,8 +77,8 @@ export function buildGraphMatrixPanel(ctx: PanelContext): Scene {
   const rows = obj?.rows;
   if (!rows || rows.length === 0) return { ...emptyScene(340, 130), caption: `${label} · 尚未分配` };
 
-  const declared = Number(spec.options.n);
-  const n = Number.isFinite(declared) && declared > 0 ? Math.min(rows.length, declared) : rows.length;
+  const declared = optionNumber(ctx, spec.options.n);
+  const n = declared !== undefined && declared > 0 ? Math.min(rows.length, declared) : rows.length;
   const directed = spec.options.directed === '1';
   const weighted = spec.options.weighted !== '0';
   const matrix: number[][] = [];
@@ -75,7 +87,7 @@ export function buildGraphMatrixPanel(ctx: PanelContext): Scene {
     for (let j = 0; j < n; j += 1) row.push(numericValue(rows[i]?.[j]) ?? 0);
     matrix.push(row);
   }
-  const snapshot = graphFromMatrix(matrix, n, { directed, noEdge: 0 });
+  const snapshot = graphFromMatrix(matrix, n, { directed, noEdge: 0, selfLoops: spec.options.loops === '1' });
   const scene = semanticGraphScene(snapshot);
   if (!weighted) for (const edge of scene.edges) delete edge.label;
 
@@ -130,11 +142,11 @@ export function buildGraphEdgesPanel(ctx: PanelContext): Scene {
   });
 
   if (records.length === 0) return { ...emptyScene(340, 130), caption: `${label} · 空边表` };
-  const declared = Number(spec.options.n);
+  const declared = optionNumber(ctx, spec.options.n);
   const inferred = Math.max(...records.flatMap((edge) => [edge.from, edge.to])) + 1;
-  const n = Number.isFinite(declared) && declared > 0 ? declared : inferred;
+  const n = declared !== undefined && declared > 0 ? declared : inferred;
   const directed = spec.options.directed === '1';
-  const snapshot = graphFromEdgeList(records, n, { directed });
+  const snapshot = graphFromEdgeList(records, n, { directed, selfLoops: spec.options.loops === '1' });
   const scene = semanticGraphScene(snapshot);
   selectedFlags.forEach((selected, index) => {
     if (selected && scene.edges[index]) scene.edges[index].state = 'selected';

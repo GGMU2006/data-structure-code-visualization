@@ -22,11 +22,17 @@ interface NativeObjectState {
   version: number;
 }
 
+function objectSignature(obj: Obj): string {
+  const { ver: _ver, ...rest } = obj;
+  return JSON.stringify(rest);
+}
+
 /** G0 最小适配：原生快照 -> 现有 Trace/Player 契约；未知类型保留可读摘要。 */
 export function traceFromNativeSnapshots(
   snapshots: NativeSnapshot[],
   output: string,
   file = 'main.cpp',
+  completed = true,
 ): Trace {
   const objects = new Map<string, NativeObjectState>();
   const bindingIds = new Map<string, string>();
@@ -99,12 +105,23 @@ export function traceFromNativeSnapshots(
   }
 
   const steps: Step[] = snapshots.map((snapshot, index) => {
+    const before = new Map<string, string>();
+    for (const [name, state] of objects) before.set(name, objectSignature(state.obj));
     const vars: FrameVar[] = [];
     const dirty: Obj[] = [];
+    const currentNames = new Set(snapshot.locals.map((local) => local.name));
+    const removed: number[] = [];
+    for (const [name, state] of objects) {
+      if (!currentNames.has(name)) {
+        removed.push(state.obj.id);
+        objects.delete(name);
+      }
+    }
     for (const local of snapshot.locals) {
       const id = objectFor(local.name, local.value);
       vars.push({ name: local.name, val: { k: 'ref', id }, scope: 'local', bindingId: bindingOf(local.name) });
-      dirty.push(objects.get(local.name)!.obj);
+      const after = objectSignature(objects.get(local.name)!.obj);
+      if (before.get(local.name) !== after) dirty.push(objects.get(local.name)!.obj);
     }
     return {
       i: index,
@@ -113,12 +130,12 @@ export function traceFromNativeSnapshots(
       kind: index === 0 ? 'call' : index === snapshots.length - 1 ? 'return' : 'line',
       frames: [{ depth: 0, fn: snapshot.function || 'main', line: snapshot.line, file, vars }],
       dirty,
-      removed: [],
+      removed,
     };
   });
 
   return {
-    meta: { language: 'cpp', files: [{ id: file, path: file }], completed: true },
+    meta: { language: 'cpp', files: [{ id: file, path: file }], completed },
     steps,
     output,
   };

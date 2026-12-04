@@ -5,7 +5,7 @@ export default defineAlgorithm({
   id: 'linear/static-list',
   title: '静态链表',
   category: 'linear',
-  subtitle: '用数组模拟链表：data 存值、next 存下标，删除只改游标。',
+  subtitle: '用数组模拟链表：values 存值、nxt 存下标，删除只改游标。',
   difficulty: 2,
   tags: ['数组', '游标', '静态链表'],
   entry: 'main.cpp',
@@ -26,7 +26,7 @@ export default defineAlgorithm({
   sections: [
     {
       title: '算法思想',
-      body: '静态链表把「指针」换成数组下标：data[i] 存数据，next[i] 存逻辑后继所在的下标，-1 表示链表结束。遍历时用 p = next[p] 在数组里跳着走，物理下标相邻与否都不影响逻辑顺序。',
+      body: '静态链表把「指针」换成数组下标：values[i] 存数据，nxt[i] 存逻辑后继所在的下标，-1 表示链表结束。遍历时用 p = nxt[p] 在数组里跳着走，物理下标相邻与否都不影响逻辑顺序。',
     },
     {
       title: '为什么这样设计',
@@ -34,7 +34,7 @@ export default defineAlgorithm({
     },
     {
       title: '易错点',
-      body: '游标的结束标记要和合法下标区分开（这里用 -1，不能用 0）；删除表头元素时要改 head，而不是 next[-1]；被删元素的数据仍留在数组里，只是不再被游标链引用。',
+      body: '游标的结束标记要和合法下标区分开（这里用 -1，不能用 0）；删除表头元素时要改 head，而不是 nxt[-1]；被删元素的数据仍留在数组里，只是不再被游标链引用。',
     },
   ],
   oj: [],

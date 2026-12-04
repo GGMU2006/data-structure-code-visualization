@@ -30,7 +30,7 @@ int main(){
     for(int x:a) s+=x;
     cout<<s;
 }`,
-      { maxSnapshots: 1001 },
+      { maxSnapshots: 40, maxChildren: 1001 },
     );
     const graph = graphFromAdjList(
       Array.from({ length: 200 }, (_, index) => [[(index + 1) % 200, 1] as [number, number]]),
