@@ -5855,6 +5855,7 @@ body.is-resizing {
 }
 
 .binding-evidence {
+  flex: 0 0 auto;
   margin-top: 12px;
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
   border-radius: var(--radius-md);
@@ -5901,4 +5902,16 @@ body.is-resizing {
 .binding-evidence--error {
   border-color: color-mix(in srgb, var(--rose) 45%, var(--line));
   padding: 10px 12px;
+}
+
+
+.scene-edge-label {
+  fill: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
 }

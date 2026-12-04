@@ -276,7 +276,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     } catch (caught) {
       return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
     }
-  }, [trace, panels, stdin, player.index, runId]);
+  }, [trace, panels, stdin, player.index, runId, savedBinding]);
 
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
   const [showFinalOutput, setShowFinalOutput] = useState(false);

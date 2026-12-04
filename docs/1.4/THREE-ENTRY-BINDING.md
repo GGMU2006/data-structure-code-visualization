@@ -31,7 +31,7 @@
 | 入口 | 来源 | runId/step | 证据 |
 |---|---|---|---|
 | 课程 | `graph/adj-matrix` 课程 preset `4-node triangle + isolated vertex` | `course` 请求 + 第 126 步 | `docs/g0-binding-course-graph4.png` |
-| 题库 | `eoj-1816` 本题参考代码 + 原题样例 | `problem-code-*` + 第 118 步 | `docs/g0-binding-problem-graph4.png` |
+| 题库 | `eoj-1816` 本题参考代码 + 三入口自造孤立点样例（原题 4 6 连通样例保留为第二组） | `problem-code-*` + 第 118 步 | `docs/g0-binding-problem-graph4.png` |
 | 编辑器 | 同一课程源码，工程内运行 + 已保存配置 | `edit-*` + 第 126 步 | `docs/g0-binding-editor-graph4.png` |
 
 一致性：
@@ -92,6 +92,13 @@ root 1
 - step 100 → stepId `...:100`
 - step 108 → stepId `...:108`
 - 回到 step 100 → stepId `...:100`
+
+## 渲染层检查
+
+- 无向边 `shape='edge'` 不渲染 `marker-end`；有向边 `shape='arrow'` 保留箭头。
+- 图边权通过 `scene-edge-label` 直接显示文字，不只放 `<title>`；带权 10/15/30 证据见 `docs/g0-binding-course-graph3-weighted.png`。
+- `tests/viz/scene-svg.test.ts` 覆盖：无向无箭头、有向有箭头、`0/1/-3/9007199254740993` 权重文字。
+- 编辑器绑定卡已修为 `flex: 0 0 auto`，截图可完整显示。
 
 ## 自动化测试
 

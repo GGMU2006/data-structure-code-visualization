@@ -30,7 +30,8 @@ function stateClass(state?: string): string {
   return state ? ` is-${state}` : '';
 }
 
-function markerFor(edge: SceneEdge): string {
+function markerFor(edge: SceneEdge): string | undefined {
+  if (edge.shape === 'edge') return undefined;
   if (edge.shape === 'thread') return 'url(#cv-arrow-thread)';
   if (edge.shape === 'dash') return 'url(#cv-arrow-danger)';
   if (edge.state === 'selected') return 'url(#cv-arrow-ok)';
@@ -182,14 +183,25 @@ export function SceneSvg({ scene, className = '' }: { scene: Scene; className?: 
           const to = byId.get(edge.to);
           if (!from || !to) return null;
           return (
-            <path
-              key={edge.id}
-              d={edgePath(from, to, edge)}
-              className={`${EDGE_CLASS[edge.shape] ?? 'scene-edge'}${stateClass(edge.state)}`}
-              markerEnd={markerFor(edge)}
-            >
-              <title>{edge.label ?? edge.shape}</title>
-            </path>
+            <g key={edge.id}>
+              <path
+                d={edgePath(from, to, edge)}
+                className={`${EDGE_CLASS[edge.shape] ?? 'scene-edge'}${stateClass(edge.state)}`}
+                markerEnd={markerFor(edge)}
+              >
+                <title>{edge.label ?? edge.shape}</title>
+              </path>
+              {edge.label && (edge.shape === 'edge' || edge.shape === 'arrow') && (
+                <text
+                  x={(from.x + from.w / 2 + to.x + to.w / 2) / 2}
+                  y={(from.y + from.h / 2 + to.y + to.h / 2) / 2 - 6}
+                  className="scene-edge-label"
+                  textAnchor="middle"
+                >
+                  {edge.label}
+                </text>
+              )}
+            </g>
           );
         })}
       </g>

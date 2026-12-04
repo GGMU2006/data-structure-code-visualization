@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：100 个测试文件、1323 通过、3 跳过（1326 项）；`pnpm typecheck` 通过。
+回归基线：101 个测试文件、1326 通过、3 跳过（1329 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -66,6 +66,8 @@
 - 课程树 `tree/inorder` 3 节点/根 1 截图 `docs/g0-binding-course-tree3.png`；题库新增 `lc-94` 真实题解，3 节点 TreeBinding 截图 `docs/g0-binding-problem-tree3.png`；编辑器同源码 3 节点 TreeBinding 截图 `docs/g0-binding-editor-tree3.png`。
 - `tests/shared/three-entry-binding.test.ts` 同时覆盖图与树：三入口节点/边/方向、根/左右一致，runId 不同，binding 带 stepId。
 - 首批证据汇总：`docs/1.4/THREE-ENTRY-BINDING.md`（数据来源、stepId、前进/后退记录、未完成项）。
+- F-01/F-02 已修：无向图边不再画箭头，边权以文字直接显示；`tests/viz/scene-svg.test.ts` 覆盖 0/1/负数/大整数权重。
+- F-03/F-04：编辑器绑定卡可见性修复，证据截图已带卡；`eoj-1816` 原题 4 6 样例保留为第二组，第一组标注为三入口自造样例；`EditorPage` bindingResult 已补 `savedBinding` 依赖。
 - `BindingEvidence` 已接课程/题库/编辑器三入口；原算法/题库主面板仍各自构建，未全部改为读取同一 Binding。
 
 ### 5. G0 测量

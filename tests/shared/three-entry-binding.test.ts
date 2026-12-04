@@ -38,7 +38,7 @@ function topology(trace: ReturnType<typeof traceFor>, entry: 'course' | 'editor'
 }
 
 describe('三入口同一张图的数据一致性', () => {
-  it('课程、题库、编辑器使用同一 3 点 3 边图，节点/边/方向一致', () => {
+  it('课程、题库、编辑器使用同一 4 点 3 边含孤立点图，节点/边/方向一致', () => {
     const courseMeta = getAlgorithm('graph/adj-matrix')!;
     const course = traceFor(courseMeta.files, courseMeta.entry, GRAPH_INPUT);
     const problem = PROBLEM_MAP.get('eoj-1816')!;
