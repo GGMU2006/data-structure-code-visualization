@@ -52,16 +52,17 @@ export function traceFromNativeSnapshots(
     return id;
   }
 
-  function buildPointerNode(value: NativeValue['value'], created: Set<ObjId>): ObjId | undefined {
+  function buildPointerNode(value: NativeValue['value'], created: Set<ObjId>, reachable: Set<string>): ObjId | undefined {
     const address = value.address;
     if (!address || address === '0') return undefined;
+    reachable.add(address);
     const existing = pointerIds.get(address);
     const id = existing ?? ++objectSeq;
     const fields: Record<string, Val> = {};
     let truncated = value.truncatedChildren === true;
     for (const child of value.children ?? []) {
       if (child.value.kind === 'pointer') {
-        const childId = buildPointerNode(child.value, created);
+        const childId = buildPointerNode(child.value, created, reachable);
         if (child.value.truncatedChildren) truncated = true;
         fields[child.name] = childId === undefined
           ? prim('nullptr', child.value.type)
@@ -173,6 +174,7 @@ export function traceFromNativeSnapshots(
     const vars: FrameVar[] = [];
     const dirty: Obj[] = [];
     const pointerDirty = new Set<ObjId>();
+    const reachable = new Set<string>();
     const currentNames = new Set(snapshot.locals.map((local) => local.name));
     const removed: number[] = [];
     for (const [name, state] of objects) {
@@ -183,7 +185,7 @@ export function traceFromNativeSnapshots(
     }
     for (const local of snapshot.locals) {
       if (local.value.kind === 'pointer') {
-        const pointerId = buildPointerNode(local.value, pointerDirty);
+        const pointerId = buildPointerNode(local.value, pointerDirty, reachable);
         if (pointerId === undefined) {
           vars.push({ name: local.name, val: prim('nullptr', local.value.type), scope: 'local', bindingId: bindingOf(local.name) });
         } else {
@@ -200,6 +202,12 @@ export function traceFromNativeSnapshots(
       const address = [...pointerIds.entries()].find(([, value]) => value === id)?.[0];
       const obj = address ? pointerObjects.get(address) : undefined;
       if (obj) dirty.push(obj);
+    }
+    for (const address of pointerIds.keys()) {
+      if (!reachable.has(address)) {
+        pointerIds.delete(address);
+        pointerSignatures.delete(address);
+      }
     }    return {
       i: index,
       file,

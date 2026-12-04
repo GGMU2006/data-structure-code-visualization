@@ -52,6 +52,40 @@ describe.skipIf(!(has('g++') && has('gdb')))('G0 原生能力边界', () => {
     expect(counts.every((count) => count <= 2)).toBe(true);
   }, 60_000);
 
+  it('同址释放后再分配生成新对象 id，不合并新旧节点', () => {
+    const pointer = (data: string) => ({
+      kind: 'pointer' as const,
+      type: 'Node *',
+      address: '0x1',
+      display: '0x1',
+      children: [
+        { name: 'data', value: { kind: 'scalar' as const, type: 'int', value: data } },
+        { name: 'next', value: { kind: 'pointer' as const, type: 'Node *', address: '0', display: 'nullptr', children: [] } },
+      ],
+    });
+    const snapshot = (line: number, value: ReturnType<typeof pointer> | { kind: 'scalar'; type: string; value: string }) => ({
+      line,
+      function: 'main',
+      locals: [{ name: 'head', value }],
+    });
+    const trace = traceFromNativeSnapshots(
+      [
+        snapshot(1, pointer('11')),
+        snapshot(2, { kind: 'scalar', type: 'Node *', value: 'nullptr' }),
+        snapshot(3, pointer('22')),
+      ],
+      '',
+      'main.c',
+      true,
+    );
+    const first = trace.steps[0].frames[0].vars[0].val;
+    const third = trace.steps[2].frames[0].vars[0].val;
+    expect(first.k).toBe('ref');
+    expect(third.k).toBe('ref');
+    if (first.k !== 'ref' || third.k !== 'ref') throw new Error('pointer refs missing');
+    expect(first.id).not.toBe(third.id);
+  });
+
   it('两个变量指向同一节点共享同一个对象 id，不误报环', () => {
     const source = `#include <stdio.h>
 typedef struct Node { int data; struct Node *next; } Node;

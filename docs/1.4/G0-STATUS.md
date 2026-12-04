@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：95 个测试文件、1314 通过、3 跳过（1317 项）；`pnpm typecheck` 通过。
+回归基线：95 个测试文件、1315 通过、3 跳过（1318 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -48,7 +48,7 @@
 - 默认 C 二叉树生成 12 步，TreePanel 画出根 1、左 2、右 3，共 3 个节点；截图 `docs/g0-native-tree.png`。
 - GDB 快照现在跳过 `symbol.line > 当前停点行` 的未进入作用域变量；种子 C 测试改为构造并读入后的 3 字符串集合，连续 3 次稳定通过。
 - `native-unavailable.test.ts` 验证 vector 声明行 unavailable、构造后 1000 个可读 child；标量错误值也计入不可读判断。
-- 原生指针边界：`maxDepth` 可配，深度截断返回 `truncated` 标记并让列表面板显示“已截断”；指针对象只在内容变化时 dirty；共享指针按地址复用同一对象 id，不再误报环。free 后 malloc 同址复用仍未区分 generation。
+- 原生指针边界：`maxDepth` 可配，深度截断返回 `truncated` 标记并让列表/树面板显示“已截断”；指针对象只在内容变化时 dirty；共享指针按地址复用同一对象 id，不再误报环；对象不可达后同址再分配会生成新 id（reachability 清理）。
 - 仍是最小适配：单帧、无完整调用链、树/图到面板的映射未接；种子 A/C 的编辑器 UI 完整验收未完成。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
@@ -94,7 +94,7 @@
 - G-1：GDB 快照跳过未进入作用域变量；种子 C 改为构造并读入后的 `{31,33,34}`，连续 3 次通过。
 - G-2：不可读判断同时检查 value/display，长度 >1e7/<0、null storage、初始化前声明行都标 unavailable；1000-int 声明行 unavailable、构造后 1000 readable 有测试。
 - G-3：原生指针按 `@panel` 最小解引用，默认 C 链表 head 面板显示 3 节点和 next 边，播放器前进/后退正常；默认 C 二叉树 TreePanel 显示根/左右 3 节点。
-- 原生边界：深度截断有 `truncated` 标记，指针只在变化时 dirty，共享指针按地址复用不误报环；free/malloc 同址复用仍是已知边界。
+- 原生边界：深度截断有 `truncated` 标记，指针只在变化时 dirty，共享指针按地址复用不误报环，同址释放后再分配生成新 id。
 - 新增 `tests/oj-compat/native-toolchain.test.ts`：g++/gdb 缺失时直接失败，避免原生批次被静默 skip 后套件仍绿。
 - `maxSnapshots` 与 `maxChildren` 已拆开，1000 元素不再被 300 上限截断；编码器把初始化前/不可读容器标为 `unavailable`，不再返回 N 个错误占位。
 - Native Trace 只把变化对象标 dirty，变量消失进入 removed，completed 不再恒真。
