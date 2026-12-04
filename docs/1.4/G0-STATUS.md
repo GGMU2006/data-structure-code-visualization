@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：95 个测试文件、1315 通过、3 跳过（1318 项）；`pnpm typecheck` 通过。
+回归基线：98 个测试文件、1319 通过、3 跳过（1322 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -61,6 +61,9 @@
 - `tests/shared/semantic-graph-tree.test.ts`：11 项通过（含树插入后的结构变化、重复值、1 起点、自环/零权/负权）。
 - 生产图面板 `src/viz/panels/graph.ts` 已改用 semantic 适配；图/树场景共用 `SceneSvg`。
 - `G0LabPage`（`?route=g0lab`）：编辑器/教学/题库三个上下文切换，展示同一图/树模型；截图 `docs/g0-lab-0.png` 至 `g0-lab-2.png`。
+- 三入口首批真实 GraphBinding：课程 `graph/adj-matrix`（3 点 3 边）、题库 `eoj-1817`（本题代码+原题样例，3 点 3 边）、编辑器同一课程源码（3 点 3 边）均从真实 trace 生成，`tests/shared/three-entry-binding.test.ts` 断言节点/边/方向一致。
+- 证据截图：`docs/g0-binding-course-graph3.png`、`docs/g0-binding-problem-graph.png`、`docs/g0-binding-editor-graph3.png`。
+- 课程树 `tree/inorder` 6 节点/根 1 截图 `docs/g0-binding-course-tree.png`；题库暂未接树样例。
 - 课程/题库/编辑器尚未统一读取 GraphBinding/TreeBinding；lab 仍是原型页。
 
 ### 5. G0 测量
@@ -85,10 +88,10 @@
 
 - 执行路线可行：60 份程序、种子 A/B/C、函数式驱动、真实 stdout。
 - 结构化观察部分可行：GDB 连续快照、精确值、基础 STL；但未接入生产 NativeTraceProvider。
-- 动画清晰只有 G0Lab 原型和三上下文切换，不是三入口生产接线。
+- 动画清晰已有三入口真实 GraphBinding 首批证据；树的三入口、种子 A/C 的代码/数据/调用同源回放仍未验收。
 - 性能已有 5 次重复原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
-- 编辑器已出现原生按钮，默认 C 链表/二叉树均能画出结构；树/图三入口真实接线、种子 A/C 的代码/数据/调用同源回放仍未验收。
-- 三入口真实接线、树回放和跨平台仍未完成。
+- 编辑器已出现原生按钮，默认 C 链表/二叉树均能画出结构；三入口图绑定首批已接，树三入口、种子 A/C 编辑器 UI 仍未验收。
+- 三入口图绑定首批已接；树的三入口、树回放和跨平台仍未完成。
 
 复核后已修：
 
@@ -102,4 +105,4 @@
 - Native Trace 只把变化对象标 dirty，变量消失进入 removed，completed 不再恒真。
 - 生产图面板支持 `loops`/`n` 选项；边表无 n 时仍保留最大编号+1 兼容推断。
 
-G0 收尾建议：以“受限原型”保留 Native 路线；进入 G1 前先完成 NativeTraceProvider 接入编辑器、课程/题库真实 Graph/TreeBinding 接线、树回放和跨平台固定条件性能表。
+G0 收尾建议：以“受限原型”保留 Native 路线；进入 G1 前先完成树三入口、树回放、种子 A/C 编辑器 UI 和跨平台固定条件性能表。

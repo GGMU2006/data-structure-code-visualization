@@ -9,6 +9,8 @@ import type { Trace } from '@shared/trace';
 import type { EngineRequest } from '@shared/engine';
 import { Chip, EmptyState, NeonButton, Panel } from '@/components/ui';
 import { PlayerView } from '@/player/PlayerView';
+import { BindingEvidence } from '@/player/BindingEvidence';
+import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { MarkdownBlock } from '@/components/MarkdownBlock';
 import { analyzeCppProject } from '@/editor/cppSupport';
 import { buildVariantUrl, normalizeVariantId } from './algorithmVariant';
@@ -61,6 +63,8 @@ export function AlgorithmPage({
   const [running, setRunning] = useState(false);
   const [input, setInput] = useState('');
   const [lastRunInput, setLastRunInput] = useState<string | null>(null);
+  const [runId, setRunId] = useState('course-pending');
+  const [stepIndex, setStepIndex] = useState(0);
 
   const defaultInput = useMemo(() => {
     if (!meta) return '';
@@ -150,6 +154,8 @@ export function AlgorithmPage({
         if (reqRef.current === reqId && metaKeyRef.current === runKey) {
           setTrace(result);
           setLastRunInput(stdin);
+          setRunId(reqId);
+          setStepIndex(0);
         }
       } catch (caught) {
         if (reqRef.current === reqId) setError(caught instanceof Error ? caught.message : String(caught));
@@ -179,6 +185,41 @@ export function AlgorithmPage({
     const directives = parseDirectives(meta.files[meta.entry] ?? '');
     return collectPanels(directives);
   }, [meta]);
+
+  const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
+    if (!trace || !meta) return { binding: null, error: null };
+    try {
+      if (meta.id === 'graph/adj-matrix') {
+        const graphN = Number((lastRunInput ?? '').trim().split(/\s+/)[0]);
+        return {
+          binding: graphBindingFromTrace(trace, stepIndex, {
+            entry: 'course',
+            runId,
+            variable: 'G',
+            n: Number.isFinite(graphN) && graphN > 0 ? graphN : 6,
+            directed: false,
+            noEdge: 0,
+          }),
+          error: null,
+        };
+      }
+      if (meta.id === 'tree/inorder') {
+        return {
+          binding: treeBindingFromTrace(trace, stepIndex, {
+            entry: 'course',
+            runId,
+            variable: 'root',
+            leftField: 'lchild',
+            rightField: 'rchild',
+          }),
+          error: null,
+        };
+      }
+      return { binding: null, error: null };
+    } catch (caught) {
+      return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+    }
+  }, [trace, meta, stepIndex, runId]);
 
   if (!meta) {
     return (
@@ -348,7 +389,13 @@ export function AlgorithmPage({
             panels={panels}
             title={lastRunInput ? `动画输入：${lastRunInput.split('\n')[0]?.slice(0, 48)}` : undefined}
             subtitle={meta.subtitle}
+            onStepChange={setStepIndex}
           />
+            <BindingEvidence
+              binding={bindingResult.binding}
+              error={bindingResult.error}
+              title="课程入口 · 结构绑定"
+            />
         </div>
       ) : (
         <div className="viz-placeholder">

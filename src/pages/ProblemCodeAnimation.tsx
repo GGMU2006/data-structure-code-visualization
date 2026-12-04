@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { EngineRequest } from '@shared/engine';
 import type { PanelSpec } from '@shared/scene';
 import type { Trace } from '@shared/trace';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import { PlayerView } from '@/player/PlayerView';
+import { BindingEvidence } from '@/player/BindingEvidence';
+import { graphBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { inferPanels } from '@/viz/inferPanels';
 import type { ProblemSolution } from '@content/problems/types';
 import { analyzeCppProject } from '@/editor/cppSupport';
@@ -18,6 +20,8 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
   const [trace, setTrace] = useState<Trace | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [runId, setRunId] = useState('problem-pending');
+  const [stepIndex, setStepIndex] = useState(0);
 
   const generate = async () => {
     setRunning(true);
@@ -36,8 +40,9 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
           return;
         }
       }
+      const reqId = nextRequestId();
       const request: EngineRequest = {
-        reqId: nextRequestId(),
+        reqId,
         language: 'cpp',
         files: [{ id: 'main.cpp', path: 'main.cpp', source: solution.code }],
         entry: 'main.cpp',
@@ -52,12 +57,38 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
       const declared = collectPanels(parseDirectives(solution.code));
       setPanels(declared.length > 0 ? declared : inferPanels(result));
       setTrace(result);
+      setRunId(reqId);
+      setStepIndex(0);
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : String(caught));
     } finally {
       setRunning(false);
     }
   };
+
+  const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
+    if (!trace) return { binding: null, error: null };
+    const graphPanel = panels.find((panel) => panel.kind === 'graphMatrix');
+    if (!graphPanel) return { binding: null, error: null };
+    const n = Number(sampleInput.trim().split(/\s+/)[0]);
+    if (!Number.isFinite(n) || n <= 0) return { binding: null, error: null };
+    try {
+      return {
+        binding: graphBindingFromTrace(trace, stepIndex, {
+          entry: 'problem',
+          runId,
+          variable: graphPanel.id,
+          n,
+          directed: graphPanel.options.directed === '1',
+          noEdge: Number(graphPanel.options.noEdge ?? 0),
+          selfLoops: graphPanel.options.loops === '1',
+        }),
+        error: null,
+      };
+    } catch (caught) {
+      return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+    }
+  }, [trace, panels, sampleInput, stepIndex, runId]);
 
   return (
     <>
@@ -98,7 +129,13 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
                 panels={panels}
                 title="本题参考代码"
                 subtitle="代码行、变量、数组与调用栈同步；可单步、断点、拖动/全屏调用栈。"
+                  onStepChange={setStepIndex}
               />
+                <BindingEvidence
+                  binding={bindingResult.binding}
+                  error={bindingResult.error}
+                  title="题库入口 · 本题结构绑定"
+                />
             </div>
           ) : (
             !message && (

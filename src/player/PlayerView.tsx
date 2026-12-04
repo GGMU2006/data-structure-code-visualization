@@ -32,11 +32,13 @@ export interface PlayerViewProps {
   subtitle?: string;
   /** 外部传入的初始面板项（例如 OJ 链接、说明），渲染在右侧底部 */
   sideContent?: ReactNode;
+  /** 播放步变化时通知外部，用于三入口 Binding 证据同步 */
+  onStepChange?: (stepIndex: number) => void;
   /** 纯知识点模式：隐藏代码区与控制台，只保留动画、讲解与播放条 */
   visualOnly?: boolean;
 }
 
-export function PlayerView({ trace, files, panels, title, subtitle, sideContent, visualOnly = false }: PlayerViewProps) {
+export function PlayerView({ trace, files, panels, title, subtitle, sideContent, visualOnly = false, onStepChange }: PlayerViewProps) {
   const fontSize = useSettings((state) => state.fontSize);
   const view = useMemo(() => createTraceView(trace), [trace]);
 
@@ -57,6 +59,9 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
   const startIndex = useMemo(() => findFirstMeaningfulStep(trace, effectivePanels), [trace, effectivePanels]);
   const player = usePlayer(trace, startIndex);
   const step = player.step;
+  useEffect(() => {
+    onStepChange?.(player.index);
+  }, [onStepChange, player.index]);
   const objects = useMemo(() => view.objectAt(player.index), [view, player.index]);
   const previousObjects = useMemo(
     () => view.objectAt(Math.max(0, player.index - 1)),

@@ -4,6 +4,7 @@ import { ECNU728_SOLUTIONS } from './solutions-ecnu728';
 import { ECNU1040_PROBLEMS } from './ecnu1040';
 import { ECNU1040_SOLUTIONS } from './solutions-ecnu1040';
 import { ECNU_EXTRA_PROBLEMS } from './ecnu-extra';
+import { ECNU_EXTRA_SOLUTIONS } from './solutions-ecnu-extra';
 
 /**
  * 内置题库：只收录原创中文摘要、小样例与外链，题面请前往对应平台查看。
@@ -806,7 +807,7 @@ export const PROBLEMS: ProblemEntry[] = [
   },
   ...ECNU728_PROBLEMS.map((problem) => ({ ...problem, solution: ECNU728_SOLUTIONS[problem.id] })),
   ...ECNU1040_PROBLEMS.map((problem) => ({ ...problem, solution: ECNU1040_SOLUTIONS[problem.id] })),
-  ...ECNU_EXTRA_PROBLEMS,
+  ...ECNU_EXTRA_PROBLEMS.map((problem) => ({ ...problem, solution: ECNU_EXTRA_SOLUTIONS[problem.id] })),
 ];
 
 export const PROBLEM_MAP = new Map(PROBLEMS.map((problem) => [problem.id, problem]));

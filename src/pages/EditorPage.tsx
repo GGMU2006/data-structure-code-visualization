@@ -6,6 +6,8 @@ import { collectPanels, parseDirectives } from '@shared/directives';
 import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
+import { BindingEvidence } from '@/player/BindingEvidence';
+import { graphBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
@@ -85,6 +87,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [activePanel, setActivePanel] = useState('all');
 
   const [trace, setTrace] = useState<Trace | null>(null);
+  const [runId, setRunId] = useState('editor-pending');
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -197,6 +200,30 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     return visibleSpecs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }) }));
   }, [visibleSpecs, step, player.index, objects, focus, changes]);
 
+  const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
+    if (!trace) return { binding: null, error: null };
+    const graphPanel = panels.find((panel) => panel.kind === 'graphMatrix');
+    if (!graphPanel) return { binding: null, error: null };
+    const n = Number(stdin.trim().split(/\s+/)[0]);
+    if (!Number.isFinite(n) || n <= 0) return { binding: null, error: null };
+    try {
+      return {
+        binding: graphBindingFromTrace(trace, player.index, {
+          entry: 'editor',
+          runId,
+          variable: graphPanel.id,
+          n,
+          directed: graphPanel.options.directed === '1',
+          noEdge: Number(graphPanel.options.noEdge ?? 0),
+          selfLoops: graphPanel.options.loops === '1',
+        }),
+        error: null,
+      };
+    } catch (caught) {
+      return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+    }
+  }, [trace, panels, stdin, player.index, runId]);
+
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
   const [showFinalOutput, setShowFinalOutput] = useState(false);
   useEffect(() => setShowFinalOutput(false), [trace]);
@@ -251,6 +278,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         if (requestRef.current !== reqId) return;
         setTrace(result);
         setStale(false);
+        setRunId(reqId);
         const declared = collectPanels(parseDirectives(runFile.source));
         setPanels(declared.length > 0 ? declared : inferPanels(result));
         if (result.error) {
@@ -320,6 +348,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       if (requestRef.current !== reqId) return;
       setTrace(result);
       setStale(false);
+      setRunId(reqId);
       setPanels(inferPanels(result));
       setMarkers([]);
       setDebugActive(false);
@@ -1062,7 +1091,14 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             </div>
           )}
           {scenes.length > 0 ? (
+            <>
             <VizCards items={scenes} zoom={zoom} />
+            <BindingEvidence
+              binding={bindingResult.binding}
+              error={bindingResult.error}
+              title="编辑器入口 · 工程结构绑定"
+            />
+            </>
           ) : (
             <EmptyState
               icon="⟡"

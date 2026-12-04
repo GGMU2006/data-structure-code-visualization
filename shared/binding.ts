@@ -1,0 +1,236 @@
+import type { Obj, Trace, Val } from '@shared/trace';
+import { createTraceView } from '@shared/trace';
+import {
+  graphFromAdjList,
+  graphFromEdgeList,
+  graphFromMatrix,
+  treeFromRecords,
+  type GraphSnapshot,
+  type TreeSnapshot,
+} from '@shared/semantic';
+import { graphScene, treeScene } from '@shared/semanticScene';
+import type { Scene } from '@shared/scene';
+
+export type BindingEntry = 'course' | 'problem' | 'editor' | 'test';
+export type BindingOrigin = 'trace' | 'native' | 'project';
+
+export interface BindingSource {
+  entry: BindingEntry;
+  origin: BindingOrigin;
+  runId: string;
+  stepId: string;
+  bindingId: string;
+}
+
+export interface GraphBinding {
+  kind: 'graph';
+  source: BindingSource;
+  representation: 'matrix' | 'adjList' | 'edgeList';
+  variable: string;
+  n: number;
+  directed: boolean;
+  zeroIsEdge: boolean;
+  noEdge: number;
+  selfLoops: boolean;
+  snapshot: GraphSnapshot;
+}
+
+export interface TreeBinding {
+  kind: 'tree';
+  source: BindingSource;
+  variable: string;
+  leftField: string;
+  rightField: string;
+  rootId: string;
+  snapshot: TreeSnapshot;
+}
+
+export type StructureBinding = GraphBinding | TreeBinding;
+
+export interface GraphBindingOptions {
+  entry: BindingEntry;
+  origin?: BindingOrigin;
+  runId: string;
+  bindingId?: string;
+  variable: string;
+  representation?: 'matrix' | 'adjList' | 'edgeList';
+  n?: number;
+  directed?: boolean;
+  zeroIsEdge?: boolean;
+  noEdge?: number;
+  selfLoops?: boolean;
+  uField?: string;
+  vField?: string;
+  wField?: string;
+}
+
+export interface TreeBindingOptions {
+  entry: BindingEntry;
+  origin?: BindingOrigin;
+  runId: string;
+  bindingId?: string;
+  variable: string;
+  leftField?: string;
+  rightField?: string;
+}
+
+function numeric(value: Val | undefined): number {
+  if (!value || value.k !== 'prim') return 0;
+  const parsed = Number(value.v);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
+  const view = createTraceView(trace);
+  const step = trace.steps[index];
+  const variable = step?.frames
+    .slice()
+    .reverse()
+    .flatMap((frame) => frame.vars)
+    .find((item) => item.name === name);
+  if (!variable) return undefined;
+  if (variable.val.k !== 'ref') return undefined;
+  return view.objectAt(index).get(variable.val.id);
+}
+
+function latestVariableObject(trace: Trace, index: number, name: string): { index: number; obj: Obj } | undefined {
+  for (let cursor = Math.min(index, trace.steps.length - 1); cursor >= 0; cursor -= 1) {
+    const obj = variableObject(trace, cursor, name);
+    if (obj) return { index: cursor, obj };
+  }
+  return undefined;
+}
+
+function graphSource(runId: string, index: number, entry: BindingEntry, bindingId: string, origin: BindingOrigin): BindingSource {
+  return { entry, origin, runId, stepId: `${runId}:${index}`, bindingId };
+}
+
+export function graphBindingFromTrace(trace: Trace, index: number, options: GraphBindingOptions): GraphBinding {
+  const representation = options.representation ?? 'matrix';
+  const variable = options.variable;
+  const resolved = latestVariableObject(trace, index, variable);
+  if (!resolved) throw new Error(`第 ${index} 步找不到图变量 ${variable}`);
+  const obj = resolved.obj;
+  const resolvedIndex = resolved.index;
+  const bindingId = options.bindingId ?? `graph:${variable}`;
+  const source = graphSource(options.runId, resolvedIndex, options.entry, bindingId, options.origin ?? 'trace');
+  const directed = options.directed ?? false;
+  if (representation === 'matrix') {
+    const rows = obj.rows ?? [];
+    const n = options.n ?? rows.length;
+    const matrix = Array.from({ length: n }, (_, row) =>
+      Array.from({ length: n }, (_, col) => numeric(rows[row]?.[col])),
+    );
+    if (matrix.length === 0) throw new Error(`第 ${index} 步 ${variable} 不是矩阵`);
+    return {
+      kind: 'graph',
+      source,
+      representation,
+      variable,
+      n,
+      directed,
+      zeroIsEdge: options.zeroIsEdge ?? false,
+      noEdge: options.noEdge ?? 0,
+      selfLoops: options.selfLoops ?? false,
+      snapshot: graphFromMatrix(matrix, n, {
+        directed,
+        zeroIsEdge: options.zeroIsEdge ?? false,
+        noEdge: options.noEdge ?? 0,
+        selfLoops: options.selfLoops ?? false,
+      }),
+    };
+  }
+  if (representation === 'adjList') {
+    const rows = obj.rows ?? [];
+    const n = options.n ?? rows.length;
+    const adj = Array.from({ length: n }, (_, row) =>
+      (rows[row] ?? []).map((value, col): [number, number] => [col, numeric(value)]).filter(([to]) => to < n),
+    );
+    return {
+      kind: 'graph',
+      source,
+      representation,
+      variable,
+      n,
+      directed,
+      zeroIsEdge: options.zeroIsEdge ?? false,
+      noEdge: options.noEdge ?? 0,
+      selfLoops: options.selfLoops ?? false,
+      snapshot: graphFromAdjList(adj, n, { directed, selfLoops: options.selfLoops ?? false }),
+    };
+  }
+  const elems = obj.elems ?? [];
+  const records = elems
+    .map((value) => (value.k === 'ref' ? createTraceView(trace).objectAt(index).get(value.id) : undefined))
+    .filter((edge): edge is Obj => Boolean(edge?.fields))
+    .map((edge) => {
+      const fields = edge.fields ?? {};
+      return {
+        from: numeric(fields[options.uField ?? 'u']),
+        to: numeric(fields[options.vField ?? 'v']),
+        weight: options.wField && fields[options.wField] ? numeric(fields[options.wField]) : undefined,
+      };
+    });
+  const maxNode = records.reduce((max, edge) => Math.max(max, edge.from, edge.to), -1);
+  const n = options.n ?? maxNode + 1;
+  return {
+    kind: 'graph',
+    source,
+    representation,
+    variable,
+    n,
+    directed,
+    zeroIsEdge: options.zeroIsEdge ?? false,
+    noEdge: options.noEdge ?? 0,
+    selfLoops: options.selfLoops ?? false,
+    snapshot: graphFromEdgeList(records, n, { directed, selfLoops: options.selfLoops ?? false }),
+  };
+}
+
+export function treeBindingFromTrace(trace: Trace, index: number, options: TreeBindingOptions): TreeBinding {
+  const variable = options.variable;
+  const resolved = latestVariableObject(trace, index, variable);
+  if (!resolved) throw new Error(`第 ${index} 步找不到树根 ${variable}`);
+  const root = resolved.obj;
+  const resolvedIndex = resolved.index;
+  const leftField = options.leftField ?? 'left';
+  const rightField = options.rightField ?? 'right';
+  const view = createTraceView(trace);
+  const objects = view.objectAt(resolvedIndex);
+  const seen = new Set<number>();
+  const records: Array<{ id: number; value: string; left: number | null; right: number | null }> = [];
+  const walk = (obj: Obj | undefined): number | null => {
+    if (!obj || seen.has(obj.id)) return null;
+    seen.add(obj.id);
+    const left = obj.fields?.[leftField];
+    const right = obj.fields?.[rightField];
+    const valueField = obj.fields?.val ?? obj.fields?.value ?? obj.fields?.data ?? obj.fields?.key;
+    const value = valueField?.k === 'prim' ? valueField.v : String(obj.id);
+    const id = obj.id;
+    records.push({ id, value, left: null, right: null });
+    const leftId = left?.k === 'ref' ? walk(objects.get(left.id)) : null;
+    const rightId = right?.k === 'ref' ? walk(objects.get(right.id)) : null;
+    const record = records.find((item) => item.id === id);
+    if (record) {
+      record.left = leftId;
+      record.right = rightId;
+    }
+    return id;
+  };
+  const rootId = walk(root);
+  if (rootId === null) throw new Error(`第 ${index} 步 ${variable} 的树根为空`);
+  const bindingId = options.bindingId ?? `tree:${variable}`;
+  return {
+    kind: 'tree',
+    source: graphSource(options.runId, resolvedIndex, options.entry, bindingId, options.origin ?? 'trace'),
+    variable,
+    leftField,
+    rightField,
+    rootId: String(rootId),
+    snapshot: treeFromRecords(records),
+  };
+}
+
+export function bindingScene(binding: GraphBinding | TreeBinding): Scene {
+  return binding.kind === 'graph' ? graphScene(binding.snapshot) : treeScene(binding.snapshot);
+}
