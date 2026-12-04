@@ -9,6 +9,7 @@ import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/V
 import { BindingEvidence } from '@/player/BindingEvidence';
 import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
+import { nativeExecutionEnabled } from '@/app/nativeFlag';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
@@ -921,9 +922,11 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
                 </NeonButton>
               )}
               <NeonButton onClick={() => void run(false)}>运行</NeonButton>
-              <NeonButton variant="quiet" onClick={() => void runNative()} disabled={running || !cxxReady}>
-                原生快照
-              </NeonButton>
+              {nativeExecutionEnabled() && (
+                <NeonButton variant="quiet" onClick={() => void runNative()} disabled={running || !cxxReady}>
+                  原生快照
+                </NeonButton>
+              )}
               <NeonButton variant="primary" onClick={() => void run(true)}>
                 调试
               </NeonButton>

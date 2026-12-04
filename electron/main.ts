@@ -324,6 +324,9 @@ function wireIpc(): void {
     if (request.language !== 'c' && request.language !== 'cpp' && request.language !== 'python' && request.language !== 'native') {
       throw new Error('不支持的代码语言');
     }
+    if (request.language === 'native' && !isDev && process.env.CODEVERSE_ENABLE_NATIVE !== '1') {
+      throw new Error('原生执行不在 1.4 支持范围；仅开发/研究开关可用');
+    }
     const runOnce = async (): Promise<Trace> => {
       const host = ensureEngineHost();
       return await new Promise<Trace>((resolve, reject) => {
