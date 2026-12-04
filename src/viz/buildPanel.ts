@@ -4,6 +4,7 @@ import type { Scene } from '@shared/scene';
 import type { PanelContext } from './types';
 import { buildArrayPanel } from './panels/array';
 import { buildMatrixPanel } from './panels/matrix';
+import { buildStringsPanel } from './panels/strings';
 import { buildListPanel } from './panels/list';
 import { buildTreePanel } from './panels/tree';
 import { buildTreeArrayPanel } from './panels/treeArray';
@@ -22,6 +23,8 @@ export function buildPanel(ctx: PanelContext): Scene {
       return buildArrayPanel(ctx);
     case 'matrix':
       return buildMatrixPanel(ctx);
+    case 'strings':
+      return buildStringsPanel(ctx);
     case 'list':
       return buildListPanel(ctx);
     case 'tree':

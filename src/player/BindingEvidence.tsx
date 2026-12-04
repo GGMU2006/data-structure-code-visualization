@@ -34,6 +34,13 @@ export function BindingEvidence({ binding, error, title = '结构绑定证据' }
         <span>{title}</span>
         <code>{meta.entry}</code>
         <code>{meta.bindingId}</code>
+        {binding.status !== 'current' && (
+          <code className="binding-evidence__status">
+            {binding.kind === 'tree' && binding.status === 'empty'
+              ? '当前空'
+              : `历史参考 · 请求步 ${binding.requestedStep}`}
+          </code>
+        )}
       </header>
       <div className="binding-evidence__scene">
         <SceneSvg scene={scene} />
@@ -43,6 +50,9 @@ export function BindingEvidence({ binding, error, title = '结构绑定证据' }
         <span>
           run {meta.runId} · step {meta.stepId}
         </span>
+        {binding.snapshot.diagnostics.length > 0 && (
+          <span className="binding-evidence__warning">诊断：{binding.snapshot.diagnostics.join('；')}</span>
+        )}
       </footer>
     </section>
   );

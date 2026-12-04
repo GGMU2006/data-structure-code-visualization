@@ -137,14 +137,11 @@ export function graphFromEdgeList(
     .sort((a, b) => a - b)
     .map((index) => ({ id: idOf(index), label: options.labels?.[index] ?? String(index) }));
   const edges: GraphEdge[] = [];
-  const seen = new Set<string>();
-  for (const edge of edgesInput) {
+  for (let index = 0; index < edgesInput.length; index += 1) {
+    const edge = edgesInput[index];
     if (edge.from < 0 || edge.from >= n || edge.to < 0 || edge.to >= n) continue;
-    const key = directed ? `${edge.from}>${edge.to}` : `${Math.min(edge.from, edge.to)}-${Math.max(edge.from, edge.to)}`;
-    if (!directed && seen.has(key)) continue;
-    seen.add(key);
     edges.push({
-      id: edgeId(idOf(edge.from), idOf(edge.to)),
+      id: `${edge.from}->${edge.to}#${index}`,
       source: idOf(edge.from),
       target: idOf(edge.to),
       directed,
@@ -195,14 +192,20 @@ export function treeFromRecords(records: ReadonlyArray<TreeRecord>): TreeSnapsho
     });
   }
   const childIds = new Set<string>();
+  const parentCount = new Map<string, number>();
   for (const node of byId.values()) {
     for (const child of [node.left, node.right, ...(node.children ?? [])]) {
       if (!child) continue;
       if (!byId.has(child)) diagnostics.push(`节点 ${node.id} 引用了不存在的孩子 ${child}`);
       childIds.add(child);
+      parentCount.set(child, (parentCount.get(child) ?? 0) + 1);
     }
   }
+  for (const [child, count] of parentCount) {
+    if (count > 1) diagnostics.push(`节点 ${child} 有多个父节点，可能共享子节点或不是树`);
+  }
   const roots = [...byId.keys()].filter((id) => !childIds.has(id));
+  if (roots.length === 0 && byId.size > 0) diagnostics.push('未找到根节点，可能存在环或所有节点都被作为孩子引用');
   return { roots, nodes: [...byId.values()], complete: diagnostics.length === 0, diagnostics };
 }
 

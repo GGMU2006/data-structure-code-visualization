@@ -57,6 +57,8 @@ function isMeaningful(spec: PanelSpec, step: Step, objects: Map<ObjId, Obj>): bo
       return (obj.rows ?? []).some((row) => row.some((value) => (numericValue(value) ?? 0) !== 0));
     case 'matrix':
       return (obj.rows ?? []).some((row) => row.some((value) => (numericValue(value) ?? 0) !== 0));
+    case 'strings':
+      return (obj.rows ?? []).some((row) => row.some((value) => value.k === 'prim' && value.v !== "'\\0'" && value.v !== '\\0'));
     case 'graphEdges':
     case 'hashChaining':
       return hasRef(obj.elems);

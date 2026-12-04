@@ -49,8 +49,20 @@ describe('G0 图三表示归一', () => {
     expect(graph.diagnostics[0]).toContain('越界');
   });
 
-  it('自环、零权与负权都保留真实文本', () => {
-    const graph = graphFromMatrix(
+  it('有向平行边逐条保留，不按端点合并丢权重', () => {
+    const graph = graphFromEdgeList(
+      [
+        { from: 0, to: 1, weight: 7 },
+        { from: 0, to: 1, weight: 9 },
+      ],
+      2,
+      { directed: true },
+    );
+    expect(graph.edges).toHaveLength(2);
+    expect(graph.edges.map((edge) => edge.weight?.text).sort()).toEqual(['7', '9']);
+  });
+
+  it('自环、零权与负权都保留真实文本', () => {    const graph = graphFromMatrix(
       [
         [-1, 0, -3],
         [-1, 0, 2],
@@ -122,8 +134,25 @@ describe('G0 树两种表示归一', () => {
     expect(treeFromArrays([7], [-1], [-1], 1, 0).roots).toEqual(['0']);
   });
 
-  it('空孩子与越界根产生可读诊断', () => {
-    const tree = treeFromArrays([1], [-1], [-1], 1, 4);
+  it('环和共享子节点给出诊断，不无限递归或伪装成普通树', () => {
+    const cycle = treeFromRecords([
+      { id: 0, value: 1, left: 1, right: null },
+      { id: 1, value: 2, left: 0, right: null },
+    ]);
+    expect(cycle.roots).toHaveLength(0);
+    expect(cycle.complete).toBe(false);
+    expect(cycle.diagnostics.join(' ')).toContain('未找到根');
+    const shared = treeFromRecords([
+      { id: 0, value: 1, left: 1, right: 2 },
+      { id: 1, value: 2, left: 3, right: null },
+      { id: 2, value: 3, left: 3, right: null },
+      { id: 3, value: 4, left: null, right: null },
+    ]);
+    expect(shared.complete).toBe(false);
+    expect(shared.diagnostics.join(' ')).toContain('多个父节点');
+  });
+
+  it('空孩子与越界根产生可读诊断', () => {    const tree = treeFromArrays([1], [-1], [-1], 1, 4);
     expect(tree.roots).toEqual([]);
     expect(tree.diagnostics[0]).toContain('根下标');
     const missing = treeFromRecords([{ id: 0, value: 1, left: 8 }]);

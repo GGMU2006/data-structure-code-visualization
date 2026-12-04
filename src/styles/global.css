@@ -5915,3 +5915,12 @@ body.is-resizing {
   stroke-linejoin: round;
   pointer-events: none;
 }
+
+.binding-evidence__status {
+  color: var(--amber);
+}
+
+.binding-evidence__warning {
+  flex-basis: 100%;
+  color: var(--amber);
+}

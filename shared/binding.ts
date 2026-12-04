@@ -32,6 +32,8 @@ export interface GraphBinding {
   zeroIsEdge: boolean;
   noEdge: number;
   selfLoops: boolean;
+  status: 'current' | 'historical';
+  requestedStep: number;
   snapshot: GraphSnapshot;
 }
 
@@ -42,6 +44,9 @@ export interface TreeBinding {
   leftField: string;
   rightField: string;
   rootId: string;
+  /** current=当前步对象；empty=当前步明确空根；historical=当前步无变量，显式回退历史 */
+  status: 'current' | 'empty' | 'historical';
+  requestedStep: number;
   snapshot: TreeSnapshot;
 }
 
@@ -82,11 +87,8 @@ function numeric(value: Val | undefined): number {
 
 function variableAt(trace: Trace, index: number, name: string) {
   const step = trace.steps[index];
-  return step?.frames
-    .slice()
-    .reverse()
-    .flatMap((frame) => frame.vars)
-    .find((item) => item.name === name);
+  const frame = step?.frames.find((item) => item.depth === 0) ?? step?.frames[0];
+  return frame?.vars.find((item) => item.name === name);
 }
 
 function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
@@ -111,6 +113,12 @@ function graphSource(runId: string, index: number, entry: BindingEntry, bindingI
 export function graphBindingFromTrace(trace: Trace, index: number, options: GraphBindingOptions): GraphBinding {
   const representation = options.representation ?? 'matrix';
   const variable = options.variable;
+  const requested = variableAt(trace, index, variable);
+  if (requested && requested.val.k !== 'ref') throw new Error(`第 ${index} 步 ${variable} 不是可绑定的图对象`);
+  if (requested && requested.val.k === 'ref') {
+    const currentObject = createTraceView(trace).objectAt(index).get(requested.val.id);
+    if (!currentObject) throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}`);
+  }
   const resolved = latestVariableObject(trace, index, variable);
   if (!resolved) throw new Error(`第 ${index} 步找不到图变量 ${variable}`);
   const obj = resolved.obj;
@@ -145,6 +153,8 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       zeroIsEdge: options.zeroIsEdge ?? false,
       noEdge: options.noEdge ?? 0,
       selfLoops: options.selfLoops ?? false,
+      status: resolvedIndex === index ? 'current' : 'historical',
+      requestedStep: index,
       snapshot,
     };
   }
@@ -166,6 +176,8 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       zeroIsEdge: options.zeroIsEdge ?? false,
       noEdge: options.noEdge ?? 0,
       selfLoops: options.selfLoops ?? false,
+      status: resolvedIndex === index ? 'current' : 'historical',
+      requestedStep: index,
       snapshot: graphFromAdjList(adj, n, { directed, selfLoops: options.selfLoops ?? false }),
     };
   }
@@ -200,6 +212,8 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
     zeroIsEdge: options.zeroIsEdge ?? false,
     noEdge: options.noEdge ?? 0,
     selfLoops: options.selfLoops ?? false,
+    status: resolvedIndex === index ? 'current' : 'historical',
+    requestedStep: index,
     snapshot,
   };
 }
@@ -216,8 +230,14 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
       leftField: options.leftField ?? 'left',
       rightField: options.rightField ?? 'right',
       rootId: '',
+      status: 'empty',
+      requestedStep: index,
       snapshot: treeFromRecords([]),
     };
+  }
+  if (requested && requested.val.k === 'ref') {
+    const currentObject = createTraceView(trace).objectAt(index).get(requested.val.id);
+    if (!currentObject) throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}`);
   }
   const resolved = latestVariableObject(trace, index, variable);
   if (!resolved) throw new Error(`第 ${index} 步找不到树根 ${variable}`);
@@ -258,6 +278,8 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
     leftField,
     rightField,
     rootId: String(rootId),
+    status: resolvedIndex === index ? 'current' : 'historical',
+    requestedStep: index,
     snapshot: treeFromRecords(records),
   };
 }

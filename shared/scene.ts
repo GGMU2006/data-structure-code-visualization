@@ -6,6 +6,7 @@
 export type PanelKind =
   | 'array'
   | 'matrix'
+  | 'strings'
   | 'list'
   | 'tree'
   | 'treeArray'

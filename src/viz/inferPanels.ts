@@ -12,6 +12,7 @@ function panelFor(variableName: string, obj: Obj, bindingId?: string): PanelSpec
     return { ...common, kind: 'array', options: {} };
   }
   if (obj.kind === 'matrix') {
+    if (/^char\[/.test(obj.type)) return { ...common, kind: 'strings', options: {} };
     // 自动 vector 矩阵必须保留全零行/列；只有手工 @panel 才使用 trim。
     return { ...common, kind: 'matrix', options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
   }
