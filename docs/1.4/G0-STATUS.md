@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：90 个测试文件、1307 通过、3 跳过（1310 项）；`pnpm typecheck` 通过。
+回归基线：93 个测试文件、1310 通过、3 跳过（1313 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -44,8 +44,10 @@
 - `engine/native/trace.ts`：把 GDB snapshots 转成现有 `Trace`/`Step`/`Obj`/`FrameVar` 契约。
 - `createTraceView` 可读取；vector 映射为 array/matrix，标量保留精确文本。
 - 增量修正：只把内容真正变化的变量放入 `dirty`，变量消失进入 `removed`；`completed` 由原生进程状态传入，不再恒真。
-- 编辑器新增“原生快照”按钮：`EngineRequest.language='native'` -> native Worker -> `probeNative` -> `traceFromNativeSnapshots` -> 现有播放器。浏览器实测默认 C 程序生成 27 步轨迹，stdout `10 20 30`，但 27 步对象全是 scalar 地址文本，没有 `fields/next` 链结构；`@panel head kind=list` 仍画不出链表。截图 `docs/g0-native-editor.png`。
-- 仍是最小适配：单帧、无完整调用链、指针解引用/树图到面板的映射未接；种子 A/C 的编辑器 UI 验收未完成。
+- 编辑器新增“原生快照”按钮：`EngineRequest.language='native'` -> native Worker -> `probeNative` -> `traceFromNativeSnapshots` -> 现有播放器。浏览器实测默认 C 单链表生成 27 步，head 面板画出 3 个节点 `10/20/30` 和 `next` 边，前进/后退可回放；截图 `docs/g0-native-list.png`。
+- GDB 快照现在跳过 `symbol.line > 当前停点行` 的未进入作用域变量；种子 C 测试改为构造并读入后的 3 字符串集合，连续 3 次稳定通过。
+- `native-unavailable.test.ts` 验证 vector 声明行 unavailable、构造后 1000 个可读 child；标量错误值也计入不可读判断。
+- 仍是最小适配：单帧、无完整调用链、树/图到面板的映射未接；种子 A/C 的编辑器 UI 完整验收未完成。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
 ### 4. 图/树共享逻辑模型与场景
@@ -81,12 +83,16 @@
 - 结构化观察部分可行：GDB 连续快照、精确值、基础 STL；但未接入生产 NativeTraceProvider。
 - 动画清晰只有 G0Lab 原型和三上下文切换，不是三入口生产接线。
 - 性能已有 5 次重复原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
-- 编辑器已出现原生按钮，但只验证默认 C 程序 27 步；种子 A/C 的代码/数据/调用同源回放还未验收。
+- 编辑器已出现原生按钮，默认 C 链表已能画出 3 个节点；种子 A/C 的代码/数据/调用同源回放、树进播放器仍未验收。
 - 三入口真实接线、树回放和跨平台仍未完成。
 
 复核后已修：
 
 - `static-list` 的 `data/next` -> `values/nxt` 已同步到 meta/explain，并加防回归测试。
+- G-1：GDB 快照跳过未进入作用域变量；种子 C 改为构造并读入后的 `{31,33,34}`，连续 3 次通过。
+- G-2：不可读判断同时检查 value/display，长度 >1e7/<0、null storage、初始化前声明行都标 unavailable；1000-int 声明行 unavailable、构造后 1000 readable 有测试。
+- G-3：原生指针按 `@panel` 最小解引用，默认 C 链表 head 面板显示 3 节点和 next 边，播放器前进/后退正常。
+- 新增 `tests/oj-compat/native-toolchain.test.ts`：g++/gdb 缺失时直接失败，避免原生批次被静默 skip 后套件仍绿。
 - `maxSnapshots` 与 `maxChildren` 已拆开，1000 元素不再被 300 上限截断；编码器把初始化前/不可读容器标为 `unavailable`，不再返回 N 个错误占位。
 - Native Trace 只把变化对象标 dirty，变量消失进入 removed，completed 不再恒真。
 - 生产图面板支持 `loops`/`n` 选项；边表无 n 时仍保留最大编号+1 兼容推断。

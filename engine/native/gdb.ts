@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 export interface NativeValue {
   name: string;
   value: {
-    kind: 'scalar' | 'pretty' | 'struct' | 'truncated' | 'unavailable';
+    kind: 'scalar' | 'pretty' | 'struct' | 'truncated' | 'unavailable' | 'pointer';
     type: string;
     value?: string;
     display?: string;
+    address?: string;
     children?: Array<{ name: string; value: NativeValue['value'] }>;
     truncatedChildren?: boolean;
   };

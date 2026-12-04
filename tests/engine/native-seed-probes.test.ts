@@ -123,17 +123,30 @@ describe.skipIf(!(has('g++') && has('gdb')))('G0 seed probes', () => {
     expect(prettyDp?.children?.length).toBe(5);
   }, 60_000);
 
-  it('seed C', () => {
-    const result = probeNative(SEED_C, { stdin: '3\n31 33 34\n', maxSnapshots: 80 });
-    expect(result.stdout.trim()).toBe('343331');
-    const prettyA = result.snapshots
-      .flatMap((item) => item.locals)
-      .find((local) => local.name === 'a' && (local.value.children?.length ?? 0) > 0)?.value;
-    expect(prettyA?.kind).toBe('pretty');
-    expect(JSON.stringify(prettyA)).toContain('31');
-    const comparator = result.snapshots.find((item) => item.function === 'cmp');
-    expect(comparator?.locals.map((local) => local.name)).toEqual(expect.arrayContaining(['a', 'b']));
-  }, 60_000);
+  it('seed C：连续 3 次稳定取到构造后的 3 个字符串', () => {
+    for (let run = 0; run < 3; run += 1) {
+      const result = probeNative(SEED_C, { stdin: '3\n31 33 34\n', maxSnapshots: 80 });
+      expect(result.stdout.trim()).toBe('343331');
+      const prettyA = result.snapshots
+        .flatMap((item) => item.locals)
+        .find(
+          (local) =>
+            local.name === 'a' &&
+            local.value.kind === 'pretty' &&
+            local.value.children?.length === 3 &&
+            local.value.truncatedChildren === false &&
+            local.value.children.every((child) => /\d/.test(String(child.value.display ?? ''))) &&
+            local.value.children.some((child) => String(child.value.display ?? '').includes('31')),
+        )?.value;
+      expect(prettyA?.kind).toBe('pretty');
+      const values = (prettyA?.children ?? [])
+        .map((child) => String(child.value.value ?? child.value.display ?? '').replace(/^"|"$/g, ''))
+        .sort();
+      expect(values).toEqual(['31', '33', '34']);
+      const comparator = result.snapshots.find((item) => item.function === 'cmp');
+      expect(comparator?.locals.map((local) => local.name)).toEqual(expect.arrayContaining(['a', 'b']));
+    }
+  }, 120_000);
 
   it('seed B: string + vector<long long> + 超 2^53 精确值', () => {
     const result = probeNative(SEED_B, { stdin: '3\n100\n1234\n9007199254740993\n', maxSnapshots: 120 });

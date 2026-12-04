@@ -35,6 +35,8 @@ export function traceFromNativeSnapshots(
   completed = true,
 ): Trace {
   const objects = new Map<string, NativeObjectState>();
+  const pointerObjects = new Map<string, Obj>();
+  const pointerIds = new Map<string, ObjId>();
   const bindingIds = new Map<string, string>();
   let objectSeq = 0;
   let bindingSeq = 0;
@@ -46,6 +48,36 @@ export function traceFromNativeSnapshots(
       id = `native-b${bindingSeq}`;
       bindingIds.set(name, id);
     }
+    return id;
+  }
+
+  function buildPointerNode(value: NativeValue['value'], created: Set<ObjId>): ObjId | undefined {
+    const address = value.address;
+    if (!address || address === '0') return undefined;
+    const existing = pointerIds.get(address);
+    const id = existing ?? ++objectSeq;
+    const fields: Record<string, Val> = {};
+    for (const child of value.children ?? []) {
+      if (child.value.kind === 'pointer') {
+        const childId = buildPointerNode(child.value, created);
+        fields[child.name] = childId === undefined
+          ? prim('nullptr', child.value.type)
+          : { k: 'ref', id: childId };
+      } else {
+        fields[child.name] = prim(child.value.value ?? child.value.display ?? '?', child.value.type);
+      }
+    }
+    const obj: Obj = {
+      id,
+      ver: 1,
+      kind: 'struct',
+      type: value.type.replace(/\s*\*$/, ''),
+      fields,
+      alive: true,
+    };
+    pointerIds.set(address, id);
+    pointerObjects.set(address, obj);
+    created.add(id);
     return id;
   }
 
@@ -119,6 +151,7 @@ export function traceFromNativeSnapshots(
     for (const [name, state] of objects) before.set(name, objectSignature(state.obj));
     const vars: FrameVar[] = [];
     const dirty: Obj[] = [];
+    const pointerDirty = new Set<ObjId>();
     const currentNames = new Set(snapshot.locals.map((local) => local.name));
     const removed: number[] = [];
     for (const [name, state] of objects) {
@@ -128,10 +161,24 @@ export function traceFromNativeSnapshots(
       }
     }
     for (const local of snapshot.locals) {
+      if (local.value.kind === 'pointer') {
+        const pointerId = buildPointerNode(local.value, pointerDirty);
+        if (pointerId === undefined) {
+          vars.push({ name: local.name, val: prim('nullptr', local.value.type), scope: 'local', bindingId: bindingOf(local.name) });
+        } else {
+          vars.push({ name: local.name, val: { k: 'ref', id: pointerId }, scope: 'local', bindingId: bindingOf(local.name) });
+        }
+        continue;
+      }
       const id = objectFor(local.name, local.value);
       vars.push({ name: local.name, val: { k: 'ref', id }, scope: 'local', bindingId: bindingOf(local.name) });
       const after = objectSignature(objects.get(local.name)!.obj);
       if (before.get(local.name) !== after) dirty.push(objects.get(local.name)!.obj);
+    }
+    for (const id of pointerDirty) {
+      const address = [...pointerIds.entries()].find(([, value]) => value === id)?.[0];
+      const obj = address ? pointerObjects.get(address) : undefined;
+      if (obj) dirty.push(obj);
     }
     return {
       i: index,

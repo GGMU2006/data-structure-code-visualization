@@ -31,7 +31,7 @@ int main() {
     const text = JSON.stringify(result.snapshots);
     expect(text).toContain('std::vector');
     expect(text).toContain('9007199254740993');
-    const snapshot = result.snapshots.find((item) => item.line >= 8);
+    const snapshot = result.snapshots.find((item) => item.locals.some((local) => local.name === 'big'));
     expect(snapshot).toBeDefined();
     const names = snapshot?.locals.map((local) => local.name) ?? [];
     expect(names).toEqual(expect.arrayContaining(['n', 'a', 'dp', 'p', 'm', 'big']));
