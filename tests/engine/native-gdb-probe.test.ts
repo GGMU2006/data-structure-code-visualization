@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { probeNative } from '@engine/native/gdb';
+
+function available(command: string): boolean {
+  const result = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 });
+  return result.status === 0;
+}
+
+const hasTools = available('g++') && available('gdb');
+
+describe.skipIf(!hasTools)('G0 原生 GDB 快照原型', () => {
+  it('连续停点能看到 vector、嵌套 vector、pair、map 与精确大整数', () => {
+    const source = `#include <bits/stdc++.h>
+using namespace std;
+int main() {
+    int n = 3;
+    vector<int> a = {1, 2, 3};
+    vector<vector<double>> dp(2, vector<double>(2, 0.5));
+    pair<int, string> p = {7, "x"};
+    map<string, int> m;
+    m["k"] = 9;
+    long long big = 9007199254740993LL;
+    cout << a[1] << dp[1][1] << p.first << m["k"] << big;
+}`;
+    const result = probeNative(source, { maxSnapshots: 80 });
+    expect(result.stdout.trim()).toBe('20.5799007199254740993');
+    expect(result.snapshots.length).toBeGreaterThan(2);
+    const text = JSON.stringify(result.snapshots);
+    expect(text).toContain('std::vector');
+    expect(text).toContain('9007199254740993');
+    const snapshot = result.snapshots.find((item) => item.line >= 8);
+    expect(snapshot).toBeDefined();
+    const names = snapshot?.locals.map((local) => local.name) ?? [];
+    expect(names).toEqual(expect.arrayContaining(['n', 'a', 'dp', 'p', 'm', 'big']));
+  }, 30_000);
+
+  it('支持批量 stdin 与真实 stdout', () => {
+    const source = `#include <iostream>
+using namespace std;
+int main() {
+    int t;
+    cin >> t;
+    while (t--) {
+        int x;
+        cin >> x;
+        cout << x * 2 << " ";
+    }
+}`;
+    const result = probeNative(source, { stdin: '3\n1 2 3\n', maxSnapshots: 80 });
+    expect(result.stdout.trim()).toBe('2 4 6');
+    expect(result.snapshots.length).toBeGreaterThan(0);
+  }, 30_000);
+});

@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { runC } from '../engine/cinterp/index';
+import { Worker } from 'node:worker_threads';
 import { resolvePythonRuntime, runPython } from '../engine/pytracer/index';
 import type { EngineRequest } from '../shared/engine';
 import type { Trace } from '../shared/trace';
@@ -19,8 +19,15 @@ interface CancelMessage {
 
 type Incoming = EngineRequest | CancelMessage;
 
+interface ActiveCJob {
+  reqId: string;
+  worker: Worker;
+}
+
 const cancelled = new Set<string>();
-let busy = false;
+const cancelledC = new Set<string>();
+let activeC: ActiveCJob | null = null;
+let pythonBusy = false;
 
 function pythonBaseDir(): string {
   const devBase = path.join(__dirname, '..', '..', 'vendor', 'python');
@@ -53,21 +60,58 @@ process.parentPort.on('message', (event: { data: unknown }) => {
   if (!message || typeof message !== 'object') return;
   if (isCancel(message)) {
     cancelled.add(message.reqId);
+    if (activeC?.reqId === message.reqId) {
+      cancelledC.add(message.reqId);
+      const worker = activeC.worker;
+      activeC = null;
+      void worker.terminate();
+    }
     return;
   }
   void handle(message as EngineRequest);
 });
+
+function runCInWorker(request: EngineRequest): Promise<Trace> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.join(__dirname, 'cinterp-worker.cjs'), { workerData: request });
+    let settled = false;
+    const finish = (error: Error | null, trace?: Trace): void => {
+      if (settled) return;
+      settled = true;
+      if (activeC?.worker === worker) activeC = null;
+      void worker.terminate();
+      if (error) reject(error);
+      else resolve(trace as Trace);
+    };
+    activeC = { reqId: request.reqId, worker };
+    worker.once('message', (message: { type: 'result' | 'error'; trace?: Trace; message?: string }) => {
+      if (message.type === 'result' && message.trace) finish(null, message.trace);
+      else finish(new Error(message.message ?? '动画执行失败'));
+    });
+    worker.once('error', (error) => finish(error instanceof Error ? error : new Error(String(error))));
+    worker.once('exit', (code) => {
+      if (settled) return;
+      if (cancelledC.delete(request.reqId)) finish(new Error('已取消执行'));
+      else finish(new Error(`引擎进程异常退出（code=${code}）`));
+    });
+  });
+}
 
 async function handle(request: EngineRequest): Promise<void> {
   if (!request || typeof request.reqId !== 'string' || !Array.isArray(request.files) || request.files.length === 0) {
     if (request?.reqId) sendError(request.reqId, '非法的引擎请求');
     return;
   }
-  if (busy) {
+  if (request.language === 'python') {
+    if (pythonBusy) {
+      sendError(request.reqId, '引擎正忙，请稍后再试');
+      return;
+    }
+    pythonBusy = true;
+  } else if (activeC) {
     sendError(request.reqId, '引擎正忙，请稍后再试');
     return;
   }
-  busy = true;
   try {
     const entry = request.entry ?? request.files[0].id;
     let trace: Trace;
@@ -90,28 +134,18 @@ async function handle(request: EngineRequest): Promise<void> {
         pythonPath: runtime.python,
       });
     } else {
-      trace = runC({
-        files: request.files,
-        entry,
-        language: request.language === 'cpp' ? 'cpp' : 'c',
-        stdin: request.stdin ?? '',
-        limits: {
-          maxTraceSteps: request.limits?.maxTraceSteps,
-          maxExecSteps: request.limits?.maxExecSteps,
-          maxDepth: request.limits?.maxDepth,
-          timeMs: request.limits?.timeMs,
-        },
-      });
+      trace = await runCInWorker(request);
     }
-    if (cancelled.delete(request.reqId)) {
+    if (cancelled.delete(request.reqId) || cancelledC.delete(request.reqId)) {
       sendError(request.reqId, '已取消执行');
       return;
     }
     send({ type: 'result', reqId: request.reqId, trace });
   } catch (error) {
-    sendError(request.reqId, error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    sendError(request.reqId, message);
   } finally {
-    busy = false;
+    if (request.language === 'python') pythonBusy = false;
   }
 }
 
