@@ -43,6 +43,7 @@ export function buildListPanel(ctx: PanelContext): Scene {
   const nextField = spec.options.field ?? detectField(sample, ['next', 'link', 'succ'], 'next');
   const prevField = spec.options.prev ?? (sample?.fields && 'prev' in sample.fields ? 'prev' : undefined);
   const { ids, objs, cycleTo } = walkLinks(objects, variable.val, nextField);
+  const truncated = objs.some((obj) => obj.tag === 'truncated');
   if (ids.length === 0) {
     return {
       ...emptyScene(320, 100),
@@ -70,7 +71,7 @@ export function buildListPanel(ctx: PanelContext): Scene {
     height,
     nodes: [],
     edges: [],
-    caption: `${label} · ${ids.length} 个结点${cycleTo !== null ? ' · 检测到环' : ''}`,
+    caption: `${label} · ${ids.length} 个结点${cycleTo !== null ? ' · 检测到环' : ''}${truncated ? ' · 已截断' : ''}`,
   };
 
   scene.nodes.push({

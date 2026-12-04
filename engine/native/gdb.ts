@@ -37,6 +37,7 @@ export interface NativeProbeOptions {
   stdin?: string;
   maxSnapshots?: number;
   maxChildren?: number;
+  maxDepth?: number;
   timeoutMs?: number;
   gdbPath?: string;
   gxxPath?: string;
@@ -143,6 +144,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
       ...process.env,
       CV_OUT: snapshotPath,
       CV_MAX_CHILDREN: String(options.maxChildren ?? 64),
+      CV_MAX_DEPTH: String(options.maxDepth ?? 8),
     };
     const gdbStart = Date.now();
     const debug = spawnSync(gdb, ['--batch', '-nx', '-x', gdbCommands, path.basename(exePath)], {

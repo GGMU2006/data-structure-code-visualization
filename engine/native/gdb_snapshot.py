@@ -47,7 +47,14 @@ def encode(value, depth=0, seen=None):
         except Exception as error:
             return {'kind': 'unavailable', 'type': str(value.type), 'display': '<unreadable: %s>' % error}
         if depth >= _MAX_DEPTH:
-            return {'kind': 'pointer', 'type': str(value.type), 'address': key, 'display': key, 'children': []}
+            return {
+                'kind': 'pointer',
+                'type': str(value.type),
+                'address': key,
+                'display': '<depth limit>',
+                'children': [],
+                'truncatedChildren': True,
+            }
         children = []
         target_type = target.type.strip_typedefs()
         if target_type.code in (gdb.TYPE_CODE_STRUCT, gdb.TYPE_CODE_UNION):
@@ -59,6 +66,7 @@ def encode(value, depth=0, seen=None):
                 except Exception:
                     continue
                 children.append({'name': field.name, 'value': encode(field_value, depth + 1, seen)})
+        seen.discard(key)
         return {
             'kind': 'pointer',
             'type': str(value.type),

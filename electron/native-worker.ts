@@ -12,6 +12,7 @@ try {
     stdin: request.stdin ?? '',
     maxSnapshots: request.limits?.maxTraceSteps ?? 6000,
     maxChildren: 64,
+    maxDepth: 8,
     timeoutMs: request.limits?.timeMs ?? 30_000,
   });
   const trace = traceFromNativeSnapshots(result.snapshots, result.stdout, file, result.completed);

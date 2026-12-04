@@ -62,12 +62,13 @@ export function buildTreePanel(ctx: PanelContext): Scene {
   if (!tree) return { ...emptyScene(340, 110), caption: `${label} · 空树` };
 
   const laid = layoutBinaryTree(tree, { nodeW: 58, nodeH: 42, gapX: 26, gapY: 76 });
+  const truncated = [...seen].some((id) => objects.get(id)?.tag === 'truncated');
   const scene: Scene = {
     width: Math.max(320, laid.width),
     height: Math.max(180, laid.height),
     nodes: [],
     edges: [],
-    caption: `${label} · ${count} 个结点`,
+    caption: `${label} · ${count} 个结点${truncated ? ' · 已截断' : ''}`,
   };
 
   laid.nodes.forEach((item) => {

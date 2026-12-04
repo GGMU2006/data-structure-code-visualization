@@ -37,6 +37,7 @@ export function traceFromNativeSnapshots(
   const objects = new Map<string, NativeObjectState>();
   const pointerObjects = new Map<string, Obj>();
   const pointerIds = new Map<string, ObjId>();
+  const pointerSignatures = new Map<string, string>();
   const bindingIds = new Map<string, string>();
   let objectSeq = 0;
   let bindingSeq = 0;
@@ -57,13 +58,16 @@ export function traceFromNativeSnapshots(
     const existing = pointerIds.get(address);
     const id = existing ?? ++objectSeq;
     const fields: Record<string, Val> = {};
+    let truncated = value.truncatedChildren === true;
     for (const child of value.children ?? []) {
       if (child.value.kind === 'pointer') {
         const childId = buildPointerNode(child.value, created);
+        if (child.value.truncatedChildren) truncated = true;
         fields[child.name] = childId === undefined
           ? prim('nullptr', child.value.type)
           : { k: 'ref', id: childId };
       } else {
+        if (child.value.kind === 'truncated') truncated = true;
         fields[child.name] = prim(child.value.value ?? child.value.display ?? '?', child.value.type);
       }
     }
@@ -74,10 +78,15 @@ export function traceFromNativeSnapshots(
       type: value.type.replace(/\s*\*$/, ''),
       fields,
       alive: true,
+      ...(truncated ? { tag: 'truncated' } : {}),
     };
     pointerIds.set(address, id);
     pointerObjects.set(address, obj);
-    created.add(id);
+    const signature = objectSignature(obj);
+    if (pointerSignatures.get(address) !== signature) {
+      pointerSignatures.set(address, signature);
+      created.add(id);
+    }
     return id;
   }
 
@@ -104,6 +113,18 @@ export function traceFromNativeSnapshots(
         type,
         elems: [prim('<unavailable>', type)],
         alive: true,
+        tag: 'unavailable',
+      };
+    }
+    if (value.kind === 'truncated') {
+      return {
+        id,
+        ver: objects.get(name)?.version ?? 1,
+        kind: 'scalar',
+        type,
+        elems: [prim('<truncated>', type)],
+        alive: true,
+        tag: 'truncated',
       };
     }
     if (isVector(value)) {
@@ -179,8 +200,7 @@ export function traceFromNativeSnapshots(
       const address = [...pointerIds.entries()].find(([, value]) => value === id)?.[0];
       const obj = address ? pointerObjects.get(address) : undefined;
       if (obj) dirty.push(obj);
-    }
-    return {
+    }    return {
       i: index,
       file,
       line: snapshot.line,
