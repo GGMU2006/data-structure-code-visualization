@@ -44,8 +44,8 @@
 - `engine/native/trace.ts`：把 GDB snapshots 转成现有 `Trace`/`Step`/`Obj`/`FrameVar` 契约。
 - `createTraceView` 可读取；vector 映射为 array/matrix，标量保留精确文本。
 - 增量修正：只把内容真正变化的变量放入 `dirty`，变量消失进入 `removed`；`completed` 由原生进程状态传入，不再恒真。
-- 编辑器新增“原生快照”按钮：`EngineRequest.language='native'` -> native Worker -> `probeNative` -> `traceFromNativeSnapshots` -> 现有播放器。浏览器实测默认 C 程序生成 27 步轨迹；截图 `docs/g0-native-editor.png`。
-- 仍是最小适配：单帧、无完整调用链、指针树/图到面板的映射未接；种子 A/C 的编辑器 UI 仍需复验。
+- 编辑器新增“原生快照”按钮：`EngineRequest.language='native'` -> native Worker -> `probeNative` -> `traceFromNativeSnapshots` -> 现有播放器。浏览器实测默认 C 程序生成 27 步轨迹，stdout `10 20 30`，但 27 步对象全是 scalar 地址文本，没有 `fields/next` 链结构；`@panel head kind=list` 仍画不出链表。截图 `docs/g0-native-editor.png`。
+- 仍是最小适配：单帧、无完整调用链、指针解引用/树图到面板的映射未接；种子 A/C 的编辑器 UI 验收未完成。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
 ### 4. 图/树共享逻辑模型与场景
@@ -65,7 +65,7 @@
 |---|---:|
 | 种子 A/B/C 单次原生采集 | 约 1.8–2.9 s |
 | 100 次循环停点（5 次） | min/median/max 297/315/328 ms，104 snapshots |
-| 1000 元素 vector（5 次） | min/median/max 369/382/384 ms，初始化后有 1000 个可读 children，truncatedChildren=false |
+| 1000 元素 vector（5 次） | min/median/max 369/382/384 ms，初始化后 1000 个可读 children，truncatedChildren=false |
 | 200 点 / 200 边图布局（5 次） | 0/0/1 ms |
 | 127 节点树布局（5 次） | 0/1/1 ms |
 | 60 份程序 g++ 编译+运行 | 约 39–74 s（机器负载相关） |
