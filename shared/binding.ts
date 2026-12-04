@@ -193,8 +193,10 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
   if (!resolved) throw new Error(`第 ${index} 步找不到树根 ${variable}`);
   const root = resolved.obj;
   const resolvedIndex = resolved.index;
-  const leftField = options.leftField ?? 'left';
-  const rightField = options.rightField ?? 'right';
+  const inferredLeft = root.fields?.left ? 'left' : root.fields?.lchild ? 'lchild' : 'left';
+  const inferredRight = root.fields?.right ? 'right' : root.fields?.rchild ? 'rchild' : 'right';
+  const leftField = options.leftField ?? inferredLeft;
+  const rightField = options.rightField ?? inferredRight;
   const view = createTraceView(trace);
   const objects = view.objectAt(resolvedIndex);
   const seen = new Set<number>();

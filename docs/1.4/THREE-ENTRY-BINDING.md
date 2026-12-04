@@ -1,0 +1,108 @@
+# G0 三入口 Graph/TreeBinding 首批证据
+
+日期：2026-12-04  
+分支：`feat/1.4-g0`  
+范围：第一张三入口图 + 第一棵三入口指针树；不宣称 G0 产品门槛通过。
+
+## 共同契约
+
+`shared/binding.ts` 定义：
+
+- `BindingSource { entry, origin, runId, stepId, bindingId }`
+- `GraphBinding { representation, variable, n, directed, zeroIsEdge, noEdge, selfLoops, snapshot }`
+- `TreeBinding { variable, leftField, rightField, rootId, snapshot }`
+- 所有场景由 `bindingScene()` 统一调用 `graphScene` / `treeScene`
+
+`runId` 来自各入口真实请求；`stepId` 为 `runId:stepIndex`，播放前进/后退时同步变化。
+
+## 图：3 点 3 边无向图
+
+数据：
+
+```text
+3 3
+0 1 10
+1 2 15
+0 2 30
+```
+
+| 入口 | 来源 | runId/step | 证据 |
+|---|---|---|---|
+| 课程 | `graph/adj-matrix` 课程 preset | `course` 请求 + 第 85 步 | `docs/g0-binding-course-graph3.png` |
+| 题库 | `eoj-1817` 本题参考代码 + 原题样例 | `problem-code-*` + 第 124 步 | `docs/g0-binding-problem-graph.png` |
+| 编辑器 | 同一课程源码，工程内运行 | `edit-*` + 第 85 步 | `docs/g0-binding-editor-graph3.png` |
+
+一致性：
+
+- 节点：`0 / 1 / 2`
+- 边：`0-1:10`、`1-2:15`、`0-2:30`
+- 方向：无向
+
+## 树：3 节点指针树
+
+数据形状：
+
+```text
+root 1
+  left  ∅
+  right 2
+         left 3
+         right ∅
+```
+
+课程输入：
+
+```text
+1 -1 2 3 -1 -1 -1
+```
+
+题库 `lc-94` 动画输入：
+
+```text
+3
+1 -1 2 3 -1 -1 -1
+```
+
+| 入口 | 来源 | runId/step | 证据 |
+|---|---|---|---|
+| 课程 | `tree/inorder` 课程 preset | `course` 请求 + 第 108 步 | `docs/g0-binding-course-tree3.png` |
+| 题库 | `lc-94` 本题代码 + 动画输入 | `problem-code-*` + 第 116 步 | `docs/g0-binding-problem-tree3.png` |
+| 编辑器 | 同一课程源码，工程内运行 | `edit-*` + 第 108 步 | `docs/g0-binding-editor-tree3.png` |
+
+一致性：
+
+- 3 个节点，根标签 1
+- 根左孩子为空
+- 根右孩子为 2
+- 节点 2 左孩子为 3，右孩子为空
+
+## 前进/后退记录
+
+课程图：
+
+- step 80 → `3 点 · 3 边 · 无向`，stepId `...:80`
+- step 85 → 同一拓扑，stepId `...:85`
+- 回到 step 80 → stepId `...:80`，拓扑一致
+
+课程树：
+
+- step 100 → stepId `...:100`
+- step 108 → stepId `...:108`
+- 回到 step 100 → stepId `...:100`
+
+## 自动化测试
+
+- `tests/shared/binding-course.test.ts`
+- `tests/shared/three-entry-binding.test.ts`
+  - 图：三入口节点/边/方向/runId/stepId
+  - 树：三入口根/左右/节点/空位
+- `tests/content/problem-graph-binding.test.ts`
+- `tests/content/problem-tree-binding.test.ts`
+
+## 未完成
+
+- 编辑器结构配置没有独立可编辑/持久化的 UI；当前由源码 `@panel` 与 stdin 推导，未做到“保存后重跑生效”的完整验收。
+- 三入口布局漂移未做自动截图 diff。
+- 三入口树前进/后退仅做了 DOM 记录，没有自动化 UI 回归。
+- 图的三入口只覆盖无向矩阵；有向/邻接表/边表未三入口覆盖。
+- 题库树只新增了 `lc-94` 一个样例。

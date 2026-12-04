@@ -5,6 +5,7 @@ import { ECNU1040_PROBLEMS } from './ecnu1040';
 import { ECNU1040_SOLUTIONS } from './solutions-ecnu1040';
 import { ECNU_EXTRA_PROBLEMS } from './ecnu-extra';
 import { ECNU_EXTRA_SOLUTIONS } from './solutions-ecnu-extra';
+import { LC94_SOLUTIONS } from './solutions-lc94';
 
 /**
  * 内置题库：只收录原创中文摘要、小样例与外链，题面请前往对应平台查看。
@@ -572,9 +573,10 @@ export const PROBLEMS: ProblemEntry[] = [
     url: 'https://leetcode.cn/problems/binary-tree-inorder-traversal/',
     summary: '按中序遍历顺序输出二叉树结点值。递归顺序是左子树、根结点、右子树，也可用显式栈模拟。',
     samples: [
-      { input: 'root = [1,null,2,3]', output: '[1,3,2]' },
+      { input: 'root = [1,null,2,3]', output: '[1,3,2]', animationInput: '3\n1 -1 2 3 -1 -1 -1', animationOutput: '1 3 2' },
     ],
     relatedAlgorithms: ['tree/inorder'],
+    solution: LC94_SOLUTIONS['lc-94'],
   },
   {
     id: 'lc-102',

@@ -5,7 +5,7 @@ import type { Trace } from '@shared/trace';
 import { collectPanels, parseDirectives } from '@shared/directives';
 import { PlayerView } from '@/player/PlayerView';
 import { BindingEvidence } from '@/player/BindingEvidence';
-import { graphBindingFromTrace, type StructureBinding } from '@shared/binding';
+import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { inferPanels } from '@/viz/inferPanels';
 import type { ProblemSolution } from '@content/problems/types';
 import { analyzeCppProject } from '@/editor/cppSupport';
@@ -68,6 +68,23 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
 
   const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
     if (!trace) return { binding: null, error: null };
+    const treePanel = panels.find((panel) => panel.kind === 'tree');
+    if (treePanel) {
+      try {
+        return {
+          binding: treeBindingFromTrace(trace, stepIndex, {
+            entry: 'problem',
+            runId,
+            variable: treePanel.id,
+            leftField: treePanel.options.leftField ?? 'left',
+            rightField: treePanel.options.rightField ?? 'right',
+          }),
+          error: null,
+        };
+      } catch (caught) {
+        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+      }
+    }
     const graphPanel = panels.find((panel) => panel.kind === 'graphMatrix');
     if (!graphPanel) return { binding: null, error: null };
     const n = Number(sampleInput.trim().split(/\s+/)[0]);

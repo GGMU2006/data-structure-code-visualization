@@ -418,7 +418,7 @@ export function ProblemsPage({ focus, tag: routeTag }: { focus?: string; tag?: s
                   <Panel title="参考代码与逐行讲解" subtitle="先看代码结构，再对照样例和行号理解每一步">
                     <ProblemSolutionView
                       solution={openProblem.solution}
-                      sampleInput={openProblem.samples[0]?.input ?? ''}
+                      sampleInput={openProblem.samples[0]?.animationInput ?? openProblem.samples[0]?.input ?? ''}
                       onOpenAnimation={animationTarget ? openProblemAnimation : undefined}
                       animationLabel={animationTarget?.kind === 'algorithm' ? '看对应算法动画' : '看对应知识点动画'}
                     />

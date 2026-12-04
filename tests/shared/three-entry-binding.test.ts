@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getAlgorithm } from '@content/catalog/registry';
 import { PROBLEM_MAP } from '@content/problems';
 import { runC } from '@engine/cinterp';
-import { graphBindingFromTrace } from '@shared/binding';
+import { graphBindingFromTrace, treeBindingFromTrace } from '@shared/binding';
 
 const GRAPH_INPUT = '3 3\n0 1 10\n1 2 15\n0 2 30';
 
@@ -60,5 +60,41 @@ describe('三入口同一张图的数据一致性', () => {
     for (const item of [courseTopology, problemTopology, editorTopology]) {
       expect(item.stepId).toMatch(/^[^:]+:\d+$/);
     }
+  });
+it('课程、题库、编辑器使用同一棵 3 节点指针树，根/左右一致', () => {
+    const courseMeta = getAlgorithm('tree/inorder')!;
+    const course = traceFor(courseMeta.files, courseMeta.entry, '1 -1 2 3 -1 -1 -1');
+    const problem = PROBLEM_MAP.get('lc-94')!;
+    const problemTrace = traceFor({ 'main.cpp': problem.solution!.code }, 'main.cpp', problem.samples[0].animationInput!);
+    const editor = traceFor({ 'main.cpp': problem.solution!.code }, 'main.cpp', problem.samples[0].animationInput!);
+    const collect = (trace: ReturnType<typeof traceFor>, entry: 'course' | 'problem' | 'editor', leftField?: string, rightField?: string) => {
+      const binding = treeBindingFromTrace(trace, trace.steps.length - 1, { entry, runId: `${entry}-tree`, variable: 'root', leftField, rightField });
+      const root = binding.snapshot.nodes.find((node) => node.id === binding.snapshot.roots[0]);
+      const findLabel = (id: string | undefined) => binding.snapshot.nodes.find((node) => node.id === id)?.label;
+      return {
+        labels: binding.snapshot.nodes.map((node) => node.label).sort(),
+        root: root?.label,
+        left: findLabel(root?.left),
+        right: findLabel(root?.right),
+        nodes: binding.snapshot.nodes.length,
+        runId: binding.source.runId,
+      };
+    };
+    const courseTree = collect(course, 'course', 'lchild', 'rchild');
+    const problemTree = collect(problemTrace, 'problem');
+    const editorTree = collect(editor, 'editor');
+    expect(courseTree.root).toBe('1');
+    expect(courseTree.left).toBeUndefined();
+    expect(courseTree.right).toBe('2');
+    expect(courseTree.nodes).toBe(3);
+    expect(problemTree.labels).toEqual(courseTree.labels);
+    expect(problemTree.root).toBe(courseTree.root);
+    expect(problemTree.left).toBe(courseTree.left);
+    expect(problemTree.right).toBe(courseTree.right);
+    expect(editorTree.root).toBe('1');
+    expect(editorTree.left).toBeUndefined();
+    expect(editorTree.right).toBe('2');
+    expect(editorTree.nodes).toBe(3);
+    expect(new Set([courseTree.runId, problemTree.runId, editorTree.runId]).size).toBe(3);
   });
 });

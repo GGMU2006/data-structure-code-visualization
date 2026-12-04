@@ -7,7 +7,7 @@ import { CodeViewer } from '@/components/CodeViewer';
 import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { BindingEvidence } from '@/player/BindingEvidence';
-import { graphBindingFromTrace, type StructureBinding } from '@shared/binding';
+import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
@@ -202,6 +202,21 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
     if (!trace) return { binding: null, error: null };
+    const treePanel = panels.find((panel) => panel.kind === 'tree');
+    if (treePanel) {
+      try {
+        return {
+          binding: treeBindingFromTrace(trace, player.index, {
+            entry: 'editor',
+            runId,
+            variable: treePanel.id,
+          }),
+          error: null,
+        };
+      } catch (caught) {
+        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+      }
+    }
     const graphPanel = panels.find((panel) => panel.kind === 'graphMatrix');
     if (!graphPanel) return { binding: null, error: null };
     const n = Number(stdin.trim().split(/\s+/)[0]);
