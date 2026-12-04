@@ -45,5 +45,6 @@ export default defineAlgorithm({
   oj: [],
   related: ['graph/adj-matrix', 'graph/bfs', 'graph/dfs'],
   chapter: 'graph',
+  binding: { kind: 'graph', representation: 'edgeList', variable: 'E', nFrom: 'input-first', directed: false, uField: 'u', vField: 'v', wField: 'w' },
   status: 'ready',
 });

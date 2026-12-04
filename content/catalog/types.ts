@@ -63,6 +63,21 @@ export interface AlgorithmVariant {
 
 export type Difficulty = 1 | 2 | 3;
 
+export interface AlgorithmBinding {
+  kind: 'graph' | 'tree';
+  variable: string;
+  representation?: 'matrix' | 'adjList' | 'edgeList';
+  directed?: boolean;
+  nFrom?: 'input-first';
+  noEdge?: number;
+  selfLoops?: boolean;
+  uField?: string;
+  vField?: string;
+  wField?: string;
+  leftField?: string;
+  rightField?: string;
+}
+
 export interface AlgorithmMeta {
   /** `分类/短名`，如 `sort/quick` */
   id: string;
@@ -89,6 +104,8 @@ export interface AlgorithmMeta {
   chapter?: string;
   /** 同一算法页可切换的替代代码写法 */
   variants?: AlgorithmVariant[];
+  /** 可选的结构绑定配置；课程序列化为 GraphBinding/TreeBinding 证据 */
+  binding?: AlgorithmBinding;
   /** 面向初学者的详细思路（由 content 构建期从 explain.md 注入） */
   beginner?: string;
   status: 'draft' | 'ready';

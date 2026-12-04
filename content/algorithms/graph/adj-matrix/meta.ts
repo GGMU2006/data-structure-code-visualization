@@ -43,5 +43,6 @@ export default defineAlgorithm({
   oj: [],
   related: ['graph/adj-list', 'graph/bfs', 'graph/prim'],
   chapter: 'graph',
+  binding: { kind: 'graph', representation: 'matrix', variable: 'G', nFrom: 'input-first', directed: false, noEdge: 0 },
   status: 'ready',
 });

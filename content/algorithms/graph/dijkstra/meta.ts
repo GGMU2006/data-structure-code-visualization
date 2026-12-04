@@ -44,5 +44,6 @@ export default defineAlgorithm({
   oj: [],
   related: ['graph/floyd', 'graph/bellman-ford', 'graph/prim'],
   chapter: 'graph',
+  binding: { kind: 'graph', representation: 'matrix', variable: 'G', nFrom: 'input-first', directed: true, noEdge: 0 },
   status: 'ready',
 });

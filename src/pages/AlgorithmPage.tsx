@@ -187,39 +187,42 @@ export function AlgorithmPage({
   }, [meta]);
 
   const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
-    if (!trace || !meta) return { binding: null, error: null };
+    if (!trace || !meta?.binding) return { binding: null, error: null };
+    const config = meta.binding;
     try {
-      if (meta.id === 'graph/adj-matrix') {
+      if (config.kind === 'graph') {
         const graphN = Number((lastRunInput ?? '').trim().split(/\s+/)[0]);
         return {
           binding: graphBindingFromTrace(trace, stepIndex, {
             entry: 'course',
             runId,
-            variable: 'G',
-            n: Number.isFinite(graphN) && graphN > 0 ? graphN : 6,
-            directed: false,
-            noEdge: 0,
+            variable: config.variable,
+            representation: config.representation,
+            n: config.nFrom === 'input-first' && Number.isFinite(graphN) && graphN > 0 ? graphN : undefined,
+            directed: config.directed ?? false,
+            noEdge: config.noEdge ?? 0,
+            selfLoops: config.selfLoops ?? false,
+            uField: config.uField,
+            vField: config.vField,
+            wField: config.wField,
           }),
           error: null,
         };
       }
-      if (meta.id === 'tree/inorder') {
-        return {
-          binding: treeBindingFromTrace(trace, stepIndex, {
-            entry: 'course',
-            runId,
-            variable: 'root',
-            leftField: 'lchild',
-            rightField: 'rchild',
-          }),
-          error: null,
-        };
-      }
-      return { binding: null, error: null };
+      return {
+        binding: treeBindingFromTrace(trace, stepIndex, {
+          entry: 'course',
+          runId,
+          variable: config.variable,
+          leftField: config.leftField,
+          rightField: config.rightField,
+        }),
+        error: null,
+      };
     } catch (caught) {
       return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
     }
-  }, [trace, meta, stepIndex, runId]);
+  }, [trace, meta, stepIndex, runId, lastRunInput]);
 
   if (!meta) {
     return (

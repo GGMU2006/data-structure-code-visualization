@@ -36,6 +36,43 @@ describe('课程入口真实 trace -> Binding', () => {
     expect(bindingScene(binding).nodes).toHaveLength(6);
   });
 
+  it('adj-list 的 edgeList 能归一为 GraphBinding', () => {
+    const meta = getAlgorithm('graph/adj-list')!;
+    const input = meta.input!.presets[meta.input!.defaultIndex ?? 0].text;
+    const trace = run('graph/adj-list', input);
+    const binding = graphBindingFromTrace(trace, trace.steps.length - 1, {
+      entry: 'course',
+      runId: 'course-adj-list',
+      variable: 'E',
+      representation: 'edgeList',
+      n: Number(input.split(/\s+/)[0]),
+      directed: false,
+      uField: 'u',
+      vField: 'v',
+      wField: 'w',
+    });
+    expect(binding.snapshot.nodes.length).toBeGreaterThan(0);
+    expect(binding.snapshot.edges.length).toBeGreaterThan(0);
+    expect(binding.representation).toBe('edgeList');
+  });
+
+  it('dijkstra 的 directed matrix 保留方向', () => {
+    const meta = getAlgorithm('graph/dijkstra')!;
+    const input = meta.input!.presets[meta.input!.defaultIndex ?? 0].text;
+    const trace = run('graph/dijkstra', input);
+    const binding = graphBindingFromTrace(trace, trace.steps.length - 1, {
+      entry: 'course',
+      runId: 'course-dijkstra',
+      variable: 'G',
+      n: Number(input.split(/\s+/)[0]),
+      directed: true,
+      noEdge: 0,
+    });
+    expect(binding.directed).toBe(true);
+    expect(binding.snapshot.edges.length).toBeGreaterThan(0);
+    expect(binding.snapshot.edges.every((edge) => edge.directed)).toBe(true);
+  });
+
   it('inorder 的 preset 生成 6 节点 TreeBinding，lchild/rchild 保留', () => {
     const meta = getAlgorithm('tree/inorder')!;
     const input = meta.input!.presets[meta.input!.defaultIndex ?? 0].text;

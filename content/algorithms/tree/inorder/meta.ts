@@ -41,5 +41,6 @@ export default defineAlgorithm({
   oj: [],
   related: ['tree/preorder', 'tree/postorder', 'tree/bst-insert'],
   chapter: 'tree',
+  binding: { kind: 'tree', variable: 'root', leftField: 'lchild', rightField: 'rchild' },
   status: 'ready',
 });
