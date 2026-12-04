@@ -73,7 +73,8 @@ process.parentPort.on('message', (event: { data: unknown }) => {
 
 function runCInWorker(request: EngineRequest): Promise<Trace> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(path.join(__dirname, 'cinterp-worker.cjs'), { workerData: request });
+    const workerFile = request.language === 'native' ? 'native-worker.cjs' : 'cinterp-worker.cjs';
+    const worker = new Worker(path.join(__dirname, workerFile), { workerData: request });
     let settled = false;
     const finish = (error: Error | null, trace?: Trace): void => {
       if (settled) return;
@@ -133,6 +134,8 @@ async function handle(request: EngineRequest): Promise<void> {
         },
         pythonPath: runtime.python,
       });
+    } else if (request.language === 'native') {
+      trace = await runCInWorker(request);
     } else {
       trace = await runCInWorker(request);
     }

@@ -44,7 +44,8 @@
 - `engine/native/trace.ts`：把 GDB snapshots 转成现有 `Trace`/`Step`/`Obj`/`FrameVar` 契约。
 - `createTraceView` 可读取；vector 映射为 array/matrix，标量保留精确文本。
 - 增量修正：只把内容真正变化的变量放入 `dirty`，变量消失进入 `removed`；`completed` 由原生进程状态传入，不再恒真。
-- 仍是最小适配，不是完整 NativeTraceProvider：单帧、无 source 版本/停点配置/预算/取消/真实对象身份全链路。
+- 编辑器新增“原生快照”按钮：`EngineRequest.language='native'` -> native Worker -> `probeNative` -> `traceFromNativeSnapshots` -> 现有播放器。浏览器实测默认 C 程序生成 27 步轨迹；截图 `docs/g0-native-editor.png`。
+- 仍是最小适配：单帧、无完整调用链、指针树/图到面板的映射未接；种子 A/C 的编辑器 UI 仍需复验。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
 ### 4. 图/树共享逻辑模型与场景
@@ -80,6 +81,8 @@
 - 结构化观察部分可行：GDB 连续快照、精确值、基础 STL；但未接入生产 NativeTraceProvider。
 - 动画清晰只有 G0Lab 原型和三上下文切换，不是三入口生产接线。
 - 性能已有 5 次重复原型数字，不是完整应用首帧/RSS/1000 停点/大图性能。
+- 编辑器已出现原生按钮，但只验证默认 C 程序 27 步；种子 A/C 的代码/数据/调用同源回放还未验收。
+- 三入口真实接线、树回放和跨平台仍未完成。
 
 复核后已修：
 

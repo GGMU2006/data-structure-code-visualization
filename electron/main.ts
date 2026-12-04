@@ -321,7 +321,7 @@ function wireIpc(): void {
     ) {
       throw new Error('非法的引擎请求');
     }
-    if (request.language !== 'c' && request.language !== 'cpp' && request.language !== 'python') {
+    if (request.language !== 'c' && request.language !== 'cpp' && request.language !== 'python' && request.language !== 'native') {
       throw new Error('不支持的代码语言');
     }
     const runOnce = async (): Promise<Trace> => {

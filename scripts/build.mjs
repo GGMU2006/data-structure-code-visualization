@@ -27,6 +27,8 @@ async function main() {
   await build({ ...shared, entryPoints: ['electron/preload.ts'], outfile: 'dist/main/preload.cjs' });
   await build({ ...shared, entryPoints: ['electron/engine-host.ts'], outfile: 'dist/main/engine-host.cjs' });
   await build({ ...shared, entryPoints: ['electron/cinterp-worker.ts'], outfile: 'dist/main/cinterp-worker.cjs' });
+  await build({ ...shared, entryPoints: ['electron/native-worker.ts'], outfile: 'dist/main/native-worker.cjs' });
+  fs.copyFileSync(path.join(root, 'engine', 'native', 'gdb_snapshot.py'), path.join(root, 'dist', 'main', 'gdb_snapshot.py'));
   // Python 追踪脚本需要在运行时作为真实文件被 python.exe 读取
   fs.copyFileSync(path.join(root, 'engine', 'pytracer', 'tracer.py'), path.join(root, 'dist', 'main', 'tracer.py'));
   await viteBuild({ configFile: path.join(root, 'vite.config.ts'), mode: 'production' });

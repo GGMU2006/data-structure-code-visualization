@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface NativeValue {
   name: string;
@@ -92,7 +93,14 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
     const gdbCommands = path.join(dir, 'probe.gdb');
     fs.writeFileSync(sourcePath, source);
     fs.writeFileSync(stdinPath, options.stdin ?? '');
-    fs.copyFileSync(path.join(import.meta.dirname, 'gdb_snapshot.py'), path.join(dir, 'gdb_snapshot.py'));
+    const moduleDir = typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
+    const snapshotScript = [
+      path.join(moduleDir, 'gdb_snapshot.py'),
+      path.join(moduleDir, '..', 'engine', 'native', 'gdb_snapshot.py'),
+      path.join(process.cwd(), 'engine', 'native', 'gdb_snapshot.py'),
+    ].find((candidate) => fs.existsSync(candidate));
+    if (!snapshotScript) throw new Error('找不到 gdb_snapshot.py');
+    fs.copyFileSync(snapshotScript, path.join(dir, 'gdb_snapshot.py'));
 
     const compileStart = Date.now();
     const compile = spawnSync(

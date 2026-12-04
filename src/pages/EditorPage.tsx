@@ -301,6 +301,35 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     [activeFile, trace, updateSource],
   );
 
+  const runNative = useCallback(async () => {
+    if (!runFile || running) return;
+    const reqId = requestId();
+    requestRef.current = reqId;
+    setRunning(true);
+    setError(null);
+    try {
+      if (!window.codeverse?.runEngine) throw new Error('引擎宿主尚未接入');
+      const result = await window.codeverse.runEngine({
+        reqId,
+        language: 'native',
+        files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
+        entry: runFile.id,
+        stdin,
+        limits: { maxTraceSteps: 6000, maxExecSteps: 200000, maxTraceBytes: 16 * 1024 * 1024, timeMs: 30_000 },
+      });
+      if (requestRef.current !== reqId) return;
+      setTrace(result);
+      setStale(false);
+      setPanels(inferPanels(result));
+      setMarkers([]);
+      setDebugActive(false);
+    } catch (caught) {
+      if (requestRef.current === reqId) setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      if (requestRef.current === reqId) setRunning(false);
+    }
+  }, [project, runFile, stdin, running]);
+
   const realCompile = useCallback(async () => {
     const target = runFile;
     if (!target || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
@@ -794,6 +823,9 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
                 </NeonButton>
               )}
               <NeonButton onClick={() => void run(false)}>运行</NeonButton>
+              <NeonButton variant="quiet" onClick={() => void runNative()} disabled={running || !cxxReady}>
+                原生快照
+              </NeonButton>
               <NeonButton variant="primary" onClick={() => void run(true)}>
                 调试
               </NeonButton>

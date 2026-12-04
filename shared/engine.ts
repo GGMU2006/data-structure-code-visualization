@@ -18,7 +18,7 @@ export interface EngineLimits {
 
 export interface EngineRequest {
   reqId: string;
-  language: 'c' | 'cpp' | 'python';
+  language: 'c' | 'cpp' | 'python' | 'native';
   files: EngineFile[];
   entry?: string;
   stdin?: string;
