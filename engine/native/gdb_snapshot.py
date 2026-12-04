@@ -47,12 +47,11 @@ def encode(value, depth=0, seen=None):
         except Exception as error:
             return {'kind': 'unavailable', 'type': str(value.type), 'display': '<unreadable: %s>' % error}
         if depth >= _MAX_DEPTH:
+            seen.discard(key)
             return {
-                'kind': 'pointer',
+                'kind': 'truncated',
                 'type': str(value.type),
-                'address': key,
                 'display': '<depth limit>',
-                'children': [],
                 'truncatedChildren': True,
             }
         children = []
@@ -75,7 +74,11 @@ def encode(value, depth=0, seen=None):
             'children': children,
             'truncatedChildren': len(children) > _MAX_CHILDREN,
         }
-    if depth >= _MAX_DEPTH:
+    if depth >= _MAX_DEPTH and value.type.code in (
+        gdb.TYPE_CODE_PTR,
+        gdb.TYPE_CODE_STRUCT,
+        gdb.TYPE_CODE_UNION,
+    ):
         return {'kind': 'truncated', 'type': str(value.type), 'display': '<depth limit>'}
     try:
         display = str(value)[:_MAX_DISPLAY]

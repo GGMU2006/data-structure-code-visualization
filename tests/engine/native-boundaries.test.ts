@@ -42,9 +42,12 @@ describe.skipIf(!(has('g++') && has('gdb')))('G0 原生能力边界', () => {
       changes: { cells: new Map(), changedObjects: new Set(), readCells: new Map(), writeCells: new Map() },
     });
     expect(scene.caption).toContain('已截断');
+    const nodeLabels = scene.nodes.filter((node) => node.shape === 'node').map((node) => String(node.label));
+    expect(nodeLabels).toEqual(['60', '50', '40', '30']);
+    expect(nodeLabels.some((label) => label.includes('depth limit'))).toBe(false);
   }, 60_000);
 
-  it('指针对象只在内容变化时 dirty，不是每步全量', () => {
+  it('默认 C 链表模板的指针 dirty 不应每步全量', () => {
     const result = probeNative(LIST6, { maxSnapshots: 80, maxChildren: 64, maxDepth: 8 });
     const trace = traceFromNativeSnapshots(result.snapshots, result.stdout, 'main.c', result.completed);
     const counts = trace.steps.map((step) => step.dirty.filter((obj) => obj.kind === 'struct').length);
@@ -52,7 +55,7 @@ describe.skipIf(!(has('g++') && has('gdb')))('G0 原生能力边界', () => {
     expect(counts.every((count) => count <= 2)).toBe(true);
   }, 60_000);
 
-  it('同址释放后再分配生成新对象 id，不合并新旧节点', () => {
+  it('合成快照：地址先消失后同址再分配生成新对象 id', () => {
     const pointer = (data: string) => ({
       kind: 'pointer' as const,
       type: 'Node *',
