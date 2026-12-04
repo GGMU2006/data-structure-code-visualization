@@ -50,6 +50,7 @@
 - `native-unavailable.test.ts` 验证 vector 声明行 unavailable、构造后 1000 个可读 child；标量错误值也计入不可读判断。
 - 原生指针边界：`maxDepth` 可配，深度截断返回 `truncated` 标记并让列表/树面板显示“已截断”，截断点的标量字段仍可读、不再多画伪节点；指针对象只在内容变化时 dirty；共享指针按地址复用同一对象 id，不再误报环。
 - 已知限制 N-05：真实 C 的 `free(p)` 后悬垂 `p` 仍持有地址时，`malloc` 复用同址会被当前可达性判断合并；合成用例“地址先消失再出现”可通过，G1 需引入分配代次（观测 free/malloc 或地址生命周期），G0 不宣称已解决。
+- N-06 已修：深度截断不再生成两个伪节点，截断点仍保留真实节点和标量字段，面板只追加“已截断”；N-07 测试名限定为“默认 C 链表模板”。
 - 仍是最小适配：单帧、无完整调用链、树/图到面板的映射未接；种子 A/C 的编辑器 UI 完整验收未完成。
 - `engine/native/function-driver.ts`：为 `class Solution` + 标量/string/vector/二维 vector 生成独立 main 驱动；2 项 g++ 回归通过。ListNode/TreeNode、多方法与设计类入口未覆盖。
 
