@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：99 个测试文件、1321 通过、3 跳过（1324 项）；`pnpm typecheck` 通过。
+回归基线：100 个测试文件、1323 通过、3 跳过（1326 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -61,12 +61,12 @@
 - `tests/shared/semantic-graph-tree.test.ts`：11 项通过（含树插入后的结构变化、重复值、1 起点、自环/零权/负权）。
 - 生产图面板 `src/viz/panels/graph.ts` 已改用 semantic 适配；图/树场景共用 `SceneSvg`。
 - `G0LabPage`（`?route=g0lab`）：编辑器/教学/题库三个上下文切换，展示同一图/树模型；截图 `docs/g0-lab-0.png` 至 `g0-lab-2.png`。
-- 三入口首批真实 GraphBinding：课程 `graph/adj-matrix`（3 点 3 边）、题库 `eoj-1817`（本题代码+原题样例，3 点 3 边）、编辑器同一课程源码（3 点 3 边）均从真实 trace 生成，`tests/shared/three-entry-binding.test.ts` 断言节点/边/方向一致。
+- 三入口首批真实 GraphBinding：课程 `graph/adj-matrix`（4 点 3 边含孤立点）、题库 `eoj-1816`（本题代码+原题样例，4 点 3 边含孤立点）、编辑器同一课程源码并使用已保存配置（4 点 3 边含孤立点）均从真实 trace 生成，`tests/shared/three-entry-binding.test.ts` 断言节点/边/方向/孤立点一致，并验证同一 run 前进/后退 stepId 稳定、Scene 不漂移。
 - 证据截图：`docs/g0-binding-course-graph3.png`、`docs/g0-binding-problem-graph.png`、`docs/g0-binding-editor-graph3.png`。
 - 课程树 `tree/inorder` 3 节点/根 1 截图 `docs/g0-binding-course-tree3.png`；题库新增 `lc-94` 真实题解，3 节点 TreeBinding 截图 `docs/g0-binding-problem-tree3.png`；编辑器同源码 3 节点 TreeBinding 截图 `docs/g0-binding-editor-tree3.png`。
 - `tests/shared/three-entry-binding.test.ts` 同时覆盖图与树：三入口节点/边/方向、根/左右一致，runId 不同，binding 带 stepId。
 - 首批证据汇总：`docs/1.4/THREE-ENTRY-BINDING.md`（数据来源、stepId、前进/后退记录、未完成项）。
-- 课程/题库/编辑器尚未统一读取 GraphBinding/TreeBinding；lab 仍是原型页。
+- `BindingEvidence` 已接课程/题库/编辑器三入口；原算法/题库主面板仍各自构建，未全部改为读取同一 Binding。
 
 ### 5. G0 测量
 

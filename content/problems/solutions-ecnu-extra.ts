@@ -1,6 +1,43 @@
 import type { ProblemSolution } from './types';
 
 export const ECNU_EXTRA_SOLUTIONS: Record<string, ProblemSolution> = {
+  'eoj-1816': {
+    code: `#include <iostream>
+using namespace std;
+
+// @panel G kind=graphMatrix label=无向图 directed=0 weighted=0 n=n
+int G[20][20];
+int visited[20];
+
+void dfs(int u, int n) {
+    visited[u] = 1;
+    for (int v = 0; v < n; v++) {
+        if (G[u][v] && !visited[v]) dfs(v, n);
+    }
+}
+
+int main() {
+    int n, m;
+    cin >> n >> m;
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) G[i][j] = 0;
+    }
+    for (int k = 0; k < m; k++) {
+        int u, v;
+        cin >> u >> v;
+        u--;
+        v--;
+        G[u][v] = 1;
+        G[v][u] = 1;
+    }
+    dfs(0, n);
+    int count = 0;
+    for (int i = 0; i < n; i++) count += visited[i];
+    cout << (count == n ? "yes" : "no") << '\\n';
+    return 0;
+}`,
+  },
+
   'eoj-1817': {
     code: `#include <iostream>
 using namespace std;

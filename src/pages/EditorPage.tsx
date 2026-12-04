@@ -8,6 +8,7 @@ import { Splitter } from '@/components/Splitter';
 import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/VizCards';
 import { BindingEvidence } from '@/player/BindingEvidence';
 import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
+import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
 import { describeOperation } from '@/player/operation';
@@ -88,6 +89,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const [trace, setTrace] = useState<Trace | null>(null);
   const [runId, setRunId] = useState('editor-pending');
+  const [savedBinding, setSavedBinding] = useState<EditorBindingConfig | null>(null);
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,6 +163,9 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const runTarget = pickRunFile(project, activeId);
   const runFile = runTarget.file;
   const runIsCurrent = runTarget.isCurrent;
+  useEffect(() => {
+    setSavedBinding(runFile ? loadEditorBinding(project.name, runFile.id) : null);
+  }, [project.name, runFile?.id]);
 
   const view = useMemo(() => (trace ? createTraceView(trace) : null), [trace]);
   const specs = useMemo<PanelSpec[]>(() => {
@@ -202,6 +207,40 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
     if (!trace) return { binding: null, error: null };
+    const graphN = Number(stdin.trim().split(/\s+/)[0]);
+    if (savedBinding?.kind === 'graph') {
+      try {
+        return {
+          binding: graphBindingFromTrace(trace, player.index, {
+            entry: 'editor',
+            runId,
+            variable: savedBinding.variable,
+            n: savedBinding.n ?? (Number.isFinite(graphN) && graphN > 0 ? graphN : undefined),
+            directed: savedBinding.directed ?? false,
+            noEdge: 0,
+          }),
+          error: null,
+        };
+      } catch (caught) {
+        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+      }
+    }
+    if (savedBinding?.kind === 'tree') {
+      try {
+        return {
+          binding: treeBindingFromTrace(trace, player.index, {
+            entry: 'editor',
+            runId,
+            variable: savedBinding.variable,
+            leftField: savedBinding.leftField,
+            rightField: savedBinding.rightField,
+          }),
+          error: null,
+        };
+      } catch (caught) {
+        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
+      }
+    }
     const treePanel = panels.find((panel) => panel.kind === 'tree');
     if (treePanel) {
       try {
@@ -241,6 +280,21 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const output = useMemo(() => (trace ? outputAt(trace.steps, player.index) : ''), [trace, player.index]);
   const [showFinalOutput, setShowFinalOutput] = useState(false);
+  const saveCurrentBinding = useCallback(() => {
+    if (!runFile || !bindingResult.binding) return;
+    const binding = bindingResult.binding;
+    const config: EditorBindingConfig =
+      binding.kind === 'graph'
+        ? { kind: 'graph', variable: binding.variable, n: binding.n, directed: binding.directed, start: 0 }
+        : {
+            kind: 'tree',
+            variable: binding.variable,
+            leftField: binding.leftField,
+            rightField: binding.rightField,
+          };
+    saveEditorBinding(project.name, runFile.id, config);
+    setSavedBinding(config);
+  }, [bindingResult.binding, project.name, runFile]);
   useEffect(() => setShowFinalOutput(false), [trace]);
   const displayOutput = showFinalOutput && trace?.output !== undefined ? trace.output : output;
   const keyframes = useMemo(() => (trace ? buildKeyframes(trace.steps) : []), [trace]);
@@ -1113,6 +1167,9 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
               error={bindingResult.error}
               title="编辑器入口 · 工程结构绑定"
             />
+            <button type="button" className="mini-btn" onClick={saveCurrentBinding} disabled={!bindingResult.binding}>
+              {savedBinding ? '重新保存结构配置' : '保存结构配置'}
+            </button>
             </>
           ) : (
             <EmptyState

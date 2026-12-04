@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { getAlgorithm } from '@content/catalog/registry';
 import { PROBLEM_MAP } from '@content/problems';
 import { runC } from '@engine/cinterp';
-import { graphBindingFromTrace, treeBindingFromTrace } from '@shared/binding';
+import { bindingScene, graphBindingFromTrace, treeBindingFromTrace } from '@shared/binding';
 
-const GRAPH_INPUT = '3 3\n0 1 10\n1 2 15\n0 2 30';
+const GRAPH_INPUT = '4 3\n0 1 1\n1 2 1\n0 2 1';
 
 function traceFor(files: Record<string, string>, entry: string, stdin: string) {
   return runC({
@@ -21,7 +21,7 @@ function topology(trace: ReturnType<typeof traceFor>, entry: 'course' | 'editor'
     entry,
     runId,
     variable: 'G',
-    n: 3,
+    n: 4,
     directed: false,
     noEdge: 0,
   });
@@ -41,7 +41,7 @@ describe('三入口同一张图的数据一致性', () => {
   it('课程、题库、编辑器使用同一 3 点 3 边图，节点/边/方向一致', () => {
     const courseMeta = getAlgorithm('graph/adj-matrix')!;
     const course = traceFor(courseMeta.files, courseMeta.entry, GRAPH_INPUT);
-    const problem = PROBLEM_MAP.get('eoj-1817')!;
+    const problem = PROBLEM_MAP.get('eoj-1816')!;
     const problemTrace = traceFor({ 'main.cpp': problem.solution!.code }, 'main.cpp', problem.samples[0].input);
     const editor = traceFor(courseMeta.files, courseMeta.entry, GRAPH_INPUT);
 
@@ -49,11 +49,14 @@ describe('三入口同一张图的数据一致性', () => {
     const problemTopology = topology(problemTrace, 'problem', 'problem-3', 'problem');
     const editorTopology = topology(editor, 'editor', 'editor-3', 'course');
 
-    expect(courseTopology.nodes).toEqual(['0', '1', '2']);
+    expect(courseTopology.nodes).toEqual(['0', '1', '2', '3']);
     expect(problemTopology.nodes).toEqual(courseTopology.nodes);
     expect(editorTopology.nodes).toEqual(courseTopology.nodes);
     expect(problemTopology.edges).toEqual(courseTopology.edges);
     expect(editorTopology.edges).toEqual(courseTopology.edges);
+    expect(courseTopology.edges.some((edge) => edge.startsWith('3-') || edge.endsWith('-3:1'))).toBe(false);
+    expect(problemTopology.nodes).toContain('3');
+    expect(editorTopology.nodes).toContain('3');
     expect(problemTopology.directed).toBe(false);
     expect(editorTopology.directed).toBe(false);
     expect(new Set([courseTopology.runId, problemTopology.runId, editorTopology.runId]).size).toBe(3);
@@ -96,5 +99,44 @@ it('课程、题库、编辑器使用同一棵 3 节点指针树，根/左右一
     expect(editorTree.right).toBe('2');
     expect(editorTree.nodes).toBe(3);
     expect(new Set([courseTree.runId, problemTree.runId, editorTree.runId]).size).toBe(3);
+  });
+
+  it('同一 run 内前进后退 stepId 稳定，拓扑不变时 Scene 不漂移', () => {
+    const graphMeta = getAlgorithm('graph/adj-matrix')!;
+    const graphTrace = traceFor(graphMeta.files, graphMeta.entry, GRAPH_INPUT);
+    const graphAt = (index: number) =>
+      graphBindingFromTrace(graphTrace, index, {
+        entry: 'course',
+        runId: 'stable-graph',
+        variable: 'G',
+        n: 3,
+        directed: false,
+        noEdge: 0,
+      });
+    const graphA = graphAt(80);
+    const graphB = graphAt(85);
+    const graphBack = graphAt(80);
+    expect(graphA.source.stepId).toBe('stable-graph:80');
+    expect(graphB.source.stepId).toBe('stable-graph:85');
+    expect(graphBack.source.stepId).toBe(graphA.source.stepId);
+    expect(JSON.stringify(bindingScene(graphBack))).toBe(JSON.stringify(bindingScene(graphA)));
+
+    const treeMeta = getAlgorithm('tree/inorder')!;
+    const treeTrace = traceFor(treeMeta.files, treeMeta.entry, '1 -1 2 3 -1 -1 -1');
+    const treeAt = (index: number) =>
+      treeBindingFromTrace(treeTrace, index, {
+        entry: 'course',
+        runId: 'stable-tree',
+        variable: 'root',
+        leftField: 'lchild',
+        rightField: 'rchild',
+      });
+    const treeEnd = treeTrace.steps.length - 1;
+    const treeA = treeAt(treeEnd);
+    const treeB = treeAt(treeEnd - 8);
+    const treeBack = treeAt(treeEnd - 8);
+    expect(treeBack.source.stepId).toBe(treeB.source.stepId);
+    expect(JSON.stringify(bindingScene(treeBack))).toBe(JSON.stringify(bindingScene(treeB)));
+    expect(treeA.source.runId).toBe(treeB.source.runId);
   });
 });

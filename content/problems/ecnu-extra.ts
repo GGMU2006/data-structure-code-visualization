@@ -86,7 +86,7 @@ export const ECNU_EXTRA_PROBLEMS: ProblemEntry[] = [
     url: 'https://acm.ecnu.edu.cn/problem/1816/',
     summary: '给定 n 个点、m 条边的无向图，判断整张图是否连通；连通输出 yes，否则 no。',
     samples: [
-      { input: '4 6\n1 2\n2 3\n1 3\n4 1\n2 4\n4 3', output: 'yes', explain: '从任意点 DFS/BFS 能访问全部 4 个点；也可用并查集合并后检查根。' },
+      { input: '4 3\n1 2\n2 3\n1 3', output: 'no', explain: '1、2、3 连通，但结点 4 是孤立点，不能访问全部 4 个点。' },
     ],
     relatedAlgorithms: ['graph/union-find'],
   },

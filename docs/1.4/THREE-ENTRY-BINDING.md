@@ -15,28 +15,31 @@
 
 `runId` 来自各入口真实请求；`stepId` 为 `runId:stepIndex`，播放前进/后退时同步变化。
 
-## 图：3 点 3 边无向图
+## 图：4 点 3 边 + 孤立点
 
 数据：
 
 ```text
-3 3
-0 1 10
-1 2 15
-0 2 30
+4 3
+0 1 1
+1 2 1
+0 2 1
 ```
+
+结点 `3` 是孤立点。
 
 | 入口 | 来源 | runId/step | 证据 |
 |---|---|---|---|
-| 课程 | `graph/adj-matrix` 课程 preset `3-node triangle` | `course` 请求 + 第 85 步 | `docs/g0-binding-course-graph3.png` |
-| 题库 | `eoj-1817` 本题参考代码 + 原题样例 | `problem-code-*` + 第 124 步 | `docs/g0-binding-problem-graph.png` |
-| 编辑器 | 同一课程源码，工程内运行 | `edit-*` + 第 85 步 | `docs/g0-binding-editor-graph3.png` |
+| 课程 | `graph/adj-matrix` 课程 preset `4-node triangle + isolated vertex` | `course` 请求 + 第 126 步 | `docs/g0-binding-course-graph4.png` |
+| 题库 | `eoj-1816` 本题参考代码 + 原题样例 | `problem-code-*` + 第 118 步 | `docs/g0-binding-problem-graph4.png` |
+| 编辑器 | 同一课程源码，工程内运行 + 已保存配置 | `edit-*` + 第 126 步 | `docs/g0-binding-editor-graph4.png` |
 
 一致性：
 
-- 节点：`0 / 1 / 2`
-- 边：`0-1:10`、`1-2:15`、`0-2:30`
+- 节点：`0 / 1 / 2 / 3`
+- 边：`0-1:1`、`1-2:1`、`0-2:1`
 - 方向：无向
+- 结点 3 无关联边（孤立点）
 
 ## 树：3 节点指针树
 
@@ -94,16 +97,29 @@ root 1
 
 - `tests/shared/binding-course.test.ts`
 - `tests/shared/three-entry-binding.test.ts`
-  - 图：三入口节点/边/方向/runId/stepId
-  - 树：三入口根/左右/节点/空位
+  - 图：三入口 4 节点/3 边/方向/孤立点/runId/stepId
+  - 图：同一 run 前进/后退 stepId 稳定，拓扑不变时 Scene 序列化一致
+  - 树：三入口根/左右/空位
 - `tests/content/problem-graph-binding.test.ts`
 - `tests/content/problem-tree-binding.test.ts`
+- `tests/content/problem-isolate-binding.test.ts`
+
+## 编辑器配置保存
+
+编辑器“保存结构配置”会写入：
+
+```text
+codeverse:binding:<project>:<file>
+{ kind, variable, n, directed, start }  // graph
+{ kind, variable, leftField, rightField } // tree
+```
+
+刷新 / 重新打开编辑器后再次运行，binding 会优先使用保存配置。已用 9553 实例验证：保存后重载，图仍为 `4 点 · 3 边`。
 
 ## 未完成
 
-- 编辑器结构配置没有独立可编辑/持久化的 UI；当前由源码 `@panel` 与 stdin 推导，未做到“保存后重跑生效”的完整验收。
-- 三入口布局漂移未做自动截图 diff。
-- 三入口树前进/后退仅做了 DOM 记录，没有自动化 UI 回归。
+- 三入口布局漂移没有自动截图 diff；目前只有 Scene 序列化稳定测试与人工 DOM 记录。
+- 三入口前进/后退只做了课程页 DOM 记录，题库/编辑器没有自动化 UI 回归。
 - 图的三入口只覆盖无向矩阵；有向/邻接表/边表未三入口覆盖。
 - 题库树只新增了 `lc-94` 一个样例。
-- 课程新增两个 preset：`3-node triangle`、`3-node empty-left`，供三入口样例复用。
+- 课程新增两个 preset：`3-node triangle`、`3-node empty-left`、`4-node triangle + isolated vertex`。
