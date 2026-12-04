@@ -33,10 +33,10 @@
 
 ### 3. 60 份程序执行基线
 
-- `tests/oj-compat/probes.ts`：48 份课程程序 + 12 份现代 STL/lambda/struct 最小程序，共 60 份。
-- `tests/oj-compat/course-probes.test.ts`：g++ 17 编译、真实 stdin、逐行比较默认输出，全部通过。
+- `tests/oj-compat/probes.ts`：48 份课程程序（按 11 个分类配额抽取）+ 12 份现代 STL/lambda/struct 最小程序，共 60 份。
+- `tests/oj-compat/course-probes.test.ts`：g++ 17 编译、真实 stdin、逐行比较默认输出，全部通过；断言覆盖 linear/stack-queue/array-string/tree/graph/search/sort/dp/greedy/backtracking/advanced，且 DP/排序/查找均纳入。
 - 现代探针覆盖 pair、map<string,vector>、set、stack、queue、priority_queue、struct 比较器、stable_sort、tuple、bitset、stringstream、array。
-- 注意：这 60 份不是最终 300 份常见 OJ 程序；覆盖偏向课程分类前段，DP/排序/查找等尚未按题型分层抽样，也没有留出集。
+- 注意：这 60 份不是最终 300 份常见 OJ 程序；没有独立留出集，每组仍只跑默认输入。
 - `linear/static-list` 已把 `data`/`next` 改名为 `values`/`nxt`，同步修正 `meta.ts`/`explain.md`；新增 `tests/content/static-list-naming.test.ts` 防止讲解与代码再次脱节。
 
 ### 3.1 原生快照到 Trace
@@ -68,7 +68,7 @@
 | 1000 元素 vector（5 次） | min/median/max 362/394/429 ms，1001 children |
 | 200 点 / 200 边图布局（5 次） | 0/0/1 ms |
 | 127 节点树布局（5 次） | 0/1/1 ms |
-| 60 份程序 g++ 编译+运行 | 约 41–74 s（机器负载相关） |
+| 60 份程序 g++ 编译+运行 | 约 39–74 s（机器负载相关） |
 | 50×50 取消（发起后 10 ms 取消） | 约 90 ms 收到“已取消执行” |
 
 这些是原型测量，不是完整应用首帧、RSS、取消延迟或 1000 停点验收。

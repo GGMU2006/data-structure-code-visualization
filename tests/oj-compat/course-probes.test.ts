@@ -13,6 +13,11 @@ describe.skipIf(!hasGxx())('G0 60 份程序执行基线', () => {
   it('全部程序用 GNU C++17 编译并运行默认输入', () => {
     expect(G0_PROBES).toHaveLength(60);
     expect(G0_PROBES.filter((probe) => probe.sourceKind === 'modern')).toHaveLength(12);
+    const categories = new Set(G0_PROBES.filter((probe) => probe.sourceKind === 'course').map((probe) => probe.category));
+    expect(categories).toEqual(new Set(['linear', 'stack-queue', 'array-string', 'tree', 'graph', 'search', 'sort', 'dp', 'greedy', 'backtracking', 'advanced']));
+    for (const category of ['dp', 'sort', 'search']) {
+      expect(G0_PROBES.some((probe) => probe.category === category)).toBe(true);
+    }
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-probes-'));
     const failures: Array<{ id: string; stage: string; message: string }> = [];
     try {

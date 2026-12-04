@@ -11,19 +11,37 @@ export interface G0Probe {
   expectedOutput: string;
 }
 
-const COURSE = ALGORITHMS.slice(0, 48).map((meta) => {
-    const preset = meta.input?.presets[meta.input.defaultIndex ?? 0];
-    return {
-      id: meta.id,
-      title: meta.title,
-      category: meta.category,
-      sourceKind: 'course' as const,
-      entry: meta.entry,
-      files: meta.files,
-      stdin: preset?.text ?? '',
-      expectedOutput: meta.expectedOutput ?? '',
-    };
-  });
+const QUOTA: Record<string, number> = {
+  linear: 6,
+  'stack-queue': 4,
+  'array-string': 5,
+  tree: 5,
+  graph: 5,
+  search: 3,
+  sort: 5,
+  dp: 6,
+  greedy: 4,
+  backtracking: 3,
+  advanced: 2,
+};
+
+const COURSE = Object.entries(QUOTA).flatMap(([category, count]) =>
+  ALGORITHMS.filter((meta) => meta.category === category)
+    .slice(0, count)
+    .map((meta) => {
+      const preset = meta.input?.presets[meta.input.defaultIndex ?? 0];
+      return {
+        id: meta.id,
+        title: meta.title,
+        category: meta.category,
+        sourceKind: 'course' as const,
+        entry: meta.entry,
+        files: meta.files,
+        stdin: preset?.text ?? '',
+        expectedOutput: meta.expectedOutput ?? '',
+      };
+    }),
+);
 
 function modern(
   id: string,
