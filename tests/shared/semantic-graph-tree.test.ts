@@ -84,10 +84,10 @@ describe('G0 树两种表示归一', () => {
   const records = [
     { id: 0, value: 1, left: 1, right: 2 },
     { id: 1, value: 2, left: 3, right: null },
-    { id: 2, value: 3, left: null, right: null },
+    { id: 2, value: 2, left: null, right: null },
     { id: 3, value: 4, left: null, right: null },
   ];
-  const values = [1, 2, 3, 4];
+  const values = [1, 2, 2, 4];
   const left = [1, 3, -1, -1];
   const right = [2, -1, -1, -1];
 
@@ -101,6 +101,14 @@ describe('G0 树两种表示归一', () => {
     );
     expect(pointer.nodes.find((node) => node.id === '2')?.left).toBeUndefined();
     expect(pointer.nodes.find((node) => node.id === '2')?.right).toBeUndefined();
+    expect(pointer.nodes.filter((node) => node.label === '2')).toHaveLength(2);
+  });
+
+  it('1 起点的节点池保留真实下标和左右关系', () => {
+    const tree = treeFromArrays([0, 1, 2, 3], [0, 2, -1, -1], [0, 3, -1, -1], 4, 1, { base: 1 });
+    expect(tree.roots).toEqual(['1']);
+    expect(tree.nodes.map((node) => node.id)).toEqual(['1', '2', '3']);
+    expect(tree.nodes.find((node) => node.id === '1')).toMatchObject({ label: '1', left: '2', right: '3' });
   });
 
   it('合法 0/负值不被当成空孩子；空树与单根可表达', () => {

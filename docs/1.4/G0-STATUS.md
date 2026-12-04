@@ -4,7 +4,7 @@
 分支：`feat/1.4-g0`
 基线：v1.3.0 / `722d1df`
 状态：**G0 受限原型已接受并冻结；G0 产品门槛未通过**
-回归基线：90 个测试文件、1306 通过、3 跳过（1309 项）；`pnpm typecheck` 通过。
+回归基线：90 个测试文件、1307 通过、3 跳过（1310 项）；`pnpm typecheck` 通过。
 
 ## 已完成
 
@@ -52,7 +52,7 @@
 
 - `shared/semantic.ts`：邻接矩阵、邻接表、边表 -> `GraphSnapshot`；指针记录、节点池数组 -> `TreeSnapshot`。
 - `shared/semanticScene.ts`：图圆环布局、树分层布局，三表示生成同一最小场景。
-- `tests/shared/semantic-graph-tree.test.ts`：10 项通过（含树插入后的结构变化、自环/零权/负权）。
+- `tests/shared/semantic-graph-tree.test.ts`：11 项通过（含树插入后的结构变化、重复值、1 起点、自环/零权/负权）。
 - 生产图面板 `src/viz/panels/graph.ts` 已改用 semantic 适配；图/树场景共用 `SceneSvg`。
 - `G0LabPage`（`?route=g0lab`）：编辑器/教学/题库三个上下文切换，展示同一图/树模型；截图 `docs/g0-lab-0.png` 至 `g0-lab-2.png`。
 - 课程/题库/编辑器尚未统一读取 GraphBinding/TreeBinding；lab 仍是原型页。
