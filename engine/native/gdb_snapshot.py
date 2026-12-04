@@ -6,8 +6,10 @@ import re
 
 _OUT = os.environ.get('CV_OUT', 'snapshots.jsonl')
 _MAX_CHILDREN = int(os.environ.get('CV_MAX_CHILDREN', '64'))
-_MAX_DEPTH = int(os.environ.get('CV_MAX_DEPTH', '4'))
+_MAX_DEPTH = int(os.environ.get('CV_MAX_DEPTH', '8'))
 _MAX_DISPLAY = int(os.environ.get('CV_MAX_DISPLAY', '600'))
+_MAX_SNAPSHOTS = int(os.environ.get('CV_MAX_SNAPSHOTS', '6000'))
+_WRITTEN = 0
 
 
 def scalar(value):
@@ -162,6 +164,9 @@ def encode(value, depth=0, seen=None):
 
 
 def snapshot():
+    global _WRITTEN
+    if _WRITTEN >= _MAX_SNAPSHOTS:
+        return
     frame = gdb.selected_frame()
     sal = frame.find_sal()
     line = sal.line if sal is not None and sal.line else 0
@@ -192,3 +197,4 @@ def snapshot():
     }
     with open(_OUT, 'a', encoding='utf-8') as output:
         output.write(json.dumps(record, ensure_ascii=False) + '\n')
+    _WRITTEN += 1

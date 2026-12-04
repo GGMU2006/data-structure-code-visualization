@@ -80,17 +80,20 @@ function numeric(value: Val | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
-  const view = createTraceView(trace);
+function variableAt(trace: Trace, index: number, name: string) {
   const step = trace.steps[index];
-  const variable = step?.frames
+  return step?.frames
     .slice()
     .reverse()
     .flatMap((frame) => frame.vars)
     .find((item) => item.name === name);
+}
+
+function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
+  const variable = variableAt(trace, index, name);
   if (!variable) return undefined;
   if (variable.val.k !== 'ref') return undefined;
-  return view.objectAt(index).get(variable.val.id);
+  return createTraceView(trace).objectAt(index).get(variable.val.id);
 }
 
 function latestVariableObject(trace: Trace, index: number, name: string): { index: number; obj: Obj } | undefined {
@@ -122,6 +125,16 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       Array.from({ length: n }, (_, col) => numeric(rows[row]?.[col])),
     );
     if (matrix.length === 0) throw new Error(`第 ${index} 步 ${variable} 不是矩阵`);
+    const snapshot = graphFromMatrix(matrix, n, {
+      directed,
+      zeroIsEdge: options.zeroIsEdge ?? false,
+      noEdge: options.noEdge ?? 0,
+      selfLoops: options.selfLoops ?? false,
+    });
+    for (const edge of snapshot.edges) {
+      const raw = rows[Number(edge.source)]?.[Number(edge.target)];
+      if (raw?.k === 'prim') edge.weight = { text: raw.v, available: true };
+    }
     return {
       kind: 'graph',
       source,
@@ -132,19 +145,16 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       zeroIsEdge: options.zeroIsEdge ?? false,
       noEdge: options.noEdge ?? 0,
       selfLoops: options.selfLoops ?? false,
-      snapshot: graphFromMatrix(matrix, n, {
-        directed,
-        zeroIsEdge: options.zeroIsEdge ?? false,
-        noEdge: options.noEdge ?? 0,
-        selfLoops: options.selfLoops ?? false,
-      }),
+      snapshot,
     };
   }
   if (representation === 'adjList') {
     const rows = obj.rows ?? [];
     const n = options.n ?? rows.length;
     const adj = Array.from({ length: n }, (_, row) =>
-      (rows[row] ?? []).map((value, col): [number, number] => [col, numeric(value)]).filter(([to]) => to < n),
+      (rows[row] ?? [])
+        .map((value): [number, number] => [numeric(value), 1])
+        .filter(([to]) => to >= 0 && to < n),
     );
     return {
       kind: 'graph',
@@ -165,14 +175,21 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
     .filter((edge): edge is Obj => Boolean(edge?.fields))
     .map((edge) => {
       const fields = edge.fields ?? {};
+      const weightField = options.wField ? fields[options.wField] : undefined;
       return {
         from: numeric(fields[options.uField ?? 'u']),
         to: numeric(fields[options.vField ?? 'v']),
-        weight: options.wField && fields[options.wField] ? numeric(fields[options.wField]) : undefined,
+        weight: weightField ? numeric(weightField) : undefined,
+        weightText: weightField?.k === 'prim' ? weightField.v : undefined,
       };
     });
   const maxNode = records.reduce((max, edge) => Math.max(max, edge.from, edge.to), -1);
   const n = options.n ?? maxNode + 1;
+  const snapshot = graphFromEdgeList(records, n, { directed, selfLoops: options.selfLoops ?? false });
+  for (const edge of snapshot.edges) {
+    const record = records.find((item) => String(item.from) === edge.source && String(item.to) === edge.target);
+    if (record?.weightText !== undefined) edge.weight = { text: record.weightText, available: true };
+  }
   return {
     kind: 'graph',
     source,
@@ -183,12 +200,25 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
     zeroIsEdge: options.zeroIsEdge ?? false,
     noEdge: options.noEdge ?? 0,
     selfLoops: options.selfLoops ?? false,
-    snapshot: graphFromEdgeList(records, n, { directed, selfLoops: options.selfLoops ?? false }),
+    snapshot,
   };
 }
 
 export function treeBindingFromTrace(trace: Trace, index: number, options: TreeBindingOptions): TreeBinding {
   const variable = options.variable;
+  const requested = variableAt(trace, index, variable);
+  const bindingId = options.bindingId ?? `tree:${variable}`;
+  if (requested && requested.val.k !== 'ref') {
+    return {
+      kind: 'tree',
+      source: graphSource(options.runId, index, options.entry, bindingId, options.origin ?? 'trace'),
+      variable,
+      leftField: options.leftField ?? 'left',
+      rightField: options.rightField ?? 'right',
+      rootId: '',
+      snapshot: treeFromRecords([]),
+    };
+  }
   const resolved = latestVariableObject(trace, index, variable);
   if (!resolved) throw new Error(`第 ${index} 步找不到树根 ${variable}`);
   const root = resolved.obj;
@@ -221,7 +251,6 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
   };
   const rootId = walk(root);
   if (rootId === null) throw new Error(`第 ${index} 步 ${variable} 的树根为空`);
-  const bindingId = options.bindingId ?? `tree:${variable}`;
   return {
     kind: 'tree',
     source: graphSource(options.runId, resolvedIndex, options.entry, bindingId, options.origin ?? 'trace'),

@@ -27,6 +27,8 @@ export interface NativeProbeResult {
   snapshots: NativeSnapshot[];
   stdout: string;
   completed: boolean;
+  recordedSnapshots: number;
+  recordingTruncated: boolean;
   compileMs: number;
   gdbMs: number;
   compiler: string;
@@ -84,8 +86,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
   const gxx = options.gxxPath ?? process.env.CODEVERSE_GXX ?? 'g++';
   const gdb = options.gdbPath ?? process.env.CODEVERSE_GDB ?? 'gdb';
   const timeoutMs = options.timeoutMs ?? 20_000;
-  const maxSnapshots = options.maxSnapshots ?? 200;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-native-'));
+  const maxSnapshots = options.maxSnapshots ?? 200;  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-native-'));
   try {
     const sourcePath = path.join(dir, 'main.cpp');
     const exePath = path.join(dir, process.platform === 'win32' ? 'main.exe' : 'main');
@@ -145,6 +146,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
       CV_OUT: snapshotPath,
       CV_MAX_CHILDREN: String(options.maxChildren ?? 64),
       CV_MAX_DEPTH: String(options.maxDepth ?? 8),
+      CV_MAX_SNAPSHOTS: String(maxSnapshots),
     };
     const gdbStart = Date.now();
     const debug = spawnSync(gdb, ['--batch', '-nx', '-x', gdbCommands, path.basename(exePath)], {
@@ -157,16 +159,19 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
     if (debug.status !== 0 && !fs.existsSync(snapshotPath)) {
       throw new Error(`GDB 采集失败：${(debug.stderr || debug.stdout || '').slice(0, 2000)}`);
     }
-    const snapshots = fs
+    const rawLines = fs
       .readFileSync(snapshotPath, 'utf8')
       .split(/\r?\n/)
-      .filter(Boolean)
+      .filter(Boolean);
+    const snapshots = rawLines
       .slice(0, maxSnapshots)
       .map((line) => JSON.parse(line) as NativeSnapshot);
     return {
       snapshots,
       stdout: fs.existsSync(stdoutPath) ? fs.readFileSync(stdoutPath, 'utf8') : '',
       completed: debug.status === 0,
+      recordedSnapshots: rawLines.length,
+      recordingTruncated: rawLines.length >= maxSnapshots,
       compileMs,
       gdbMs,
       compiler: commandVersion(gxx, ['--version']),

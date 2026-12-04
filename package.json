@@ -27,7 +27,8 @@
     "smoke": "node scripts/smoke-screens.mjs",
     "icon": "electron scripts/make-icon.mjs",
     "dist": "node scripts/build.mjs && electron-builder --win nsis portable",
-    "e2e:variant": "node scripts/check-variant-e2e.mjs"
+    "e2e:variant": "node scripts/check-variant-e2e.mjs",
+    "test:native": "vitest run --config vitest.native.config.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "5.3.0",
