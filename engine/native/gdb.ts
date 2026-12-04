@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export interface NativeValue {
   name: string;
   value: {
-    kind: 'scalar' | 'pretty' | 'struct' | 'truncated';
+    kind: 'scalar' | 'pretty' | 'struct' | 'truncated' | 'unavailable';
     type: string;
     value?: string;
     display?: string;

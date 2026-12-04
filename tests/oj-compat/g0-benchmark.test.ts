@@ -45,10 +45,17 @@ int main(){
       loopSnapshots = loop.snapshots.length;
       const container = probeNative(containerSource, { maxSnapshots: 40, maxChildren: 1001 });
       containerRuns.push(container.gdbMs);
-      containerChildren =
-        container.snapshots
-          .flatMap((snapshot) => snapshot.locals)
-          .find((local) => local.name === 'a' && (local.value.children?.length ?? 0) > 100)?.value.children?.length ?? 0;
+      const initialized = container.snapshots
+        .flatMap((snapshot) => snapshot.locals)
+        .find(
+          (local) =>
+            local.name === 'a' &&
+            local.value.kind === 'pretty' &&
+            (local.value.children?.length ?? 0) === 1000 &&
+            local.value.truncatedChildren === false,
+        )?.value;
+      containerChildren = initialized?.children?.length ?? 0;
+      expect(initialized, '初始化后的 vector 应有 1000 个可读元素').toBeDefined();
     }
     const graph = graphFromAdjList(
       Array.from({ length: 200 }, (_, index) => [[(index + 1) % 200, 1] as [number, number]]),
@@ -81,6 +88,6 @@ int main(){
       }),
     );
     expect(loopSnapshots).toBeGreaterThan(0);
-    expect(containerChildren).toBeGreaterThanOrEqual(1000);
+    expect(containerChildren).toBe(1000);
   }, 180_000);
 });

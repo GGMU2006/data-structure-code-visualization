@@ -2,6 +2,7 @@ import gdb
 import itertools
 import json
 import os
+import re
 
 _OUT = os.environ.get('CV_OUT', 'snapshots.jsonl')
 _MAX_CHILDREN = int(os.environ.get('CV_MAX_CHILDREN', '64'))
@@ -33,14 +34,31 @@ def encode(value, depth=0):
     except Exception:
         visualizer = None
     if visualizer is not None:
+        length_match = re.search(r'length (-?\d+)', display)
+        if length_match and int(length_match.group(1)) < 0:
+            return {
+                'kind': 'unavailable',
+                'type': str(value.type),
+                'display': '<unavailable: uninitialized or invalid container>',
+            }
         try:
             children = list(itertools.islice(visualizer.children(), _MAX_CHILDREN + 1))
         except Exception:
             children = []
         encoded = []
+        unreadable = 0
         for child in children[:_MAX_CHILDREN]:
             name = str(child[0])
-            encoded.append({'name': name, 'value': encode(child[1], depth + 1)})
+            child_value = encode(child[1], depth + 1)
+            if child_value.get('kind') == 'unavailable' or '<unreadable' in str(child_value.get('display', '')):
+                unreadable += 1
+            encoded.append({'name': name, 'value': child_value})
+        if unreadable > 0:
+            return {
+                'kind': 'unavailable',
+                'type': str(value.type),
+                'display': f'<unavailable: {unreadable} unreadable children>',
+            }
         return {
             'kind': 'pretty',
             'type': str(value.type),

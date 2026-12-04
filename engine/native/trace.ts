@@ -64,6 +64,16 @@ export function traceFromNativeSnapshots(
 
   function buildObject(id: number, name: string, value: NativeValue['value']): Obj {
     const type = value.type;
+    if (value.kind === 'unavailable') {
+      return {
+        id,
+        ver: objects.get(name)?.version ?? 1,
+        kind: 'scalar',
+        type,
+        elems: [prim('<unavailable>', type)],
+        alive: true,
+      };
+    }
     if (isVector(value)) {
       const children = prettyChildren(value);
       const rows = children.map((child) => prettyChildren(child.value));

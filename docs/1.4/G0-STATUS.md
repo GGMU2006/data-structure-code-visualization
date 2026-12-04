@@ -65,7 +65,7 @@
 |---|---:|
 | 种子 A/B/C 单次原生采集 | 约 1.8–2.9 s |
 | 100 次循环停点（5 次） | min/median/max 297/315/328 ms，104 snapshots |
-| 1000 元素 vector（5 次） | min/median/max 362/394/429 ms，1001 children |
+| 1000 元素 vector（5 次） | min/median/max 369/382/384 ms，初始化后有 1000 个可读 children，truncatedChildren=false |
 | 200 点 / 200 边图布局（5 次） | 0/0/1 ms |
 | 127 节点树布局（5 次） | 0/1/1 ms |
 | 60 份程序 g++ 编译+运行 | 约 39–74 s（机器负载相关） |
@@ -87,7 +87,7 @@
 复核后已修：
 
 - `static-list` 的 `data/next` -> `values/nxt` 已同步到 meta/explain，并加防回归测试。
-- `maxSnapshots` 与 `maxChildren` 已拆开，1000 元素不再被 300 上限截断。
+- `maxSnapshots` 与 `maxChildren` 已拆开，1000 元素不再被 300 上限截断；编码器把初始化前/不可读容器标为 `unavailable`，不再返回 N 个错误占位。
 - Native Trace 只把变化对象标 dirty，变量消失进入 removed，completed 不再恒真。
 - 生产图面板支持 `loops`/`n` 选项；边表无 n 时仍保留最大编号+1 兼容推断。
 
