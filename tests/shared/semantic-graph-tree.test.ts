@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { graphFromAdjList, graphFromEdgeList, graphFromMatrix, treeFromArrays, treeFromRecords } from '@shared/semantic';
+import { graphScene, treeScene } from '@shared/semanticScene';
 
 describe('G0 图三表示归一', () => {
   const INF = Number.MAX_SAFE_INTEGER;
@@ -47,6 +48,21 @@ describe('G0 图三表示归一', () => {
     expect(graph.edges).toHaveLength(0);
     expect(graph.diagnostics[0]).toContain('越界');
   });
+
+  it('三种表示生成同一最小图场景', () => {
+    const scenes = [
+      graphScene(graphFromMatrix(matrix, 4, { directed: true, noEdge: 0 })),
+      graphScene(graphFromAdjList(adjacency, 4, { directed: true })),
+      graphScene(graphFromEdgeList(edges, 4, { directed: true })),
+    ];
+    const shape = scenes.map((scene) => ({
+      nodes: scene.nodes.map((node) => [node.id, node.label, node.sub]),
+      edges: scene.edges.map((edge) => [edge.from, edge.to, edge.shape, edge.label]),
+    }));
+    expect(shape[1]).toEqual(shape[0]);
+    expect(shape[2]).toEqual(shape[0]);
+    expect(scenes[0].edges.every((edge) => edge.shape === 'arrow')).toBe(true);
+  });
 });
 
 describe('G0 树两种表示归一', () => {
@@ -90,5 +106,17 @@ describe('G0 树两种表示归一', () => {
     const missing = treeFromRecords([{ id: 0, value: 1, left: 8 }]);
     expect(missing.diagnostics[0]).toContain('不存在');
     expect(missing.complete).toBe(false);
+  });
+
+  it('指针树与节点池数组生成同一树场景', () => {
+    const a = treeScene(treeFromRecords(records));
+    const b = treeScene(treeFromArrays(values, left, right, 4, 0));
+    expect(b.nodes.map((node) => [node.id, node.label, node.sub])).toEqual(
+      a.nodes.map((node) => [node.id, node.label, node.sub]),
+    );
+    expect(b.edges.map((edge) => [edge.from, edge.to, edge.label])).toEqual(
+      a.edges.map((edge) => [edge.from, edge.to, edge.label]),
+    );
+    expect(a.edges.map((edge) => edge.label)).toEqual(expect.arrayContaining(['L', 'R']));
   });
 });

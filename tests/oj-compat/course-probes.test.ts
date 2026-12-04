@@ -3,22 +3,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COURSE_PROBES } from './probes';
+import { G0_PROBES } from './probes';
 
 function hasGxx(): boolean {
   return spawnSync('g++', ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
 }
 
-describe.skipIf(!hasGxx())('G0 60 份课程程序执行基线', () => {
+describe.skipIf(!hasGxx())('G0 60 份程序执行基线', () => {
   it('全部程序用 GNU C++17 编译并运行默认输入', () => {
-    expect(COURSE_PROBES).toHaveLength(60);
+    expect(G0_PROBES).toHaveLength(60);
+    expect(G0_PROBES.filter((probe) => probe.sourceKind === 'modern')).toHaveLength(12);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-probes-'));
     const failures: Array<{ id: string; stage: string; message: string }> = [];
     try {
-      for (const probe of COURSE_PROBES) {
-        const sourcePath = path.join(dir, 'main.cpp');
-        const exePath = path.join(dir, 'main.exe');
-        fs.writeFileSync(sourcePath, probe.files[probe.entry] ?? '');
+      for (const probe of G0_PROBES) {
+        fs.writeFileSync(path.join(dir, 'main.cpp'), probe.files[probe.entry] ?? '');
         const compile = spawnSync('g++', ['-std=c++17', '-O0', '-g', 'main.cpp', '-o', 'main.exe'], {
           cwd: dir,
           encoding: 'utf8',
@@ -28,7 +27,7 @@ describe.skipIf(!hasGxx())('G0 60 份课程程序执行基线', () => {
           failures.push({ id: probe.id, stage: 'compile', message: (compile.stderr || compile.stdout).slice(0, 500) });
           continue;
         }
-        const run = spawnSync(exePath, [], {
+        const run = spawnSync(path.join(dir, 'main.exe'), [], {
           cwd: dir,
           input: probe.stdin,
           encoding: 'utf8',
@@ -38,16 +37,14 @@ describe.skipIf(!hasGxx())('G0 60 份课程程序执行基线', () => {
           failures.push({ id: probe.id, stage: 'run', message: (run.stderr || run.stdout).slice(0, 500) });
           continue;
         }
-        const expected = (probe.expectedOutput ?? '')
-          .split(/\r?\n/)
-          .map((line) => line.trimEnd())
-          .join('\n')
-          .trim();
-        const actual = (run.stdout ?? '')
-          .split(/\r?\n/)
-          .map((line) => line.trimEnd())
-          .join('\n')
-          .trim();
+        const normalize = (text: string) =>
+          text
+            .split(/\r?\n/)
+            .map((line) => line.trimEnd())
+            .join('\n')
+            .trim();
+        const expected = normalize(probe.expectedOutput);
+        const actual = normalize(run.stdout ?? '');
         if (actual !== expected) {
           failures.push({ id: probe.id, stage: 'output', message: `expected ${expected.slice(0, 120)} / actual ${actual.slice(0, 120)}` });
         }

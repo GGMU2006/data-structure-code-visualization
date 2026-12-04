@@ -1,6 +1,8 @@
 /** 图面板：邻接矩阵构图与边表构图。 */
 
 import { emptyScene, type Scene, type SceneNode } from '@shared/scene';
+import { graphFromEdgeList, graphFromMatrix } from '@shared/semantic';
+import { graphScene as semanticGraphScene } from '@shared/semanticScene';
 import { circularLayout } from '../layout';
 import { findVar, numericValue, primitiveText, deref } from '../data';
 import type { PanelContext } from '../types';
@@ -63,24 +65,19 @@ export function buildGraphMatrixPanel(ctx: PanelContext): Scene {
   const rows = obj?.rows;
   if (!rows || rows.length === 0) return { ...emptyScene(340, 130), caption: `${label} · 尚未分配` };
 
-  const count = rows.length;
+  const declared = Number(spec.options.n);
+  const n = Number.isFinite(declared) && declared > 0 ? Math.min(rows.length, declared) : rows.length;
   const directed = spec.options.directed === '1';
   const weighted = spec.options.weighted !== '0';
-  const edges: Array<{ from: number; to: number; label?: string; state?: SceneNode['state'] }> = [];
-  for (let i = 0; i < count; i += 1) {
-    for (let j = 0; j < count; j += 1) {
-      const value = numericValue(rows[i]?.[j]);
-      if (!value) continue;
-      if (!directed && j < i) continue;
-      const text = primitiveText(rows[i]?.[j]);
-      edges.push({
-        from: i,
-        to: j,
-        label: weighted && text && text !== '1' ? text : undefined,
-        state: 'idle',
-      });
-    }
+  const matrix: number[][] = [];
+  for (let i = 0; i < n; i += 1) {
+    const row: number[] = [];
+    for (let j = 0; j < n; j += 1) row.push(numericValue(rows[i]?.[j]) ?? 0);
+    matrix.push(row);
   }
+  const snapshot = graphFromMatrix(matrix, n, { directed, noEdge: 0 });
+  const scene = semanticGraphScene(snapshot);
+  if (!weighted) for (const edge of scene.edges) delete edge.label;
 
   const visitedVariable = spec.options.visited ? findVar(step, spec.options.visited) : undefined;
   const focused = new Set<number>();
@@ -90,8 +87,14 @@ export function buildGraphMatrixPanel(ctx: PanelContext): Scene {
       if (numericValue(value)) focused.add(index);
     });
   }
-
-  return graphScene(`${label} · ${count} 个顶点 · ${edges.length} 条边`, count, edges, focused);
+  for (const node of scene.nodes) {
+    const id = Number(node.id.replace('graph-node-', ''));
+    if (focused.has(id)) {
+      node.state = 'focus';
+      node.tone = 'accent';
+    }
+  }
+  return { ...scene, caption: `${label} · ${n} 个顶点 · ${snapshot.edges.length} 条边` };
 }
 
 export function buildGraphEdgesPanel(ctx: PanelContext): Scene {
@@ -106,31 +109,37 @@ export function buildGraphEdgesPanel(ctx: PanelContext): Scene {
   const stateVar = spec.options.state ? findVar(step, spec.options.state) : undefined;
   const stateObj = stateVar && stateVar.val.k === 'ref' ? objects.get(stateVar.val.id) : undefined;
 
-  const nodes = new Set<number>();
-  const rawEdges: Array<{ from: number; to: number; label?: string; state?: SceneNode['state'] }> = [];
+  const records: Array<{ from: number; to: number; weight?: number }> = [];
+  const selectedFlags: boolean[] = [];
   elems.forEach((value, index) => {
     if (value.k !== 'ref') return;
     const edge = objects.get(value.id);
     if (!edge?.fields) return;
     const fieldNames = Object.keys(edge.fields);
     const fromField = spec.options.u ?? fieldNames.find((name) => edge.fields?.[name]?.k === 'prim') ?? 'u';
-    const toField =
-      spec.options.v ?? fieldNames.filter((name) => edge.fields?.[name]?.k === 'prim' && name !== fromField)[0] ?? 'v';
-    const weightField =
-      spec.options.w ?? fieldNames.filter((name) => edge.fields?.[name]?.k === 'prim' && name !== fromField && name !== toField)[0];
+    const toField = spec.options.v ?? fieldNames.filter((name) => edge.fields?.[name]?.k === 'prim' && name !== fromField)[0] ?? 'v';
+    const weightField = spec.options.w ?? fieldNames.filter((name) => edge.fields?.[name]?.k === 'prim' && name !== fromField && name !== toField)[0];
     const from = numericValue(edge.fields[fromField]);
     const to = numericValue(edge.fields[toField]);
     if (from === undefined || to === undefined) return;
-    nodes.add(from);
-    nodes.add(to);
-    const weight = weightField ? primitiveText(edge.fields[weightField]) : undefined;
+    const weightText = weightField ? primitiveText(edge.fields[weightField]) : undefined;
+    const weight = weightText === undefined ? undefined : Number(weightText);
+    records.push({ from, to, weight: Number.isFinite(weight) ? weight : undefined });
     const selected = stateObj?.elems ? numericValue(stateObj.elems[index]) === 1 : false;
-    rawEdges.push({ from, to, label: weight, state: selected ? 'selected' : 'idle' });
+    selectedFlags.push(selected);
   });
 
-  if (nodes.size === 0) return { ...emptyScene(340, 130), caption: `${label} · 空边表` };
-  const count = Math.max(...nodes) + 1;
-  return graphScene(`${label} · ${count} 个顶点 · ${rawEdges.length} 条边`, count, rawEdges, new Set<number>());
+  if (records.length === 0) return { ...emptyScene(340, 130), caption: `${label} · 空边表` };
+  const declared = Number(spec.options.n);
+  const inferred = Math.max(...records.flatMap((edge) => [edge.from, edge.to])) + 1;
+  const n = Number.isFinite(declared) && declared > 0 ? declared : inferred;
+  const directed = spec.options.directed === '1';
+  const snapshot = graphFromEdgeList(records, n, { directed });
+  const scene = semanticGraphScene(snapshot);
+  selectedFlags.forEach((selected, index) => {
+    if (selected && scene.edges[index]) scene.edges[index].state = 'selected';
+  });
+  return { ...scene, caption: `${label} · ${n} 个顶点 · ${records.length} 条边` };
 }
 
 /** 未使用的占位，避免 tree-shake 误删 deref 导入时的类型告警。 */

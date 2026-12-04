@@ -17,7 +17,8 @@ export type Route =
   | { name: 'settings' }
   | { name: 'about' }
   | { name: 'manual' }
-  | { name: 'playground' };
+  | { name: 'playground' }
+  | { name: 'g0lab' };
 
 interface RouterValue {
   route: Route;
@@ -69,6 +70,8 @@ function initialRoute(): Route {
       return { name: 'manual' };
     case 'playground':
       return { name: 'playground' };
+    case 'g0lab':
+      return { name: 'g0lab' };
     default:
       return { name: 'home' };
   }
@@ -160,6 +163,8 @@ export function routeTitle(route: Route): string {
       return '使用说明';
     case 'playground':
       return '播放器演示';
+    case 'g0lab':
+      return 'G0 图树原型';
     default:
       return '星码';
   }

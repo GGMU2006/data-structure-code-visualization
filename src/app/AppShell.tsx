@@ -13,6 +13,7 @@ import type { AppInfo } from '@/types/global';
 import { HomePage } from '@/pages/HomePage';
 import { CatalogPage } from '@/pages/CatalogPage';
 import { AlgorithmPage } from '@/pages/AlgorithmPage';
+import { G0LabPage } from '@/pages/G0LabPage';
 import { EditorPage } from '@/pages/EditorPage';
 import { ProblemsPage } from '@/pages/ProblemsPage';
 import { ConceptsPage, ConceptPage } from '@/pages/ConceptsPage';
@@ -51,6 +52,8 @@ function Page({ route }: { route: Route }) {
       return <ManualPage />;
     case 'playground':
       return <PlaygroundPage />;
+    case 'g0lab':
+      return <G0LabPage />;
     default:
       return <HomePage />;
   }

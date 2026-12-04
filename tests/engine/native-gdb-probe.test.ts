@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { probeNative } from '@engine/native/gdb';
+import { traceFromNativeSnapshots } from '@engine/native/trace';
+import { createTraceView } from '@shared/trace';
 
 function available(command: string): boolean {
   const result = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 });
@@ -41,6 +43,14 @@ int main() {
       .find((local) => local.name === 'm' && (local.value.children?.length ?? 0) > 0)?.value;
     expect(dictionary?.kind).toBe('pretty');
     expect(dictionary?.children?.length).toBeGreaterThanOrEqual(2);
+    const trace = traceFromNativeSnapshots(result.snapshots, result.stdout);
+    expect(trace.steps.length).toBe(result.snapshots.length);
+    const view = createTraceView(trace);
+    const last = view.objectAt(trace.steps.length - 1);
+    const vectorObject = [...last.values()].find(
+      (object) => object.type.includes('std::vector') && object.kind === 'array',
+    );
+    expect(vectorObject?.elems?.map((elem) => (elem.k === 'prim' ? elem.v : ''))).toEqual(['1', '2', '3']);
   }, 30_000);
 
   it('支持批量 stdin 与真实 stdout', () => {
