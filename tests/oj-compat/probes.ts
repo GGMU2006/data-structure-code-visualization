@@ -11,9 +11,7 @@ export interface G0Probe {
   expectedOutput: string;
 }
 
-const COURSE = ALGORITHMS.filter((meta) => meta.id !== 'linear/static-list')
-  .slice(0, 48)
-  .map((meta) => {
+const COURSE = ALGORITHMS.slice(0, 48).map((meta) => {
     const preset = meta.input?.presets[meta.input.defaultIndex ?? 0];
     return {
       id: meta.id,

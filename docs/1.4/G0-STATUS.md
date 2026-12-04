@@ -36,7 +36,7 @@
 - `tests/oj-compat/probes.ts`：48 份课程程序 + 12 份现代 STL/lambda/struct 最小程序，共 60 份。
 - `tests/oj-compat/course-probes.test.ts`：g++ 17 编译、真实 stdin、逐行比较默认输出，全部通过。
 - 现代探针覆盖 pair、map<string,vector>、set、stack、queue、priority_queue、struct 比较器、stable_sort、tuple、bitset、stringstream、array。
-- 注意：这 60 份不是最终 300 份常见 OJ 程序；`linear/static-list` 因 `using namespace std` 下 `data` 与 `std::data` 歧义无法用 g++17 编译，已从这批探针排除并单列为已知问题。
+- 注意：这 60 份不是最终 300 份常见 OJ 程序；`linear/static-list` 的 `data`/`next` 与 `std::data`/`std::next` 歧义已改名为 `values`/`nxt`，现可编译并通过探针。
 
 ### 3.1 原生快照到 Trace
 
@@ -65,7 +65,7 @@
 | 1000 元素 vector 观察 | 约 382 ms，pretty children 1001 个 |
 | 200 点 / 200 边图布局 | <1 ms |
 | 127 节点树布局 | 约 1 ms |
-| 60 份程序 g++ 编译+运行 | 约 44 s |
+| 60 份程序 g++ 编译+运行 | 约 74 s |
 | 50×50 取消（发起后 10 ms 取消） | 约 90 ms 收到“已取消执行” |
 
 这些是原型测量，不是完整应用首帧、RSS、取消延迟或 1000 停点验收。

@@ -138,7 +138,7 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
       cwd: dir,
       env,
       encoding: 'utf8',
-      timeout: Math.max(timeoutMs, 30_000),
+      timeout: Math.max(timeoutMs, 60_000),
     });
     const gdbMs = Date.now() - gdbStart;
     if (debug.status !== 0 && !fs.existsSync(snapshotPath)) {
@@ -159,6 +159,10 @@ export function probeNative(source: string, options: NativeProbeOptions = {}): N
       debugger: commandVersion(gdb, ['--version']),
     };
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // Windows 上 GDB 超时后可能短暂持有临时目录；清理失败不影响采集结果。
+    }
   }
 }

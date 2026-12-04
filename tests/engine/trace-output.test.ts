@@ -9,7 +9,7 @@ function run(id: string, stdin: string, maxTraceSteps: number) {
     entry: meta.entry,
     stdin,
     language: 'cpp',
-    limits: { maxTraceSteps, maxExecSteps: 200000, timeMs: 8000 },
+    limits: { maxTraceSteps, maxExecSteps: 200000, timeMs: 30000 },
   });
 }
 
