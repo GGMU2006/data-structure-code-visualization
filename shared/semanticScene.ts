@@ -51,37 +51,20 @@ export function graphScene(snapshot: GraphSnapshot, width = 520, height = 320): 
 /** G0 共用树布局：保留根、深度和左右槽位；森林并列。 */
 export function treeScene(snapshot: TreeSnapshot, width = 520, height = 300): Scene {
   const byId = new Map(snapshot.nodes.map((node) => [node.id, node]));
-  const depth = new Map<string, number>();
-  const order: string[] = [];
-  const visiting = new Set<string>();
-  function walk(id: string, level: number): void {
-    if (visiting.has(id) || !byId.has(id)) return;
-    visiting.add(id);
-    depth.set(id, level);
-    const node = byId.get(id)!;
-    order.push(id);
-    if (node.left) walk(node.left, level + 1);
-    if (node.right) walk(node.right, level + 1);
-    for (const child of node.children ?? []) walk(child, level + 1);
-    visiting.delete(id);
-  }
-  for (const root of snapshot.roots) walk(root, 0);
-  const maxDepth = Math.max(0, ...depth.values());
-  const levelCounts = new Map<number, number>();
-  const nodes: SceneNode[] = [];
   const positions = new Map<string, SceneNode>();
-  for (const id of order) {
-    const node = byId.get(id)!;
-    const level = depth.get(id) ?? 0;
-    const index = levelCounts.get(level) ?? 0;
-    levelCounts.set(level, index + 1);
-    const countAtLevel = snapshot.nodes.filter((item) => depth.get(item.id) === level).length || 1;
-    const gap = width / (countAtLevel + 1);
+  const nodes: SceneNode[] = [];
+  let maxDepth = 0;
+  function place(id: string, startX: number, endX: number, level: number, seen: Set<string>): void {
+    const node = byId.get(id);
+    if (!node || seen.has(id)) return;
+    seen.add(id);
+    maxDepth = Math.max(maxDepth, level);
+    const x = (startX + endX) / 2;
     const item: SceneNode = {
       id: `tree-node-${id}`,
       shape: 'node',
-      x: gap * (index + 1) - 22,
-      y: 32 + (height - 64) * (maxDepth === 0 ? 0 : level / maxDepth) - 14,
+      x: x - 22,
+      y: 32 + level * 88 - 14,
       w: 44,
       h: 28,
       label: node.label,
@@ -89,7 +72,22 @@ export function treeScene(snapshot: TreeSnapshot, width = 520, height = 300): Sc
     };
     nodes.push(item);
     positions.set(id, item);
+    const left = node.left ? byId.get(node.left) : undefined;
+    const right = node.right ? byId.get(node.right) : undefined;
+    const children = node.children ?? [];
+    if (left || right || children.length > 0) {
+      if (left) place(left.id, startX, x, level + 1, seen);
+      if (right) place(right.id, x, endX, level + 1, seen);
+      children.forEach((child, index) => place(child, startX + ((endX - startX) / children.length) * index, startX + ((endX - startX) / children.length) * (index + 1), level + 1, seen));
+    }
+    seen.delete(id);
   }
+  const roots = snapshot.roots.length > 0 ? snapshot.roots : [];
+  roots.forEach((root, index) => {
+    const span = width / Math.max(1, roots.length);
+    place(root, span * index, span * (index + 1), 0, new Set());
+  });
+  const computedHeight = Math.max(300, 64 + maxDepth * 88);
   const edges: SceneEdge[] = [];
   for (const node of byId.values()) {
     const from = positions.get(node.id);
@@ -106,7 +104,7 @@ export function treeScene(snapshot: TreeSnapshot, width = 520, height = 300): Sc
   }
   return {
     width,
-    height,
+    height: computedHeight,
     nodes,
     edges,
     caption: snapshot.complete ? `${snapshot.nodes.length} 节点` : '部分树',

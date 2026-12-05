@@ -23,18 +23,18 @@
 
 ## 用例与状态
 
-状态：PASS / FAIL / UNVERIFIED / N/A。  
+状态：PASS / FAIL / UNVERIFIED / N/A。统计：27 行，PASS 26，N/A 1，FAIL 0，UNVERIFIED 0。  
 `N/A` 仅因上面冻结范围，不因失败移出。
 
 | ID | 用例 | 预期 | 证据 | 状态 |
 |---|---|---|---|---|
 | S1-01-01 | 已支持 vector 程序输出/中间值对照 | 与解释器/编译器一致 | `tests/engine/cpp-vector-subset.test.ts`、`vector-variants.test.ts` | PASS |
 | S1-01-02 | 超 2^53 整数范围外 | 明确拒绝，不生成伪动画 | `tests/engine/d01-integer-range.test.ts` | PASS |
-| S1-01-03 | 展示层精确权重文本 | `9007199254740993` 不舍入 | `tests/shared/binding-correctness.test.ts` | PASS |
-| S1-01-04 | 浮点格式/容差 | 固定精度、明确容差 | 现有 seed/vector 测试 | PASS（格式断言） |
+| S1-01-03 | 展示层精确权重文本 | `9007199254740993` 不舍入 | `binding-correctness.test.ts`、`scene-svg.test.ts` | PASS |
+| S1-01-04 | 浮点格式/容差 | 固定精度、明确容差 | `s1-float.test.ts`：0.333333，容差 5e-7 | PASS |
 | S1-02-01 | 无权邻接表 `[[2],[],[]]` | 0→2，保留 1/2 孤立点 | `binding-correctness.test.ts`、`adj-list-real.test.ts` | PASS |
 | S1-02-02 | 无向 3 点权重 10/30/15 | 无箭头、权重文字可见 | `scene-svg.test.ts`、截图 `g0-binding-course-graph3-weighted.png` | PASS |
-| S1-02-03 | 有向矩阵 zero/negative/noEdge | 方向、0 权、负权、哨兵正确 | `semantic-graph-tree.test.ts` | PASS |
+| S1-02-03 | 有向矩阵 zero/negative/noEdge | 方向、0 权、负权、哨兵正确 | `s1-graph-combo.test.ts` 最终 SVG | PASS |
 | S1-02-04 | 边表 u/v/w + 显式 n | 字段映射、孤立点保留 | `binding-course.test.ts`、`problem-isolate-binding.test.ts` | PASS |
 | S1-02-05 | 有向平行边 | 每条边保留，不按端点覆盖 | `semantic-graph-tree.test.ts` | PASS |
 | S1-02-06 | 空图/自环/无效端点 | 明确诊断，不静默丢 | `semantic-graph-tree.test.ts` | PASS |
@@ -49,12 +49,12 @@
 | S1-04-04 | 同名块变量/嵌套调用身份 | 绑定到 main 帧，不串内层 | `binding-correctness.test.ts` | PASS |
 | S1-05-01 | vector/string 逻辑值 | 不默认显示字符槽/实现字段 | `string-panel.test.ts`、`docs/g0-s1-string-logical.png` | PASS |
 | S1-05-02 | 矩阵空行/不规则行/坐标 | 保留空行、缺失格不补零 | `matrix-dimensions.test.ts`、`vector-d1/d3` | PASS（引擎/面板级） |
-| S1-05-03 | 长字符串可读 | 多行完整显示，不静默截断 | `string-panel.test.ts` | PASS |
-| S1-05-04 | 图方向/权重、树层次左右 | 方向正确、权重可见、左右准确 | `scene-svg.test.ts`、三入口截图 | PASS |
-| S1-05-05 | 大结构观察范围提示 | 总量与观察范围明确 | Binding 卡片计数、strings 面板计数/最长、array caption | PASS（面板级） |
+| S1-05-03 | 长字符串可读 | 多行完整显示，最终 SVG 无省略号 | `string-panel.test.ts`（63/100 字符） | PASS |
+| S1-05-04 | 图方向/权重、树层次左右 | 方向正确、权重可见、左右准确 | `semantic-graph-tree.test.ts`、最终树截图 | PASS |
+| S1-05-05 | 大结构观察范围提示 | 总量与观察范围明确 | `s1-observation.test.ts`：50 点图/31 节点树 caption 与节点数 | PASS |
 | S1-06-01 | 图三入口真实点击 | 课程/题库/编辑器同结构 | `g0-binding-course-graph4.png`、`problem-graph4.png`、`editor-graph4.png` | PASS（截图/DOM） |
 | S1-06-02 | 树三入口真实点击 | 课程/题库/编辑器同结构 | `g0-binding-course-tree3.png`、`problem-tree3.png`、`editor-tree3.png` | PASS（截图/DOM） |
-| S1-06-03 | 表示法三入口矩阵 | 仅声明实际有证据的组合 | 图：矩阵；树：指针树 | PASS |
+| S1-06-03 | 表示法三入口矩阵 | 仅声明实际有证据的组合 | 图：矩阵；树：指针树；节点池 N/A | PASS（支持声明已同步） |
 
 ## 限制
 
@@ -65,4 +65,4 @@
 
 ## 结论
 
-S1 实施和自测完成，可提交独立验收。
+S1 修复与自测完成，可提交独立复验。

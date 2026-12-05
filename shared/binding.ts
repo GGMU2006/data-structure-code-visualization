@@ -57,6 +57,7 @@ export interface GraphBindingOptions {
   origin?: BindingOrigin;
   runId: string;
   bindingId?: string;
+  variableBindingId?: string;
   variable: string;
   representation?: 'matrix' | 'adjList' | 'edgeList';
   n?: number;
@@ -74,6 +75,7 @@ export interface TreeBindingOptions {
   origin?: BindingOrigin;
   runId: string;
   bindingId?: string;
+  variableBindingId?: string;
   variable: string;
   leftField?: string;
   rightField?: string;
@@ -85,10 +87,26 @@ function numeric(value: Val | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function variableAt(trace: Trace, index: number, name: string) {
+function variableAt(trace: Trace, index: number, name: string, bindingId?: string) {
   const step = trace.steps[index];
-  const frame = step?.frames.find((item) => item.depth === 0) ?? step?.frames[0];
-  return frame?.vars.find((item) => item.name === name);
+  if (!step) return undefined;
+  const candidates = step.frames.flatMap((frame, frameIndex) =>
+    frame.vars
+      .filter((variable) => variable.name === name && (bindingId === undefined || variable.bindingId === bindingId))
+      .map((variable) => ({ variable, frameIndex })),
+  );
+  if (candidates.length === 0) return undefined;
+  if (candidates.length === 1) return candidates[0].variable;
+  const frameIndexes = new Set(candidates.map((item) => item.frameIndex));
+  if (frameIndexes.size > 1) throw new Error(`第 ${index} 步变量 ${name} 在多个调用帧中出现，请指定 bindingId`);
+  const deepest = Math.max(...candidates.map((item) => item.frameIndex));
+  const atDeepest = candidates.filter((item) => item.frameIndex === deepest);
+  const local = atDeepest.filter((item) => item.variable.scope === 'local');
+  const pool = local.length > 0 ? local : atDeepest;
+  if (pool.length > 1) {
+    throw new Error(`第 ${index} 步变量 ${name} 存在多个同名绑定，请指定 bindingId`);
+  }
+  return pool[0].variable;
 }
 
 function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
@@ -113,7 +131,7 @@ function graphSource(runId: string, index: number, entry: BindingEntry, bindingI
 export function graphBindingFromTrace(trace: Trace, index: number, options: GraphBindingOptions): GraphBinding {
   const representation = options.representation ?? 'matrix';
   const variable = options.variable;
-  const requested = variableAt(trace, index, variable);
+  const requested = variableAt(trace, index, variable, options.variableBindingId);
   if (requested && requested.val.k !== 'ref') throw new Error(`第 ${index} 步 ${variable} 不是可绑定的图对象`);
   if (requested && requested.val.k === 'ref') {
     const currentObject = createTraceView(trace).objectAt(index).get(requested.val.id);
@@ -161,10 +179,15 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
   if (representation === 'adjList') {
     const rows = obj.rows ?? [];
     const n = options.n ?? rows.length;
+    const extraDiagnostics: string[] = [];
     const adj = Array.from({ length: n }, (_, row) =>
-      (rows[row] ?? [])
-        .map((value): [number, number] => [numeric(value), 1])
-        .filter(([to]) => to >= 0 && to < n),
+      (rows[row] ?? []).map((value): [number, number] => {
+        if (value.k !== 'prim' || !Number.isFinite(Number(value.v))) {
+          extraDiagnostics.push(`邻接表第 ${row} 行含不可解析邻居`);
+          return [-1, 1];
+        }
+        return [Number(value.v), 1];
+      }),
     );
     return {
       kind: 'graph',
@@ -178,12 +201,12 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       selfLoops: options.selfLoops ?? false,
       status: resolvedIndex === index ? 'current' : 'historical',
       requestedStep: index,
-      snapshot: graphFromAdjList(adj, n, { directed, selfLoops: options.selfLoops ?? false }),
+      snapshot: (() => { const snapshot = graphFromAdjList(adj, n, { directed, selfLoops: options.selfLoops ?? false }); snapshot.diagnostics.push(...extraDiagnostics); return snapshot; })(),
     };
   }
   const elems = obj.elems ?? [];
   const records = elems
-    .map((value) => (value.k === 'ref' ? createTraceView(trace).objectAt(index).get(value.id) : undefined))
+    .map((value) => (value.k === 'ref' ? createTraceView(trace).objectAt(resolvedIndex).get(value.id) : undefined))
     .filter((edge): edge is Obj => Boolean(edge?.fields))
     .map((edge) => {
       const fields = edge.fields ?? {};
@@ -199,7 +222,8 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
   const n = options.n ?? maxNode + 1;
   const snapshot = graphFromEdgeList(records, n, { directed, selfLoops: options.selfLoops ?? false });
   for (const edge of snapshot.edges) {
-    const record = records.find((item) => String(item.from) === edge.source && String(item.to) === edge.target);
+    const index = Number(edge.id.split('#').pop());
+    const record = Number.isInteger(index) ? records[index] : undefined;
     if (record?.weightText !== undefined) edge.weight = { text: record.weightText, available: true };
   }
   return {
@@ -220,9 +244,14 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
 
 export function treeBindingFromTrace(trace: Trace, index: number, options: TreeBindingOptions): TreeBinding {
   const variable = options.variable;
-  const requested = variableAt(trace, index, variable);
+  const requested = variableAt(trace, index, variable, options.variableBindingId);
   const bindingId = options.bindingId ?? `tree:${variable}`;
   if (requested && requested.val.k !== 'ref') {
+    const raw = requested.val.k === 'prim' ? requested.val.v.trim() : '';
+    const isNull = raw === 'nullptr' || raw === 'NULL' || raw === '0' || raw === '0x0';
+    if (!isNull) {
+      throw new Error(`第 ${index} 步 ${variable} 不是树指针（当前值 ${raw || requested.val.k}）`);
+    }
     return {
       kind: 'tree',
       source: graphSource(options.runId, index, options.entry, bindingId, options.origin ?? 'trace'),
@@ -260,8 +289,15 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
     const value = valueField?.k === 'prim' ? valueField.v : String(obj.id);
     const id = obj.id;
     records.push({ id, value, left: null, right: null });
-    const leftId = left?.k === 'ref' ? walk(objects.get(left.id)) : null;
-    const rightId = right?.k === 'ref' ? walk(objects.get(right.id)) : null;
+    const resolveChild = (child: Val | undefined): number | null => {
+      if (child?.k !== 'ref') return null;
+      if (seen.has(child.id)) return child.id;
+      const childObj = objects.get(child.id);
+      if (!childObj) return child.id;
+      return walk(childObj);
+    };
+    const leftId = resolveChild(left);
+    const rightId = resolveChild(right);
     const record = records.find((item) => item.id === id);
     if (record) {
       record.left = leftId;

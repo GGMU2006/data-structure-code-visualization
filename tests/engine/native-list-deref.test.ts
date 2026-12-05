@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 import { traceFromNativeSnapshots } from '@engine/native/trace';
 import { createTraceView } from '@shared/trace';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 原生指针链表最小解引用', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 原生指针链表最小解引用', () => {
   it('默认 C 链表可从 head 沿 next 找到 3 个节点', () => {
     const source = `#include <stdio.h>
 #include <stdlib.h>

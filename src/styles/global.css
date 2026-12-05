@@ -3981,7 +3981,6 @@ body.is-resizing {
   pointer-events: none;
   z-index: 3;
 }
-}
 
 .playerbar__tick {
   position: absolute;

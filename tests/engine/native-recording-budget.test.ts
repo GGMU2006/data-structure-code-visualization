@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 原生采集预算', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 原生采集预算', () => {
   it('maxSnapshots=2 时采集端只写 2 条，程序仍完整执行', () => {
     const source = `#include <iostream>
 int main(){

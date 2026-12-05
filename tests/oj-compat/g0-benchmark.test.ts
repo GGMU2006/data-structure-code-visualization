@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 import { graphFromAdjList, treeFromArrays } from '@shared/semantic';
 import { graphScene, treeScene } from '@shared/semanticScene';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
 function stats(values: number[]): { min: number; median: number; max: number } {
   const sorted = [...values].sort((a, b) => a - b);
@@ -17,7 +14,7 @@ function stats(values: number[]): { min: number; median: number; max: number } {
   };
 }
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 固定条件重复测量', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 固定条件重复测量', () => {
   it('100 停点、1000 元素、图/树布局各 5 次', () => {
     const loopSource = `#include <iostream>
 int main(){

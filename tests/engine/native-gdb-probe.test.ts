@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 import { traceFromNativeSnapshots } from '@engine/native/trace';
 import { createTraceView } from '@shared/trace';
 
-function available(command: string): boolean {
-  const result = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 });
-  return result.status === 0;
-}
 
-const hasTools = available('g++') && available('gdb');
+const hasTools = hasNativeTool('g++') && hasNativeTool('gdb');
 
 describe.skipIf(!hasTools)('G0 原生 GDB 快照原型', () => {
   it('连续停点能看到 vector、嵌套 vector、pair、map 与精确大整数', () => {

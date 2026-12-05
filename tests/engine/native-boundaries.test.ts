@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 import { traceFromNativeSnapshots } from '@engine/native/trace';
 import { createTraceView } from '@shared/trace';
 import { buildFocus } from '@/viz/focus';
 import { buildListPanel } from '@/viz/panels/list';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
 const LIST6 = `#include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +21,7 @@ int main() {
     printf("%d", head->data);
 }`;
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 原生能力边界', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 原生能力边界', () => {
   it('深度上限返回 truncated 标记，列表面板不伪装正常结束', () => {
     const result = probeNative(LIST6, { maxSnapshots: 120, maxChildren: 64, maxDepth: 4 });
     const trace = traceFromNativeSnapshots(result.snapshots, result.stdout, 'main.c', result.completed);

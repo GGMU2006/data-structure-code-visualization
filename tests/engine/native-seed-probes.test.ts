@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
 const SEED_A = `#include <bits/stdc++.h>
 using namespace std;
@@ -112,7 +109,7 @@ int main(){
     return 0;
 }`;
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 seed probes', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 seed probes', () => {
   it('seed A', () => {
     const result = probeNative(SEED_A, { stdin: '1 1\n', maxSnapshots: 80 });
     expect(result.stdout.trim()).toBe('0.2000000000');

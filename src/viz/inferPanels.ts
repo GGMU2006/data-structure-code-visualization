@@ -6,13 +6,13 @@ import { detectChildFields, detectField } from '@/viz/data';
 
 const MAX_PANELS = 6;
 
-function panelFor(variableName: string, obj: Obj, bindingId?: string): PanelSpec | null {
+function panelFor(variableName: string, obj: Obj, bindingId?: string, stringVector = false): PanelSpec | null {
   const common = { id: variableName, label: variableName, bindingId, variableName };
   if (obj.kind === 'array' || obj.kind === 'vector') {
     return { ...common, kind: 'array', options: {} };
   }
   if (obj.kind === 'matrix') {
-    if (/^char\[/.test(obj.type)) return { ...common, kind: 'strings', options: {} };
+    if (stringVector) return { ...common, kind: 'strings', options: {} };
     // 自动 vector 矩阵必须保留全零行/列；只有手工 @panel 才使用 trim。
     return { ...common, kind: 'matrix', options: obj.type.startsWith('vector') ? {} : { trim: '1' } };
   }
@@ -37,6 +37,14 @@ export function inferPanels(trace: Trace): PanelSpec[] {
   const seenBindings = new Set<string>();
   const panels: PanelSpec[] = [];
   const panelIds = new Set<string>();
+  const stringVectors = new Set<string>();
+  for (const step of trace.steps) {
+    for (const frame of step.frames) {
+      for (const variable of frame.vars) {
+        if (variable.name.endsWith('_size')) stringVectors.add(variable.name.slice(0, -5));
+      }
+    }
+  }
   const variablesInOrder: Array<{ name: string; id: ObjId; bindingId?: string; key: string }> = [];
 
   const collect = (step: Step) => {
@@ -57,7 +65,7 @@ export function inferPanels(trace: Trace): PanelSpec[] {
   for (const variable of variablesInOrder) {
     const obj = objects.get(variable.id);
     if (!obj) continue;
-    const panel = panelFor(variable.name, obj, variable.bindingId);
+    const panel = panelFor(variable.name, obj, variable.bindingId, stringVectors.has(variable.name));
     if (!panel) continue;
     const sameName = variablesInOrder.filter((item) => item.name === variable.name).length > 1;
     if (sameName) panel.objectId = variable.id;

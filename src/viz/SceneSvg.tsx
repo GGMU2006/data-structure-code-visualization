@@ -191,7 +191,7 @@ export function SceneSvg({ scene, className = '' }: { scene: Scene; className?: 
               >
                 <title>{edge.label ?? edge.shape}</title>
               </path>
-              {edge.label && (edge.shape === 'edge' || edge.shape === 'arrow') && (
+              {edge.label && (edge.shape === 'edge' || edge.shape === 'arrow' || (edge.shape === 'pointer' && (edge.label === 'L' || edge.label === 'R'))) && (
                 <text
                   x={(from.x + from.w / 2 + to.x + to.w / 2) / 2}
                   y={(from.y + from.h / 2 + to.y + to.h / 2) / 2 - 6}

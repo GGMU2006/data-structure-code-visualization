@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { hasNativeTool } from '../helpers/native-tools';
 import { probeNative } from '@engine/native/gdb';
 
-function has(command: string): boolean {
-  return spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 5000 }).status === 0;
-}
 
-describe.skipIf(!(has('g++') && has('gdb')))('G0 不可读容器标记', () => {
+describe.skipIf(!(hasNativeTool('g++') && hasNativeTool('gdb')))('G0 不可读容器标记', () => {
   it('vector 声明行标记 unavailable，构造后标记 1000 个可读元素', () => {
     const source = `#include <bits/stdc++.h>
 using namespace std;

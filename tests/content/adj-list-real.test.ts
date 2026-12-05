@@ -31,4 +31,17 @@ int main() {
     expect(binding.snapshot.nodes.map((node) => node.id)).toEqual(['0', '1', '2']);
     expect(binding.snapshot.edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual(['0->2']);
   });
+
+  it('无效邻接点保留诊断，不在 Binding 静默过滤', () => {
+    const source = `#include <iostream>
+#include <vector>
+using namespace std;
+int main(){ vector<vector<int>> g(3); g[0].push_back(9); cout << g[0][0]; }`;
+    const trace = runC({ files: [{ id: 'main.cpp', path: 'main.cpp', source }], entry: 'main.cpp', language: 'cpp', limits: { maxTraceSteps: 2000, maxExecSteps: 100000, timeMs: 8000 } });
+    const binding = graphBindingFromTrace(trace, trace.steps.length - 1, {
+      entry: 'editor', runId: 'adj-invalid', variable: 'g', representation: 'adjList', n: 3, directed: true,
+    });
+    expect(binding.snapshot.edges).toHaveLength(0);
+    expect(binding.snapshot.diagnostics.join(' ')).toContain('越界');
+  });
 });

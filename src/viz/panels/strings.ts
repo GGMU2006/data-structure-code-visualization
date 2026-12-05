@@ -1,5 +1,5 @@
 import type { Scene } from '@shared/scene';
-import { findVar } from '../data';
+import { findVar, numericValue } from '../data';
 import type { PanelContext } from '../types';
 
 function charOf(value: unknown): string {
@@ -41,15 +41,17 @@ export function buildStringsPanel(ctx: PanelContext): Scene {
   }
   const obj = spec.objectId !== undefined ? ctx.objects.get(spec.objectId) : objects.get(variable.val.id);
   if (!obj?.rows) return { width: 520, height: 100, nodes: [], edges: [], caption: `${label} · 未分配` };
+  const sizeVariable = findVar(step, `${spec.variableName ?? spec.id}_size`);
+  const logicalSize = numericValue(sizeVariable?.val);
   const all = obj.rows.map(rowText);
-  let end = all.length;
-  while (end > 0 && all[end - 1] === '') end -= 1;
-  const visible = all.slice(0, Math.max(end, 0));
+  const visible = logicalSize === undefined
+    ? (() => { let end = all.length; while (end > 0 && all[end - 1] === '') end -= 1; return all.slice(0, Math.max(end, 0)); })()
+    : all.slice(0, Math.max(0, Math.min(logicalSize, all.length)));
   const rowH = 32;
   const entries: Array<{ key: string; label: string }> = [];
   visible.forEach((text, index) => {
     const content = text || '""';
-    const chunks = content.length > 72 ? content.match(/.{1,72}/g) ?? [content] : [content];
+    const chunks = content.length > 48 ? content.match(/.{1,48}/g) ?? [content] : [content];
     chunks.forEach((chunk, part) => {
       entries.push({
         key: `${spec.id}-${index}-${part}`,

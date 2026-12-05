@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SceneSvg } from '@/viz/SceneSvg';
 import { graphFromAdjList, graphFromEdgeList, graphFromMatrix, treeFromArrays, treeFromRecords } from '@shared/semantic';
 import { graphScene, treeScene } from '@shared/semanticScene';
 
@@ -150,6 +153,27 @@ describe('G0 树两种表示归一', () => {
     ]);
     expect(shared.complete).toBe(false);
     expect(shared.diagnostics.join(' ')).toContain('多个父节点');
+  });
+
+  it('仅左/仅右孩子布局位置和 L/R 标签可区分', () => {
+    const leftOnly = treeScene(treeFromRecords([
+      { id: 0, value: 1, left: 1, right: null },
+      { id: 1, value: 2, left: null, right: null },
+    ]));
+    const rightOnly = treeScene(treeFromRecords([
+      { id: 0, value: 1, left: null, right: 1 },
+      { id: 1, value: 2, left: null, right: null },
+    ]));
+    const center = (scene: ReturnType<typeof treeScene>, id: string) => {
+      const node = scene.nodes.find((item) => item.id === id)!;
+      return node.x + node.w / 2;
+    };
+    expect(center(leftOnly, 'tree-node-1')).toBeLessThan(center(leftOnly, 'tree-node-0'));
+    expect(center(rightOnly, 'tree-node-1')).toBeGreaterThan(center(rightOnly, 'tree-node-0'));
+    expect(leftOnly.edges.find((edge) => edge.label === 'L')).toBeDefined();
+    expect(rightOnly.edges.find((edge) => edge.label === 'R')).toBeDefined();
+    const html = renderToStaticMarkup(createElement(SceneSvg, { scene: rightOnly }));
+    expect(html).toContain('>R</text>');
   });
 
   it('空孩子与越界根产生可读诊断', () => {    const tree = treeFromArrays([1], [-1], [-1], 1, 4);
