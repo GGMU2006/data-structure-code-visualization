@@ -34,6 +34,13 @@ export interface FrameVar {
   scope: VarScope;
   /** 稳定绑定 id；同名变量/不同调用/嵌套作用域据此区分面板 */
   bindingId?: string;
+  /**
+   * 引擎降级产生的逻辑类型（如 vector<string>）。
+   * 来自可追溯的转换元数据，按声明位置绑定到具体容器；不是按变量名推测。
+   */
+  logicalType?: string;
+  /** 该容器的逻辑长度伴随变量绑定 id（同一作用域成对声明），用于精确取 size */
+  sizeBindingId?: string;
 }
 
 export interface Frame {

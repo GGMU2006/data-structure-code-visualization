@@ -149,16 +149,35 @@ function renderNode(node: SceneNode) {
   );
 }
 
-export function SceneSvg({ scene, className = '' }: { scene: Scene; className?: string }) {
+/** 超过该尺寸的场景按 1:1 绘制并由容器滚动，避免整体缩小后标签不可读。 */
+const FIT_MAX_W = 720;
+const FIT_MAX_H = 340;
+
+export function SceneSvg({ scene, className = '', scale }: { scene: Scene; className?: string; scale?: number }) {
   const byId = new Map(scene.nodes.map((node) => [node.id, node]));
+  const large = scene.width > FIT_MAX_W || scene.height > FIT_MAX_H;
+  const ratio = scale !== undefined && scale > 0 ? scale : 1;
+  const style = large
+    ? {
+        width: Math.round(scene.width * ratio),
+        height: Math.round(scene.height * ratio),
+        maxHeight: 'none',
+        flex: '0 0 auto',
+      }
+    : scene.width > 900
+      ? { minWidth: scene.width }
+      : undefined;
   return (
     <svg
-      className={`scene ${className}`.trim()}
+      className={`scene${large ? ' scene--fixed' : ''} ${className}`.trim()}
       viewBox={`0 0 ${scene.width} ${scene.height}`}
-      style={scene.width > 900 ? { minWidth: scene.width } : undefined}
+      style={style}
       preserveAspectRatio="xMidYMid meet"
       role="img"
       aria-label={scene.caption ?? '数据结构可视化'}
+      data-scene-width={scene.width}
+      data-scene-height={scene.height}
+      data-scene-scale={large ? ratio : 1}
     >
       <defs>
         <marker id="cv-arrow-idle" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

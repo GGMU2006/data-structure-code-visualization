@@ -1,0 +1,220 @@
+{
+  "case": "S1-50点图 · s1-50-node-graph-fit.png",
+  "mode": "binding",
+  "finalView": "fit",
+  "operations": [
+    {
+      "op": "拖动进度条到可观察步",
+      "visibleIndex": 4,
+      "max": 5,
+      "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览"
+    },
+    {
+      "op": "记录初始绑定与面板",
+      "panels": 2,
+      "totals": {
+        "chips": 0,
+        "cells": 2500,
+        "boxes": 0
+      }
+    },
+    {
+      "op": "横向滚动结构画布",
+      "scrollLeft": 289.3333435058594,
+      "scrollWidth": 972
+    },
+    {
+      "op": "纵向滚动结构画布",
+      "scrollTop": 270,
+      "scrollHeight": 956
+    },
+    {
+      "op": "点击缩小",
+      "button": "−",
+      "zoom": 0.9,
+      "rendered": {
+        "width": 857,
+        "height": 842
+      },
+      "observationX": 0.56
+    },
+    {
+      "op": "点击放大",
+      "button": "+",
+      "zoom": 1,
+      "rendered": {
+        "width": 952,
+        "height": 936
+      },
+      "observationX": 0.51
+    },
+    {
+      "op": "恢复 1:1",
+      "button": "100%",
+      "zoom": 1,
+      "rendered": {
+        "width": 952,
+        "height": 936
+      }
+    },
+    {
+      "op": "点击全览（整幅可见）",
+      "button": "全览",
+      "zoom": 0.46,
+      "rendered": {
+        "width": 438,
+        "height": 431
+      },
+      "observationX": 1.12
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 43,
+      "top": 182,
+      "bottom": 738,
+      "inView": true
+    },
+    {
+      "op": "切换面板到调用栈（单面板观察）",
+      "value": "frames",
+      "visibleCards": 1
+    }
+  ],
+  "panels": [
+    {
+      "title": "g",
+      "caption": "g · 50×50",
+      "chips": 0,
+      "cells": 2500,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "binding": {
+    "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
+    "footer": "50 点 · 50 边 · 有向 run edit-mx9y4jrn-lkqq · step edit-mx9y4jrn-lkqq:4",
+    "historical": false,
+    "nodeCount": 50,
+    "edgeCount": 50,
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 44,
+      "h": 28.7
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "widestTextRatio": 0.32727272727272727,
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "canvas": {
+      "width": 952,
+      "height": 936,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 952,
+      "height": 936
+    },
+    "visible": {
+      "width": 482,
+      "height": 450,
+      "scrollWidth": 972,
+      "scrollHeight": 956,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    },
+    "observationX": 0.51
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（2）"
+    },
+    {
+      "value": "g",
+      "label": "g"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "finalBinding": {
+    "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 46% − 46% + 全览",
+    "footer": "50 点 · 50 边 · 有向 run edit-mx9y4jrn-lkqq · step edit-mx9y4jrn-lkqq:4",
+    "historical": false,
+    "nodeCount": 50,
+    "edgeCount": 50,
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 20.2,
+      "h": 13.3
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "widestTextRatio": 0.32673267326732675,
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "canvas": {
+      "width": 952,
+      "height": 936,
+      "scale": 0.46
+    },
+    "rendered": {
+      "width": 438,
+      "height": 431
+    },
+    "visible": {
+      "width": 492,
+      "height": 451,
+      "scrollWidth": 492,
+      "scrollHeight": 451,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    },
+    "observationX": 1.12
+  },
+  "finalPanels": [
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "finalTotals": {
+    "chips": 0,
+    "cells": 0,
+    "boxes": 0
+  },
+  "status": "ok"
+}

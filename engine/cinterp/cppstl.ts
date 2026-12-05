@@ -75,10 +75,32 @@ function protectLiterals(line: string, state: { block: boolean }, shared?: strin
 }
 
 export function transformCppStl(source: string): string {
+  return transformCppStlDetailed(source).source;
+}
+
+/**
+ * 一次可追溯的降级记录：哪个声明被降级成什么逻辑类型，以及它的逻辑长度伴随变量。
+ *
+ * 这是「容器身份」的唯一来源：面板不得再用 `*_size` 变量名猜类型。
+ * line 为 1-based 原始行号；降级保持行号不变，因此声明处与解析出的 VarDecl 可对齐。
+ */
+export interface CppStlConversion {
+  line: number;
+  /** 原 C++ 容器变量名 */
+  name: string;
+  /** 降级后的逻辑类型，如 vector<string> */
+  logicalType: 'vector<string>';
+  /** 与容器同一作用域的逻辑长度变量名（如 a_size） */
+  sizeName: string;
+}
+
+export function transformCppStlDetailed(source: string): { source: string; conversions: CppStlConversion[] } {
+  const conversions: CppStlConversion[] = [];
+  const unchanged = () => ({ source, conversions: [] });
   const masked = maskCppLiterals(source);
   // class / template / string 传值参数需要完整 C++ 语义，交给真实 g++ 路径。
-  if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(masked)) return source;
-  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(masked)) return source;
+  if (/\bclass\s+[A-Za-z_]\w*|\btemplate\s*</.test(masked)) return unchanged();
+  if (/\b(?:void|int|long long|double|float|char|bool|string)\s+[A-Za-z_]\w*\s*\([^)]*\bstring\s+[A-Za-z_]\w*\s*[,)]/.test(masked)) return unchanged();
   const stringVars = new Set<string>();
   for (const match of masked.matchAll(/\bstring\s*(?:&\s*)?([A-Za-z_]\w*)/g)) stringVars.add(match[1]);
   for (const match of masked.matchAll(/\bstring\s+([^;=()]+);/g)) {
@@ -158,7 +180,7 @@ export function transformCppStl(source: string): string {
 
   const commentState = { block: false };
   const lines = workingSource.split(/\r?\n/);
-  const output = lines.map((line) => {
+  const output = lines.map((line, lineIndex) => {
     const protectedLine = protectLiterals(line, commentState);
     let text = protectedLine.text;
     if (/^\s*ios\s*::\s*sync_with_stdio\s*\(/.test(text)) return '';
@@ -269,6 +291,12 @@ export function transformCppStl(source: string): string {
       text = text.replace(declaration, (_all, sizeArg: string | undefined) => {
         const size = sizeArg?.trim() ?? '0';
         if (typeKind(vector.type) === 'str') {
+          conversions.push({
+            line: lineIndex + 1,
+            name: vector.name,
+            logicalType: 'vector<string>',
+            sizeName: `${vector.name}_size`,
+          });
           return `char ${vector.name}[128][64]; int ${vector.name}_size = ${size};`;
         }
         return `${vector.type} ${vector.name}[256]; int ${vector.name}_size = ${size};`;
@@ -432,5 +460,5 @@ export function transformCppStl(source: string): string {
 
     return protectedLine.restore(text);
   });
-  return output.join('\n');
+  return { source: output.join('\n'), conversions };
 }

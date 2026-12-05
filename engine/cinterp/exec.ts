@@ -110,6 +110,20 @@ export interface ExecOptions {
   stdin: string;
   entryFile: string;
   language: 'c' | 'cpp';
+  /** 源码降级产生的逻辑类型元数据；按声明位置绑定，不按变量名推断 */
+  logicalTypes?: LogicalTypeHint[];
+}
+
+/**
+ * 一条可追溯的降级记录：`file:line` 处的 `name` 声明实际表示 `logicalType`，
+ * 其逻辑长度由同一作用域的 `sizeName` 承载。
+ */
+export interface LogicalTypeHint {
+  file: string;
+  line: number;
+  name: string;
+  logicalType: string;
+  sizeName: string;
 }
 
 interface HeapLoc {
@@ -136,6 +150,10 @@ interface Cell {
   bindingId?: string;
   /** 同一函数激活内、同一源码声明的稳定 key（循环迭代复用） */
   bindingKey?: string;
+  /** 引擎降级出的逻辑类型（如 vector<string>），来自转换元数据而非变量名 */
+  logicalType?: string;
+  /** 逻辑长度的伴随变量；与容器在源码同一作用域成对声明 */
+  sizeCell?: Cell;
 }
 
 interface Scope {
@@ -380,6 +398,12 @@ export class Interp {
 
   private error?: TraceError;
 
+  /** 声明位置 -> 逻辑类型（容器身份来自源码位置，不是变量名） */
+  private readonly logicalTypeByDecl = new Map<string, LogicalTypeHint>();
+
+  /** 声明位置 -> 逻辑长度的伴随变量声明 */
+  private readonly logicalSizeByDecl = new Map<string, LogicalTypeHint>();
+
   constructor(options: ExecOptions) {
     this.program = options.program;
     this.files = options.files;
@@ -391,6 +415,10 @@ export class Interp {
     this.lastFile = options.entryFile;
     this.heap = new Heap(this.limits.maxObjects, () => ({ file: this.lastFile, line: this.lastLine }));
     for (const file of this.files) this.directives.set(file.id, parseDirectives(file.source));
+    for (const hint of options.logicalTypes ?? []) {
+      this.logicalTypeByDecl.set(`${hint.file}:${hint.line}:${hint.name}`, hint);
+      this.logicalSizeByDecl.set(`${hint.file}:${hint.line}:${hint.sizeName}`, hint);
+    }
     for (const fn of this.program.functions) {
       if (fn.body) this.functions.set(fn.name, fn);
       else if (!this.functions.has(fn.name)) this.functions.set(fn.name, fn);
@@ -491,6 +519,31 @@ export class Interp {
       cell.scope = 'global';
       this.globals.set(decl.name, cell);
       this.globalOrder.push(decl.name);
+    }
+    for (const decl of this.program.globals) this.applyLogicalType(decl, this.globals);
+  }
+
+  /**
+   * 把转换元数据绑定到真正的声明单元上：容器拿逻辑类型与对象 tag，
+   * 逻辑长度变量与容器互相引用（同一作用域声明，天然区分同名变量）。
+   */
+  private applyLogicalType(decl: VarDecl, lookup: ReadonlyMap<string, Cell>): void {
+    const containerHint = this.logicalTypeByDecl.get(`${decl.file}:${decl.line}:${decl.name}`);
+    if (containerHint) {
+      const cell = lookup.get(decl.name);
+      if (cell) {
+        cell.logicalType = containerHint.logicalType;
+        if (cell.value.k === 'obj') {
+          const obj = this.heap.objects.get(cell.value.id);
+          if (obj) obj.tag = 'stringVector';
+        }
+      }
+    }
+    const sizeHint = this.logicalSizeByDecl.get(`${decl.file}:${decl.line}:${decl.name}`);
+    if (sizeHint) {
+      const container = lookup.get(sizeHint.name);
+      const size = lookup.get(decl.name);
+      if (container && size) container.sizeCell = size;
     }
   }
 
@@ -597,7 +650,7 @@ export class Interp {
       for (const name of this.globalOrder) {
         const cell = this.globals.get(name);
         if (!cell) continue;
-        vars.push({ name, bindingId: this.ensureBindingId(cell), val: this.cellTraceValue(cell), scope: 'global' });
+        vars.push({ name, bindingId: this.ensureBindingId(cell), val: this.cellTraceValue(cell), scope: 'global', ...this.logicalFields(cell) });
       }
     }
     for (const name of frame.order) {
@@ -609,6 +662,7 @@ export class Interp {
           bindingId: this.ensureBindingId(cell),
           val: this.cellTraceValue(cell),
           scope: cell.scope === 'param' ? 'param' : 'local',
+          ...this.logicalFields(cell),
         });
       }
     }
@@ -619,6 +673,14 @@ export class Interp {
       file: frame.file,
       vars,
     };
+  }
+
+  /** 逻辑类型与逻辑长度的伴随绑定：只输出引擎确实记录过的元数据。 */
+  private logicalFields(cell: Cell): { logicalType?: string; sizeBindingId?: string } {
+    const fields: { logicalType?: string; sizeBindingId?: string } = {};
+    if (cell.logicalType) fields.logicalType = cell.logicalType;
+    if (cell.sizeCell) fields.sizeBindingId = this.ensureBindingId(cell.sizeCell);
+    return fields;
   }
 
   private ensureBindingId(cell: Cell): string {
@@ -942,6 +1004,7 @@ export class Interp {
     cell.scopeRef = top;
     top.vars.set(decl.name, cell);
     if (!frame.order.includes(decl.name)) frame.order.push(decl.name);
+    this.applyLogicalType(decl, top.vars);
   }
 
   private initializeAggregate(objId: ObjId, type: CType, init: Expr, frame: FrameState | null): void {

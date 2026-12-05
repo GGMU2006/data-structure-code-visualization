@@ -205,13 +205,47 @@ function createWindow(): void {
     void win.loadURL(`app://bundle/index.html${query ? `?${query}` : ''}`);
   }
 
-  win.webContents.once('did-finish-load', () => {
-    if (isSmoke) void captureSmoke(win);
+  win.webContents.on('did-finish-load', () => {
+    if (isSmoke) void startSmoke(win);
   });
 
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
   });
+}
+
+let smokeProjectInjected = false;
+
+/**
+ * 截图/回归入口：可先注入隔离的工程与绑定配置（--smoke-project），
+ * 再等待渲染、执行可选的操作脚本（--smoke-script），最后截图并写出操作记录。
+ * 只在 --smoke 下启用；写入的是本进程专属 user-data-dir，不触碰用户数据。
+ */
+async function startSmoke(win: BrowserWindow): Promise<void> {
+  const projectArg = process.argv.find((a) => a.startsWith('--smoke-project='));
+  const projectPath = projectArg ? projectArg.slice('--smoke-project='.length) : '';
+  if (projectPath && !smokeProjectInjected) {
+    smokeProjectInjected = true;
+    try {
+      const payload = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as {
+        storage?: Record<string, string>;
+        session?: Record<string, string>;
+      };
+      const storage = Object.entries(payload.storage ?? {});
+      const session = Object.entries(payload.session ?? {});
+      if (storage.length > 0 || session.length > 0) {
+        const script = [
+          ...storage.map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`),
+          ...session.map(([key, value]) => `sessionStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`),
+        ].join('');
+        await win.webContents.executeJavaScript(`${script} location.reload(); true`);
+        return;
+      }
+    } catch (err) {
+      console.error(`[smoke] 注入工程失败: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  await captureSmoke(win);
 }
 
 async function captureSmoke(win: BrowserWindow): Promise<void> {
@@ -224,6 +258,23 @@ async function captureSmoke(win: BrowserWindow): Promise<void> {
     ? arg.slice('--smoke-out='.length)
     : path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
   await new Promise((resolve) => setTimeout(resolve, Number.isFinite(waitMs) ? Math.max(400, waitMs) : 1600));
+
+  // 可选操作脚本：在渲染进程执行并返回 JSON，用于点击/滚动/量测的可复核记录。
+  const scriptArg = process.argv.find((a) => a.startsWith('--smoke-script='));
+  if (scriptArg) {
+    const scriptPath = scriptArg.slice('--smoke-script='.length);
+    try {
+      const body = fs.readFileSync(scriptPath, 'utf8');
+      const result = await win.webContents.executeJavaScript(`(async () => { ${body} })()`, true);
+      const recordPath = out.replace(/\.png$/i, '.json');
+      fs.mkdirSync(path.dirname(recordPath), { recursive: true });
+      fs.writeFileSync(recordPath, JSON.stringify(result, null, 2));
+      console.log(`[smoke] 操作记录: ${recordPath}`);
+    } catch (err) {
+      console.error(`[smoke] 操作脚本失败: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   if (Number.isFinite(scrollY)) {
     await win.webContents.executeJavaScript(`window.scrollTo(0, ${Math.max(0, Number(scrollY))})`).catch(() => undefined);
   }

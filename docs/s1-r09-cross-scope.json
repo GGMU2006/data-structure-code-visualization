@@ -1,0 +1,122 @@
+{
+  "case": "S1-R09跨作用域同名 · s1-r09-cross-scope.png",
+  "mode": "panel",
+  "finalView": "read",
+  "operations": [
+    {
+      "op": "拖动进度条到面板有内容的步",
+      "visibleIndex": 10,
+      "max": 14,
+      "panels": {
+        "chips": 1,
+        "cells": 4,
+        "boxes": 0
+      }
+    },
+    {
+      "op": "记录初始绑定与面板",
+      "panels": 3,
+      "totals": {
+        "chips": 1,
+        "cells": 4,
+        "boxes": 0
+      }
+    }
+  ],
+  "panels": [
+    {
+      "title": "a",
+      "caption": "a · 1 个字符串 · 最长 5 字符",
+      "chips": 1,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [
+        "[0] hello"
+      ]
+    },
+    {
+      "title": "a",
+      "caption": "a · 2×2",
+      "chips": 0,
+      "cells": 4,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 2",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "binding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（3）"
+    },
+    {
+      "value": "a#b1",
+      "label": "a"
+    },
+    {
+      "value": "a#b3",
+      "label": "a"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "finalBinding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "finalPanels": [
+    {
+      "title": "a",
+      "caption": "a · 1 个字符串 · 最长 5 字符",
+      "chips": 1,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [
+        "[0] hello"
+      ]
+    },
+    {
+      "title": "a",
+      "caption": "a · 2×2",
+      "chips": 0,
+      "cells": 4,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 2",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "finalTotals": {
+    "chips": 1,
+    "cells": 4,
+    "boxes": 0
+  },
+  "status": "ok"
+}

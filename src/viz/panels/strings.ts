@@ -25,6 +25,26 @@ function rowText(row: ReadonlyArray<unknown> | undefined): string {
   return text;
 }
 
+/**
+ * 取逻辑长度：优先用转换元数据记录的伴随绑定 id（同一作用域成对声明），
+ * 旧轨迹没有该字段时退回「容器所在栈帧里的同名 _size」，不跨帧按名字猜。
+ */
+function logicalSizeOf(ctx: PanelContext, baseName: string): number | undefined {
+  const { spec, step } = ctx;
+  const sizeBindingId = spec.options.sizeBindingId;
+  if (sizeBindingId) {
+    const byId = step.frames
+      .flatMap((frame) => frame.vars)
+      .find((variable) => variable.bindingId === sizeBindingId);
+    const value = numericValue(byId?.val);
+    if (value !== undefined) return value;
+  }
+  const container = findVar(step, spec.variableName ?? spec.id, spec.bindingId);
+  const frame = container ? step.frames.find((item) => item.vars.includes(container)) : undefined;
+  const sameFrame = frame?.vars.find((variable) => variable.name === `${baseName}_size`);
+  return numericValue(sameFrame?.val);
+}
+
 export function buildStringsPanel(ctx: PanelContext): Scene {
   const { spec, step, objects } = ctx;
   const label = spec.label ?? spec.id;
@@ -41,8 +61,7 @@ export function buildStringsPanel(ctx: PanelContext): Scene {
   }
   const obj = spec.objectId !== undefined ? ctx.objects.get(spec.objectId) : objects.get(variable.val.id);
   if (!obj?.rows) return { width: 520, height: 100, nodes: [], edges: [], caption: `${label} · 未分配` };
-  const sizeVariable = findVar(step, `${spec.variableName ?? spec.id}_size`);
-  const logicalSize = numericValue(sizeVariable?.val);
+  const logicalSize = logicalSizeOf(ctx, spec.variableName ?? spec.id);
   const all = obj.rows.map(rowText);
   const visible = logicalSize === undefined
     ? (() => { let end = all.length; while (end > 0 && all[end - 1] === '') end -= 1; return all.slice(0, Math.max(end, 0)); })()

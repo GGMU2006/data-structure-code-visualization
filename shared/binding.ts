@@ -87,20 +87,40 @@ function numeric(value: Val | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/**
+ * 按身份（bindingId）解析变量；只有未指定身份时才允许按名字消歧。
+ *
+ * 指定 bindingId 后：命中即返回该绑定，绝不回退到同名变量；bindingId 对应的名字
+ * 与请求名字不一致时明确失败，避免把另一个同帧变量当成目标。
+ */
 function variableAt(trace: Trace, index: number, name: string, bindingId?: string) {
   const step = trace.steps[index];
   if (!step) return undefined;
-  const candidates = step.frames.flatMap((frame, frameIndex) =>
+  const found = step.frames.flatMap((frame, frameIndex) =>
     frame.vars
-      .filter((variable) => variable.name === name && (bindingId === undefined || variable.bindingId === bindingId))
+      .filter((variable) => (bindingId === undefined
+        ? variable.name === name
+        : variable.bindingId === bindingId))
       .map((variable) => ({ variable, frameIndex })),
   );
-  if (candidates.length === 0) return undefined;
-  if (candidates.length === 1) return candidates[0].variable;
-  const frameIndexes = new Set(candidates.map((item) => item.frameIndex));
+  if (found.length === 0) return undefined;
+  if (bindingId !== undefined) {
+    const mismatched = found.find((item) => item.variable.name !== name);
+    if (mismatched) {
+      throw new Error(
+        `第 ${index} 步 bindingId=${bindingId} 对应变量 ${mismatched.variable.name}，与请求的 ${name} 不一致`,
+      );
+    }
+    // bindingId 是最终身份：即使出现在多个帧里也不再按名字重新消歧，只取最深帧。
+    if (found.length === 1) return found[0].variable;
+    const deepestById = Math.max(...found.map((item) => item.frameIndex));
+    return found.filter((item) => item.frameIndex === deepestById).at(-1)?.variable;
+  }
+  if (found.length === 1) return found[0].variable;
+  const frameIndexes = new Set(found.map((item) => item.frameIndex));
   if (frameIndexes.size > 1) throw new Error(`第 ${index} 步变量 ${name} 在多个调用帧中出现，请指定 bindingId`);
-  const deepest = Math.max(...candidates.map((item) => item.frameIndex));
-  const atDeepest = candidates.filter((item) => item.frameIndex === deepest);
+  const deepest = Math.max(...found.map((item) => item.frameIndex));
+  const atDeepest = found.filter((item) => item.frameIndex === deepest);
   const local = atDeepest.filter((item) => item.variable.scope === 'local');
   const pool = local.length > 0 ? local : atDeepest;
   if (pool.length > 1) {
@@ -109,36 +129,68 @@ function variableAt(trace: Trace, index: number, name: string, bindingId?: strin
   return pool[0].variable;
 }
 
-function variableObject(trace: Trace, index: number, name: string): Obj | undefined {
-  const variable = variableAt(trace, index, name);
+function variableObject(trace: Trace, index: number, name: string, bindingId?: string): Obj | undefined {
+  const variable = variableAt(trace, index, name, bindingId);
   if (!variable) return undefined;
   if (variable.val.k !== 'ref') return undefined;
   return createTraceView(trace).objectAt(index).get(variable.val.id);
 }
 
-function latestVariableObject(trace: Trace, index: number, name: string): { index: number; obj: Obj } | undefined {
+/** 历史回退：指定身份时只按同一个 bindingId 向前找，绝不换成同名变量。 */
+function latestVariableObject(
+  trace: Trace,
+  index: number,
+  name: string,
+  bindingId?: string,
+): { index: number; obj: Obj } | undefined {
   for (let cursor = Math.min(index, trace.steps.length - 1); cursor >= 0; cursor -= 1) {
-    const obj = variableObject(trace, cursor, name);
+    const obj = variableObject(trace, cursor, name, bindingId);
     if (obj) return { index: cursor, obj };
   }
   return undefined;
+}
+
+function notFoundMessage(index: number, name: string, bindingId: string | undefined, kind: 'graph' | 'tree'): string {
+  const target = kind === 'graph' ? '图变量' : '树根';
+  if (bindingId !== undefined) {
+    return `第 ${index} 步找不到 bindingId=${bindingId} 的${target} ${name}（指定身份不存在，不回退到同名变量）`;
+  }
+  return `第 ${index} 步找不到${target} ${name}`;
 }
 
 function graphSource(runId: string, index: number, entry: BindingEntry, bindingId: string, origin: BindingOrigin): BindingSource {
   return { entry, origin, runId, stepId: `${runId}:${index}`, bindingId };
 }
 
+/**
+ * 当前步已按身份命中变量时，直接取它指向的对象；
+ * 引用失效必须报错，不能退到历史或同名变量。
+ */
+function resolveRequestedObject(
+  trace: Trace,
+  index: number,
+  variable: string,
+  variableBindingId: string | undefined,
+  requested: ReturnType<typeof variableAt>,
+): { index: number; obj: Obj } | undefined {
+  if (!requested || requested.val.k !== 'ref') return undefined;
+  const obj = createTraceView(trace).objectAt(index).get(requested.val.id);
+  if (!obj) {
+    const identity = variableBindingId ?? requested.bindingId ?? variable;
+    throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}（bindingId=${identity}）`);
+  }
+  return { index, obj };
+}
+
 export function graphBindingFromTrace(trace: Trace, index: number, options: GraphBindingOptions): GraphBinding {
   const representation = options.representation ?? 'matrix';
   const variable = options.variable;
-  const requested = variableAt(trace, index, variable, options.variableBindingId);
+  const variableBindingId = options.variableBindingId;
+  const requested = variableAt(trace, index, variable, variableBindingId);
   if (requested && requested.val.k !== 'ref') throw new Error(`第 ${index} 步 ${variable} 不是可绑定的图对象`);
-  if (requested && requested.val.k === 'ref') {
-    const currentObject = createTraceView(trace).objectAt(index).get(requested.val.id);
-    if (!currentObject) throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}`);
-  }
-  const resolved = latestVariableObject(trace, index, variable);
-  if (!resolved) throw new Error(`第 ${index} 步找不到图变量 ${variable}`);
+  const resolved = resolveRequestedObject(trace, index, variable, variableBindingId, requested)
+    ?? latestVariableObject(trace, index, variable, variableBindingId);
+  if (!resolved) throw new Error(notFoundMessage(index, variable, variableBindingId, 'graph'));
   const obj = resolved.obj;
   const resolvedIndex = resolved.index;
   const bindingId = options.bindingId ?? `graph:${variable}`;
@@ -244,7 +296,8 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
 
 export function treeBindingFromTrace(trace: Trace, index: number, options: TreeBindingOptions): TreeBinding {
   const variable = options.variable;
-  const requested = variableAt(trace, index, variable, options.variableBindingId);
+  const variableBindingId = options.variableBindingId;
+  const requested = variableAt(trace, index, variable, variableBindingId);
   const bindingId = options.bindingId ?? `tree:${variable}`;
   if (requested && requested.val.k !== 'ref') {
     const raw = requested.val.k === 'prim' ? requested.val.v.trim() : '';
@@ -264,12 +317,9 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
       snapshot: treeFromRecords([]),
     };
   }
-  if (requested && requested.val.k === 'ref') {
-    const currentObject = createTraceView(trace).objectAt(index).get(requested.val.id);
-    if (!currentObject) throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}`);
-  }
-  const resolved = latestVariableObject(trace, index, variable);
-  if (!resolved) throw new Error(`第 ${index} 步找不到树根 ${variable}`);
+  const resolved = resolveRequestedObject(trace, index, variable, variableBindingId, requested)
+    ?? latestVariableObject(trace, index, variable, variableBindingId);
+  if (!resolved) throw new Error(notFoundMessage(index, variable, variableBindingId, 'tree'));
   const root = resolved.obj;
   const resolvedIndex = resolved.index;
   const inferredLeft = root.fields?.left ? 'left' : root.fields?.lchild ? 'lchild' : 'left';

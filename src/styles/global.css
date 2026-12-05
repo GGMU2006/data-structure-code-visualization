@@ -5887,8 +5887,23 @@ body.is-resizing {
 
 .binding-evidence__scene {
   min-height: 220px;
+  max-height: 460px;
   padding: 10px;
   overflow: auto;
+}
+
+/* 大结构按 1:1 绘制（SceneSvg 内联尺寸），容器滚动查看完整内容。 */
+.binding-evidence__scene > .scene--fixed {
+  display: block;
+}
+
+.binding-evidence__spacer {
+  flex: 1 1 auto;
+}
+
+.binding-evidence__range {
+  font-size: 11px;
+  color: var(--text-3);
 }
 
 .binding-evidence > footer {

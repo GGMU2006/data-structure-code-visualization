@@ -75,7 +75,8 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
           binding: treeBindingFromTrace(trace, stepIndex, {
             entry: 'problem',
             runId,
-            variable: treePanel.id,
+            variable: treePanel.variableName ?? treePanel.id,
+            variableBindingId: treePanel.bindingId,
             leftField: treePanel.options.leftField ?? 'left',
             rightField: treePanel.options.rightField ?? 'right',
           }),
@@ -94,7 +95,8 @@ export function ProblemCodeAnimation({ solution, sampleInput }: { solution: Prob
         binding: graphBindingFromTrace(trace, stepIndex, {
           entry: 'problem',
           runId,
-          variable: graphPanel.id,
+          variable: graphPanel.variableName ?? graphPanel.id,
+          variableBindingId: graphPanel.bindingId,
           n,
           directed: graphPanel.options.directed === '1',
           noEdge: Number(graphPanel.options.noEdge ?? 0),

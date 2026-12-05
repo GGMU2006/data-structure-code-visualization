@@ -13,8 +13,8 @@ import { parseFiles, parseSingleSource } from './parser';
 import type { CErrorInfo } from './errors';
 import { checkCppUnsupported } from './cppcheck';
 import { transformCppStreams } from './cppstream';
-import { transformCppStl } from './cppstl';
-import { executeProgram, type EngineLimits } from './exec';
+import { transformCppStl, transformCppStlDetailed, type CppStlConversion } from './cppstl';
+import { executeProgram, type EngineLimits, type LogicalTypeHint } from './exec';
 import type { LintDiagnostic } from '../../shared/lint';
 import { classifyCppEntry } from '../../shared/vectorEntry';
 
@@ -244,9 +244,14 @@ export function runC(options: RunCOptions): Trace {
         language,
       });
     }
+    const conversions: Array<CppStlConversion & { file: string }> = [];
     const workingFiles =
       language === 'cpp'
-        ? files.map((file) => ({ ...file, source: transformCppStreams(transformCppStl(file.source)) }))
+        ? files.map((file) => {
+            const converted = transformCppStlDetailed(file.source);
+            for (const conversion of converted.conversions) conversions.push({ ...conversion, file: file.id });
+            return { ...file, source: transformCppStreams(converted.source) };
+          })
         : files;
     const ppFiles: PpSourceFile[] = workingFiles.map((file) => ({ id: file.id, path: file.path, source: file.source }));
     if (language === 'cpp') {
@@ -274,6 +279,15 @@ export function runC(options: RunCOptions): Trace {
       stdin: options?.stdin ?? '',
       entryFile: entryId,
       language,
+      logicalTypes: conversions.map(
+        (conversion): LogicalTypeHint => ({
+          file: conversion.file,
+          line: conversion.line,
+          name: conversion.name,
+          logicalType: conversion.logicalType,
+          sizeName: conversion.sizeName,
+        }),
+      ),
     });
   } catch (err) {
     const info: CErrorInfo =

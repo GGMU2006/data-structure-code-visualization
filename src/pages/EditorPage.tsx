@@ -249,7 +249,9 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
           binding: treeBindingFromTrace(trace, player.index, {
             entry: 'editor',
             runId,
-            variable: treePanel.id,
+            // 面板 id 可能带同名后缀；同时给出变量名与绑定身份，避免按名字回落
+            variable: treePanel.variableName ?? treePanel.id,
+            variableBindingId: treePanel.bindingId,
           }),
           error: null,
         };
@@ -266,7 +268,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         binding: graphBindingFromTrace(trace, player.index, {
           entry: 'editor',
           runId,
-          variable: graphPanel.id,
+          variable: graphPanel.variableName ?? graphPanel.id,
+          variableBindingId: graphPanel.bindingId,
           n,
           directed: graphPanel.options.directed === '1',
           noEdge: Number(graphPanel.options.noEdge ?? 0),

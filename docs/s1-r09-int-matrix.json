@@ -1,0 +1,96 @@
+{
+  "case": "S1-R09整数矩阵 · s1-r09-int-matrix.png",
+  "mode": "panel",
+  "finalView": "read",
+  "operations": [
+    {
+      "op": "拖动进度条到面板有内容的步",
+      "visibleIndex": 5,
+      "max": 6,
+      "panels": {
+        "chips": 0,
+        "cells": 4,
+        "boxes": 0
+      }
+    },
+    {
+      "op": "记录初始绑定与面板",
+      "panels": 2,
+      "totals": {
+        "chips": 0,
+        "cells": 4,
+        "boxes": 0
+      }
+    }
+  ],
+  "panels": [
+    {
+      "title": "a",
+      "caption": "a · 2×2",
+      "chips": 0,
+      "cells": 4,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "binding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（2）"
+    },
+    {
+      "value": "a",
+      "label": "a"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "finalBinding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "finalPanels": [
+    {
+      "title": "a",
+      "caption": "a · 2×2",
+      "chips": 0,
+      "cells": 4,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "finalTotals": {
+    "chips": 0,
+    "cells": 4,
+    "boxes": 0
+  },
+  "status": "ok"
+}

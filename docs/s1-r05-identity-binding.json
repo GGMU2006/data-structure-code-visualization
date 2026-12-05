@@ -1,0 +1,237 @@
+{
+  "case": "S1-R05同名树绑定 · s1-r05-identity-binding.png",
+  "mode": "binding",
+  "finalView": "read",
+  "operations": [
+    {
+      "op": "拖动进度条到可观察步",
+      "visibleIndex": 23,
+      "max": 24,
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览"
+    },
+    {
+      "op": "记录初始绑定与面板",
+      "panels": 5,
+      "totals": {
+        "chips": 0,
+        "cells": 0,
+        "boxes": 6
+      }
+    },
+    {
+      "op": "点击缩小",
+      "button": "−",
+      "zoom": 1,
+      "rendered": {
+        "width": 472,
+        "height": 273
+      },
+      "observationX": 1.04
+    },
+    {
+      "op": "点击放大",
+      "button": "+",
+      "zoom": 1,
+      "rendered": {
+        "width": 472,
+        "height": 273
+      },
+      "observationX": 1.04
+    },
+    {
+      "op": "恢复 1:1",
+      "button": "100%",
+      "zoom": 1,
+      "rendered": {
+        "width": 472,
+        "height": 273
+      }
+    },
+    {
+      "op": "点击全览（整幅可见）",
+      "button": "全览",
+      "zoom": 1,
+      "rendered": {
+        "width": 472,
+        "height": 273
+      },
+      "observationX": 1.04
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 107,
+      "top": 262,
+      "bottom": 658,
+      "inView": true
+    },
+    {
+      "op": "切换面板到调用栈（单面板观察）",
+      "value": "frames",
+      "visibleCards": 1
+    }
+  ],
+  "panels": [
+    {
+      "title": "root",
+      "caption": "root · 2 个结点",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 2,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "child",
+      "caption": "child · 1 个结点",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 1,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "root",
+      "caption": "root · 2 个结点",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 2,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "other",
+      "caption": "other · 1 个结点",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 1,
+      "labels": 0,
+      "chipTexts": []
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "binding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mx9y4uka-mqon · step edit-mx9y4uka-mqon:23",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "widestTextRatio": 0.1675,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    },
+    "observationX": 1.04
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（5）"
+    },
+    {
+      "value": "root#b1",
+      "label": "root"
+    },
+    {
+      "value": "child",
+      "label": "child"
+    },
+    {
+      "value": "root#b4",
+      "label": "root"
+    },
+    {
+      "value": "other",
+      "label": "other"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "finalBinding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mx9y4uka-mqon · step edit-mx9y4uka-mqon:23",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "widestTextRatio": 0.1675,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    },
+    "observationX": 1.04
+  },
+  "finalPanels": [
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": []
+    }
+  ],
+  "finalTotals": {
+    "chips": 0,
+    "cells": 0,
+    "boxes": 0
+  },
+  "status": "ok"
+}
