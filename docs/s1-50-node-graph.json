@@ -88,7 +88,8 @@
       "cells": 2500,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -97,12 +98,13 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "binding": {
     "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
-    "footer": "50 点 · 50 边 · 有向 run edit-mx9y4931-jt5p · step edit-mx9y4931-jt5p:4",
+    "footer": "50 点 · 50 边 · 有向 run edit-mxash6ux-cx27 · step edit-mxash6ux-cx27:4",
     "historical": false,
     "nodeCount": 50,
     "edgeCount": 50,
@@ -159,7 +161,7 @@
   ],
   "finalBinding": {
     "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
-    "footer": "50 点 · 50 边 · 有向 run edit-mx9y4931-jt5p · step edit-mx9y4931-jt5p:4",
+    "footer": "50 点 · 50 边 · 有向 run edit-mxash6ux-cx27 · step edit-mxash6ux-cx27:4",
     "historical": false,
     "nodeCount": 50,
     "edgeCount": 50,
@@ -208,7 +210,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "finalTotals": {

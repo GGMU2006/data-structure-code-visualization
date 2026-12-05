@@ -1,0 +1,108 @@
+{
+  "case": "S1-长字符串63字符 · s1-strings-long.png",
+  "mode": "panel",
+  "finalView": "read",
+  "operations": [
+    {
+      "op": "拖动进度条到面板有内容的步",
+      "visibleIndex": 7,
+      "max": 8,
+      "panels": {
+        "chips": 3,
+        "cells": 0,
+        "boxes": 0
+      }
+    },
+    {
+      "op": "记录初始绑定与面板",
+      "panels": 2,
+      "totals": {
+        "chips": 3,
+        "cells": 0,
+        "boxes": 0
+      }
+    }
+  ],
+  "panels": [
+    {
+      "title": "a",
+      "caption": "a · 2 个字符串 · 最长 63 字符",
+      "chips": 3,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [
+        "[0.0] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "[0.1] aaaaaaaaaaaaaaa",
+        "[1] bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "chipClipped": 0
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [],
+      "chipClipped": 0
+    }
+  ],
+  "binding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（2）"
+    },
+    {
+      "value": "a",
+      "label": "a"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "finalBinding": {
+    "missing": true,
+    "header": "",
+    "footer": ""
+  },
+  "finalPanels": [
+    {
+      "title": "a",
+      "caption": "a · 2 个字符串 · 最长 63 字符",
+      "chips": 3,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [
+        "[0.0] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "[0.1] aaaaaaaaaaaaaaa",
+        "[1] bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "chipClipped": 0
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "chips": 0,
+      "cells": 0,
+      "boxes": 0,
+      "labels": 0,
+      "chipTexts": [],
+      "chipClipped": 0
+    }
+  ],
+  "finalTotals": {
+    "chips": 3,
+    "cells": 0,
+    "boxes": 0
+  },
+  "status": "ok"
+}

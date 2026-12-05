@@ -4,6 +4,12 @@
 分支：`feat/1.4-g0`  
 范围：第一张三入口图 + 第一棵三入口指针树；不宣称 G0 产品门槛通过。
 
+> 2026-12-06 补充：本文件的 `docs/g0-binding-*.png` 是首批（1.3 期）截图。用 `eaf5379` 重新构建后
+> 已重拍三入口证据：`docs/s1-entry-course-graph4.png`、`s1-entry-problem-graph4.png`、
+> `s1-entry-editor-graph4.png`（step 126/118/126）与 `s1-entry-course-tree3.png`、
+> `s1-entry-problem-tree3.png`、`s1-entry-editor-tree3.png`（step 108/116/108），
+> 逐项量测见 `docs/1.4/S1-EVIDENCE-SUPPLEMENT-2026-12-06.md`。旧截图保留作历史对照。
+
 ## 共同契约
 
 `shared/binding.ts` 定义：

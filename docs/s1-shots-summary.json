@@ -5,7 +5,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 1082×430 · 观察 100% − 100% + 全览",
-      "footer": "31 节点 · 根 0 run edit-mx9y3c1n-kchf · step edit-mx9y3c1n-kchf:316",
+      "footer": "31 节点 · 根 0 run edit-mxasg9sw-rj7v · step edit-mxasg9sw-rj7v:316",
       "historical": false,
       "nodeCount": 31,
       "edgeCount": 30,
@@ -54,7 +54,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -142,7 +143,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 1082×430 · 观察 43% − 43% + 全览",
-      "footer": "31 节点 · 根 0 run edit-mx9y3k6z-kwgf · step edit-mx9y3k6z-kwgf:316",
+      "footer": "31 节点 · 根 0 run edit-mxasghxs-eu4n · step edit-mxasghxs-eu4n:316",
       "historical": false,
       "nodeCount": 31,
       "edgeCount": 30,
@@ -191,7 +192,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -279,7 +281,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 794×3510 · 观察 100% − 100% + 全览",
-      "footer": "40 节点 · 根 0 run edit-mx9y3sbp-ut3d · step edit-mx9y3sbp-ut3d:322",
+      "footer": "40 节点 · 根 0 run edit-mxasgq33-igv7 · step edit-mxasgq33-igv7:322",
       "historical": false,
       "nodeCount": 40,
       "edgeCount": 39,
@@ -328,7 +330,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -421,7 +424,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 794×3510 · 观察 12% − 12% + 全览",
-      "footer": "40 节点 · 根 0 run edit-mx9y40ob-wg4a · step edit-mx9y40ob-wg4a:322",
+      "footer": "40 节点 · 根 0 run edit-mxasgyh6-kjgx · step edit-mxasgyh6-kjgx:322",
       "historical": false,
       "nodeCount": 40,
       "edgeCount": 39,
@@ -470,7 +473,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -563,7 +567,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
-      "footer": "50 点 · 50 边 · 有向 run edit-mx9y4931-jt5p · step edit-mx9y4931-jt5p:4",
+      "footer": "50 点 · 50 边 · 有向 run edit-mxash6ux-cx27 · step edit-mxash6ux-cx27:4",
       "historical": false,
       "nodeCount": 50,
       "edgeCount": 50,
@@ -612,7 +616,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -705,7 +710,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 46% − 46% + 全览",
-      "footer": "50 点 · 50 边 · 有向 run edit-mx9y4jrn-lkqq · step edit-mx9y4jrn-lkqq:4",
+      "footer": "50 点 · 50 边 · 有向 run edit-mxashhmr-80x1 · step edit-mxashhmr-80x1:4",
       "historical": false,
       "nodeCount": 50,
       "edgeCount": 50,
@@ -754,7 +759,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -847,7 +853,7 @@
     "status": "ok",
     "binding": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
-      "footer": "2 节点 · 根 1 run edit-mx9y4uka-mqon · step edit-mx9y4uka-mqon:23",
+      "footer": "2 节点 · 根 1 run edit-mxashsdb-yego · step edit-mxashsdb-yego:23",
       "historical": false,
       "nodeCount": 2,
       "edgeCount": 1,
@@ -890,7 +896,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -983,7 +990,8 @@
         "cells": 4,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       },
       {
         "title": "调用栈",
@@ -992,7 +1000,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -1041,7 +1050,8 @@
         "chipTexts": [
           "[0] alpha",
           "[1] \"\""
-        ]
+        ],
+        "chipClipped": 0
       },
       {
         "title": "调用栈",
@@ -1050,7 +1060,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -1098,7 +1109,8 @@
         "labels": 0,
         "chipTexts": [
           "[0] hello"
-        ]
+        ],
+        "chipClipped": 0
       },
       {
         "title": "a",
@@ -1107,7 +1119,8 @@
         "cells": 4,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       },
       {
         "title": "调用栈",
@@ -1116,7 +1129,8 @@
         "cells": 0,
         "boxes": 0,
         "labels": 0,
-        "chipTexts": []
+        "chipTexts": [],
+        "chipClipped": 0
       }
     ],
     "totals": {
@@ -1141,6 +1155,67 @@
         "totals": {
           "chips": 1,
           "cells": 4,
+          "boxes": 0
+        }
+      }
+    ]
+  },
+  {
+    "file": "s1-strings-long.png",
+    "mode": "panel",
+    "status": "ok",
+    "binding": {
+      "header": "",
+      "footer": ""
+    },
+    "panels": [
+      {
+        "title": "a",
+        "caption": "a · 2 个字符串 · 最长 63 字符",
+        "chips": 3,
+        "cells": 0,
+        "boxes": 0,
+        "labels": 0,
+        "chipTexts": [
+          "[0.0] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "[0.1] aaaaaaaaaaaaaaa",
+          "[1] bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "chipClipped": 0
+      },
+      {
+        "title": "调用栈",
+        "caption": "调用栈 · 深度 1",
+        "chips": 0,
+        "cells": 0,
+        "boxes": 0,
+        "labels": 0,
+        "chipTexts": [],
+        "chipClipped": 0
+      }
+    ],
+    "totals": {
+      "chips": 3,
+      "cells": 0,
+      "boxes": 0
+    },
+    "operations": [
+      {
+        "op": "拖动进度条到面板有内容的步",
+        "visibleIndex": 7,
+        "max": 8,
+        "panels": {
+          "chips": 3,
+          "cells": 0,
+          "boxes": 0
+        }
+      },
+      {
+        "op": "记录初始绑定与面板",
+        "panels": 2,
+        "totals": {
+          "chips": 3,
+          "cells": 0,
           "boxes": 0
         }
       }

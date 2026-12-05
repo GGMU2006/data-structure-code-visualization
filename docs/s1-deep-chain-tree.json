@@ -88,7 +88,8 @@
       "cells": 0,
       "boxes": 40,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "cur",
@@ -97,7 +98,8 @@
       "cells": 0,
       "boxes": 1,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "next",
@@ -106,7 +108,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -115,12 +118,13 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "binding": {
     "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 794×3510 · 观察 100% − 100% + 全览",
-    "footer": "40 节点 · 根 0 run edit-mx9y3sbp-ut3d · step edit-mx9y3sbp-ut3d:322",
+    "footer": "40 节点 · 根 0 run edit-mxasgq33-igv7 · step edit-mxasgq33-igv7:322",
     "historical": false,
     "nodeCount": 40,
     "edgeCount": 39,
@@ -185,7 +189,7 @@
   ],
   "finalBinding": {
     "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 794×3510 · 观察 100% − 100% + 全览",
-    "footer": "40 节点 · 根 0 run edit-mx9y3sbp-ut3d · step edit-mx9y3sbp-ut3d:322",
+    "footer": "40 节点 · 根 0 run edit-mxasgq33-igv7 · step edit-mxasgq33-igv7:322",
     "historical": false,
     "nodeCount": 40,
     "edgeCount": 39,
@@ -234,7 +238,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "finalTotals": {

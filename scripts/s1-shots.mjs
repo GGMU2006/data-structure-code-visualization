@@ -124,6 +124,21 @@ int main(){
   cout << a[0] << endl;
 }`;
 
+/**
+ * S1-05-03 长字符串：教学子集的 string 槽容量是 64 字节（最多 63 字节），
+ * 因此用 63 字符（分 2 段）+ 45 字符（分 1 段）验证“完整显示、无省略号”。
+ */
+const longStrings = `#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+int main(){
+  vector<string> a;
+  a.push_back("${'a'.repeat(63)}");
+  a.push_back("${'b'.repeat(45)}");
+  cout << a.size() << endl;
+}`;
+
 const graphBinding = { kind: 'graph', variable: 'g', n: 50, directed: true, start: 0 };
 
 const CASES = [
@@ -137,6 +152,15 @@ const CASES = [
   { file: 's1-r09-int-matrix.png', name: 'S1-R09整数矩阵', source: intMatrix, wait: 6000, mode: 'panel', need: { cells: 4 } },
   { file: 's1-r09-string-vector.png', name: 'S1-R09字符串容器', source: stringVector, wait: 6000, mode: 'panel', need: { chips: 2 } },
   { file: 's1-r09-cross-scope.png', name: 'S1-R09跨作用域同名', source: crossScope, wait: 6000, mode: 'panel', need: { chips: 1, cells: 4 } },
+  {
+    file: 's1-strings-long.png',
+    name: 'S1-长字符串63字符',
+    source: longStrings,
+    wait: 6000,
+    mode: 'panel',
+    need: { chips: 3 },
+    needCaption: '最长 63 字符',
+  },
 ];
 
 const RENDERER_SCRIPT = (caseName, config) => `
@@ -155,6 +179,7 @@ const cardSummary = () => qa('.viz-card').map((card) => ({
   boxes: card.querySelectorAll('.scene-box').length,
   labels: card.querySelectorAll('.scene-label').length,
   chipTexts: Array.from(card.querySelectorAll('.scene-chip .scene-text--value')).slice(0, 8).map((node) => node.textContent.trim()),
+  chipClipped: Array.from(card.querySelectorAll('.scene-chip .scene-text--value')).filter((node) => node.textContent.includes('…')).length,
 }));
 
 const totals = (panels) => panels.reduce((sum, panel) => ({
@@ -232,6 +257,7 @@ const satisfied = (panels) => {
   for (const [key, wanted] of Object.entries(config.need || {})) {
     if ((sum[key] || 0) < wanted) return false;
   }
+  if (config.needCaption && !panels.some((panel) => panel.caption.includes(config.needCaption))) return false;
   return true;
 };
 
@@ -409,6 +435,7 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
       mode: testCase.mode,
       view: testCase.view ?? 'read',
       need: testCase.need ?? null,
+      needCaption: testCase.needCaption ?? null,
     }),
   );
   const args = [

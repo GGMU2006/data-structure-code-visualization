@@ -31,7 +31,8 @@
       "cells": 4,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -40,7 +41,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "binding": {
@@ -75,7 +77,8 @@
       "cells": 4,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -84,7 +87,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "finalTotals": {

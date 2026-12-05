@@ -1,0 +1,156 @@
+{
+  "case": "题库入口 · 4 点图 · s1-entry-problem-graph4.png",
+  "operations": [
+    {
+      "op": "点击入口按钮",
+      "text": "用本题代码生成动画"
+    },
+    {
+      "op": "拖动进度条到目标结构步",
+      "visibleIndex": 96,
+      "totalVisible": 98,
+      "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "nodes": 4,
+      "edges": 3
+    },
+    {
+      "op": "记录结构绑定",
+      "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "footer": "4 点 · 3 边 · 无向 run problem-code-1796497835195-b1e0534a6289c · step problem-code-1796497835195-b1e0534a6289c:118",
+      "nodes": 4,
+      "edges": 3,
+      "labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "0/0",
+        "1/1",
+        "2/2",
+        "3/3"
+      ]
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 0,
+      "top": 246,
+      "bottom": 708,
+      "inView": true
+    }
+  ],
+  "binding": {
+    "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+    "footer": "4 点 · 3 边 · 无向 run problem-code-1796497835195-b1e0534a6289c · step problem-code-1796497835195-b1e0534a6289c:118",
+    "error": "",
+    "historical": false,
+    "nodeCount": 4,
+    "edgeCount": 3,
+    "edgeLabels": [
+      "1",
+      "1",
+      "1"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 39.9,
+      "h": 26
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "0/0",
+      "1/1",
+      "2/2",
+      "3/3"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 320,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 471,
+      "height": 290
+    },
+    "visible": {
+      "width": 491,
+      "height": 310,
+      "scrollWidth": 491,
+      "scrollHeight": 310,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "finalBinding": {
+    "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+    "footer": "4 点 · 3 边 · 无向 run problem-code-1796497835195-b1e0534a6289c · step problem-code-1796497835195-b1e0534a6289c:118",
+    "error": "",
+    "historical": false,
+    "nodeCount": 4,
+    "edgeCount": 3,
+    "edgeLabels": [
+      "1",
+      "1",
+      "1"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 39.9,
+      "h": 26
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "0/0",
+      "1/1",
+      "2/2",
+      "3/3"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 320,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 471,
+      "height": 290
+    },
+    "visible": {
+      "width": 491,
+      "height": 310,
+      "scrollWidth": 491,
+      "scrollHeight": 310,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "panels": [
+    {
+      "title": "无向图",
+      "caption": "无向图 · 4 个顶点 · 3 条边",
+      "cells": 0,
+      "boxes": 4
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "cells": 0,
+      "boxes": 0
+    }
+  ],
+  "status": "ok"
+}

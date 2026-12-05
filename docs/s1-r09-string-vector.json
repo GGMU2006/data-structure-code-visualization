@@ -34,7 +34,8 @@
       "chipTexts": [
         "[0] alpha",
         "[1] \"\""
-      ]
+      ],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -43,7 +44,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "binding": {
@@ -81,7 +83,8 @@
       "chipTexts": [
         "[0] alpha",
         "[1] \"\""
-      ]
+      ],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -90,7 +93,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "finalTotals": {

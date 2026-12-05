@@ -1,0 +1,148 @@
+{
+  "case": "题库入口 · 3 节点树 · s1-entry-problem-tree3.png",
+  "operations": [
+    {
+      "op": "点击入口按钮",
+      "text": "用本题代码生成动画"
+    },
+    {
+      "op": "拖动进度条到目标结构步",
+      "visibleIndex": 106,
+      "totalVisible": 108,
+      "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 3,
+      "edges": 2
+    },
+    {
+      "op": "记录结构绑定",
+      "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "3 节点 · 根 1 run problem-code-1796497849909-058b112ae9c41 · step problem-code-1796497849909-058b112ae9c41:116",
+      "nodes": 3,
+      "edges": 2,
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "1/4",
+        "2/7",
+        "3/9"
+      ]
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 0,
+      "top": 255,
+      "bottom": 699,
+      "inView": true
+    }
+  ],
+  "binding": {
+    "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "3 节点 · 根 1 run problem-code-1796497849909-058b112ae9c41 · step problem-code-1796497849909-058b112ae9c41:116",
+    "error": "",
+    "historical": false,
+    "nodeCount": 3,
+    "edgeCount": 2,
+    "edgeLabels": [
+      "R",
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 39.9,
+      "h": 26
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "1/4",
+      "2/7",
+      "3/9"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 471,
+      "height": 272
+    },
+    "visible": {
+      "width": 491,
+      "height": 292,
+      "scrollWidth": 491,
+      "scrollHeight": 292,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "finalBinding": {
+    "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "3 节点 · 根 1 run problem-code-1796497849909-058b112ae9c41 · step problem-code-1796497849909-058b112ae9c41:116",
+    "error": "",
+    "historical": false,
+    "nodeCount": 3,
+    "edgeCount": 2,
+    "edgeLabels": [
+      "R",
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 39.9,
+      "h": 26
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "1/4",
+      "2/7",
+      "3/9"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 471,
+      "height": 272
+    },
+    "visible": {
+      "width": 491,
+      "height": 292,
+      "scrollWidth": 491,
+      "scrollHeight": 292,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "panels": [
+    {
+      "title": "二叉树",
+      "caption": "二叉树 · 3 个结点",
+      "cells": 0,
+      "boxes": 3
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "cells": 0,
+      "boxes": 0
+    }
+  ],
+  "status": "ok"
+}

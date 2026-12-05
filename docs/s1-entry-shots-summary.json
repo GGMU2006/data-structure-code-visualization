@@ -1,0 +1,614 @@
+[
+  {
+    "file": "s1-entry-course-graph4.png",
+    "status": "ok",
+    "binding": {
+      "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "footer": "4 点 · 3 边 · 无向 run req-mxasf9lv-dafdwq · step req-mxasf9lv-dafdwq:126",
+      "nodes": 4,
+      "edges": 3,
+      "labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "0/0",
+        "1/1",
+        "2/2",
+        "3/3"
+      ],
+      "edgeLabels": [
+        "1",
+        "1",
+        "1"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 44,
+        "h": 28.7
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 320,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 1315,
+        "height": 320
+      },
+      "visible": {
+        "width": 1335,
+        "height": 340,
+        "scrollWidth": 1335,
+        "scrollHeight": 340,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "点击入口按钮",
+        "text": "运行"
+      },
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 126,
+        "totalVisible": 128,
+        "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "nodes": 4,
+        "edges": 3
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "footer": "4 点 · 3 边 · 无向 run req-mxasf9lv-dafdwq · step req-mxasf9lv-dafdwq:126",
+        "nodes": 4,
+        "edges": 3,
+        "labels": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "0/0",
+          "1/1",
+          "2/2",
+          "3/3"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 10,
+        "top": 253,
+        "bottom": 667,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-entry-problem-graph4.png",
+    "status": "ok",
+    "binding": {
+      "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "footer": "4 点 · 3 边 · 无向 run problem-code-1796497835195-b1e0534a6289c · step problem-code-1796497835195-b1e0534a6289c:118",
+      "nodes": 4,
+      "edges": 3,
+      "labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "0/0",
+        "1/1",
+        "2/2",
+        "3/3"
+      ],
+      "edgeLabels": [
+        "1",
+        "1",
+        "1"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 39.9,
+        "h": 26
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 320,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 471,
+        "height": 290
+      },
+      "visible": {
+        "width": 491,
+        "height": 310,
+        "scrollWidth": 491,
+        "scrollHeight": 310,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "点击入口按钮",
+        "text": "用本题代码生成动画"
+      },
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 96,
+        "totalVisible": 98,
+        "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "nodes": 4,
+        "edges": 3
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "题库入口 · 本题结构绑定 problem graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "footer": "4 点 · 3 边 · 无向 run problem-code-1796497835195-b1e0534a6289c · step problem-code-1796497835195-b1e0534a6289c:118",
+        "nodes": 4,
+        "edges": 3,
+        "labels": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "0/0",
+          "1/1",
+          "2/2",
+          "3/3"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 0,
+        "top": 246,
+        "bottom": 708,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-entry-editor-graph4.png",
+    "status": "ok",
+    "binding": {
+      "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "footer": "4 点 · 3 边 · 无向 run edit-mxasfftn-dy95 · step edit-mxasfftn-dy95:126",
+      "nodes": 4,
+      "edges": 3,
+      "labels": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "0/0",
+        "1/1",
+        "2/2",
+        "3/3"
+      ],
+      "edgeLabels": [
+        "1",
+        "1",
+        "1"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 40,
+        "h": 26.1
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 320,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 472,
+        "height": 291
+      },
+      "visible": {
+        "width": 492,
+        "height": 311,
+        "scrollWidth": 492,
+        "scrollHeight": 311,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 126,
+        "totalVisible": 128,
+        "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "nodes": 4,
+        "edges": 3
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "footer": "4 点 · 3 边 · 无向 run edit-mxasfftn-dy95 · step edit-mxasfftn-dy95:126",
+        "nodes": 4,
+        "edges": 3,
+        "labels": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "0/0",
+          "1/1",
+          "2/2",
+          "3/3"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 97,
+        "top": 252,
+        "bottom": 668,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-entry-course-tree3.png",
+    "status": "ok",
+    "binding": {
+      "header": "课程入口 · 结构绑定 course tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "3 节点 · 根 1 run req-mxasfkww-pb3qu8 · step req-mxasfkww-pb3qu8:108",
+      "nodes": 3,
+      "edges": 2,
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "1/3",
+        "2/6",
+        "3/8"
+      ],
+      "edgeLabels": [
+        "R",
+        "L"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 46.9,
+        "h": 30.9
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 300,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 1315,
+        "height": 320
+      },
+      "visible": {
+        "width": 1335,
+        "height": 340,
+        "scrollWidth": 1335,
+        "scrollHeight": 340,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "点击入口按钮",
+        "text": "运行"
+      },
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 108,
+        "totalVisible": 110,
+        "header": "课程入口 · 结构绑定 course tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 3,
+        "edges": 2
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "课程入口 · 结构绑定 course tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "footer": "3 节点 · 根 1 run req-mxasfkww-pb3qu8 · step req-mxasfkww-pb3qu8:108",
+        "nodes": 3,
+        "edges": 2,
+        "labels": [
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "1/3",
+          "2/6",
+          "3/8"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 10,
+        "top": 253,
+        "bottom": 667,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-entry-problem-tree3.png",
+    "status": "ok",
+    "binding": {
+      "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "3 节点 · 根 1 run problem-code-1796497849909-058b112ae9c41 · step problem-code-1796497849909-058b112ae9c41:116",
+      "nodes": 3,
+      "edges": 2,
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "1/4",
+        "2/7",
+        "3/9"
+      ],
+      "edgeLabels": [
+        "R",
+        "L"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 39.9,
+        "h": 26
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 300,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 471,
+        "height": 272
+      },
+      "visible": {
+        "width": 491,
+        "height": 292,
+        "scrollWidth": 491,
+        "scrollHeight": 292,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "点击入口按钮",
+        "text": "用本题代码生成动画"
+      },
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 106,
+        "totalVisible": 108,
+        "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 3,
+        "edges": 2
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "题库入口 · 本题结构绑定 problem tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "footer": "3 节点 · 根 1 run problem-code-1796497849909-058b112ae9c41 · step problem-code-1796497849909-058b112ae9c41:116",
+        "nodes": 3,
+        "edges": 2,
+        "labels": [
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "1/4",
+          "2/7",
+          "3/9"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 0,
+        "top": 255,
+        "bottom": 699,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-entry-editor-tree3.png",
+    "status": "ok",
+    "binding": {
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "3 节点 · 根 1 run edit-mxasfr84-kmew · step edit-mxasfr84-kmew:108",
+      "nodes": 3,
+      "edges": 2,
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "1/3",
+        "2/6",
+        "3/8"
+      ],
+      "edgeLabels": [
+        "R",
+        "L"
+      ],
+      "overlaps": 0,
+      "nodeSize": {
+        "w": 40,
+        "h": 26.1
+      },
+      "labelFontPx": 12,
+      "canvas": {
+        "width": 520,
+        "height": 300,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 472,
+        "height": 273
+      },
+      "visible": {
+        "width": 492,
+        "height": 293,
+        "scrollWidth": 492,
+        "scrollHeight": 293,
+        "scrollLeft": 0,
+        "scrollTop": 0
+      },
+      "historical": false
+    },
+    "savedConfig": null,
+    "afterRerun": null,
+    "operations": [
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 108,
+        "totalVisible": 110,
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 3,
+        "edges": 2
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "footer": "3 节点 · 根 1 run edit-mxasfr84-kmew · step edit-mxasfr84-kmew:108",
+        "nodes": 3,
+        "edges": 2,
+        "labels": [
+          "1",
+          "2",
+          "3"
+        ],
+        "labelWithSub": [
+          "1/3",
+          "2/6",
+          "3/8"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 107,
+        "top": 261,
+        "bottom": 658,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-saved-binding-samename.png",
+    "status": "ok",
+    "binding": {
+      "header": "编辑器入口 · 工程结构绑定",
+      "footer": ""
+    },
+    "savedConfig": "{\"kind\":\"tree\",\"variable\":\"root\",\"leftField\":\"left\",\"rightField\":\"right\"}",
+    "afterRerun": {
+      "header": "编辑器入口 · 工程结构绑定",
+      "footer": "",
+      "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId"
+    },
+    "operations": [
+      {
+        "op": "拖动进度条到目标结构步",
+        "visibleIndex": 26,
+        "totalVisible": 28,
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 2,
+        "edges": 1
+      },
+      {
+        "op": "记录结构绑定",
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "footer": "2 节点 · 根 1 run edit-mxasfumq-co12 · step edit-mxasfumq-co12:26",
+        "nodes": 2,
+        "edges": 1,
+        "labels": [
+          "1",
+          "2"
+        ],
+        "labelWithSub": [
+          "1/1",
+          "2/2"
+        ]
+      },
+      {
+        "op": "定位到两帧同名变量共存的步",
+        "visibleIndex": 15,
+        "framesWithRoot": 2,
+        "framesText": [
+          "main()行 16root = →child = →",
+          "walk()行 6p = →root = →"
+        ],
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 2,
+        "error": ""
+      },
+      {
+        "op": "点击保存结构配置",
+        "text": "重新保存结构配置"
+      },
+      {
+        "op": "保存配置后的绑定结果（未重跑）",
+        "header": "编辑器入口 · 工程结构绑定",
+        "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId"
+      },
+      {
+        "op": "点击运行（保存配置后重跑）",
+        "clicked": true
+      },
+      {
+        "op": "保存配置重跑后的同名绑定结果",
+        "visibleIndex": 15,
+        "header": "编辑器入口 · 工程结构绑定",
+        "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId"
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 119,
+        "top": 537,
+        "bottom": 646,
+        "inView": true
+      }
+    ]
+  }
+]

@@ -83,7 +83,8 @@
       "cells": 31,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "root",
@@ -92,7 +93,8 @@
       "cells": 0,
       "boxes": 31,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     },
     {
       "title": "调用栈",
@@ -101,12 +103,13 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "binding": {
     "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 1082×430 · 观察 100% − 100% + 全览",
-    "footer": "31 节点 · 根 0 run edit-mx9y3k6z-kwgf · step edit-mx9y3k6z-kwgf:316",
+    "footer": "31 节点 · 根 0 run edit-mxasghxs-eu4n · step edit-mxasghxs-eu4n:316",
     "historical": false,
     "nodeCount": 31,
     "edgeCount": 30,
@@ -167,7 +170,7 @@
   ],
   "finalBinding": {
     "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 1082×430 · 观察 43% − 43% + 全览",
-    "footer": "31 节点 · 根 0 run edit-mx9y3k6z-kwgf · step edit-mx9y3k6z-kwgf:316",
+    "footer": "31 节点 · 根 0 run edit-mxasghxs-eu4n · step edit-mxasghxs-eu4n:316",
     "historical": false,
     "nodeCount": 31,
     "edgeCount": 30,
@@ -216,7 +219,8 @@
       "cells": 0,
       "boxes": 0,
       "labels": 0,
-      "chipTexts": []
+      "chipTexts": [],
+      "chipClipped": 0
     }
   ],
   "finalTotals": {
