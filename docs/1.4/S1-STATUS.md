@@ -42,7 +42,7 @@
 相关 S1 测试（不含 Native）：
 
 ```text
-13 files / 56 tests passed
+20 files / 71 tests passed
 ```
 
 稳定版全量（排除 Native 研究测试）：
