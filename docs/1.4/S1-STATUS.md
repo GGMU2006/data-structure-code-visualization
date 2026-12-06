@@ -156,3 +156,19 @@ Native 串行单独执行：
 **S1 通过（独立验收，ce7a411 / tag `s1-pass-ce7a411`，含上述两条条件）。**
 
 S2 另行启动；S2-01 首先处理保存配置的 bindingId。不得据 S1 通过宣布 1.4 可发布。
+
+## 10. 结案后补记（2026-12-06，tag 之后）
+
+本节是 tag 之后的进展，不修改上面的验收记录：
+
+- **D.1 已实现**（S2-01 第一项）：配置保存 `variableBindingId`，读回优先按身份解析；
+  身份失效时名字唯一则按名回退并在 UI 标注，同名歧义明确报错并提示重选。
+  测试 `tests/editor/binding-resolve.test.ts`、`tests/editor/binding-config-schema.test.ts`；
+  UI `docs/s2-01-config-bindingid.png`、`-fallback.png`、`-ambiguous.png`。待 S2 独立验收。
+- **D.3 已修**：找不到变量时改为“（可能尚未声明或已退出作用域）”，
+  证据 `docs/s1-post-d3-root-not-found.png`。
+- **D.2 部分补拍**：S1-02-02 带权无向图当前构建 UI 已补（`docs/s1-post-02-02-weighted-undirected.png`，
+  10/15/30、无箭头）。S1-02-01（邻接表）确认**当前三入口无 adjList 表示法入口**，
+  只有函数级证据；S1-01-03 的超 2^53 权重无法由真实程序产生（引擎按 S1-01-02 拒绝），
+  精确文本只能夹具验证。两项都写入 `docs/1.4/SUPPORT-MATRIX-1.4.md`，不再声称有对应 UI 截图。
+- 新增 `docs/1.4/SUPPORT-MATRIX-1.4.md`（S3-03 的核对实体）与 `docs/1.4/S2-STATUS.md`。

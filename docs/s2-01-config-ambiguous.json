@@ -1,0 +1,33 @@
+{
+  "case": "S2-01 身份失效且同名歧义：明确诊断并提示重选 · s2-01-config-ambiguous.png",
+  "flow": "ambiguous",
+  "operations": [
+    {
+      "op": "配置解析结果",
+      "visibleIndex": 15,
+      "header": "编辑器入口 · 工程结构绑定",
+      "nodes": 0,
+      "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId（配置里的绑定身份已失效，且同名变量无法唯一确定；请重新选择结构后保存配置。）",
+      "warnings": []
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 119,
+      "top": 514,
+      "bottom": 646,
+      "inView": true
+    }
+  ],
+  "visibleIndex": 15,
+  "view": {
+    "header": "编辑器入口 · 工程结构绑定",
+    "footer": "",
+    "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId（配置里的绑定身份已失效，且同名变量无法唯一确定；请重新选择结构后保存配置。）",
+    "warnings": [],
+    "nodes": 0,
+    "edges": 0,
+    "edgeLabels": [],
+    "missing": true
+  },
+  "status": "ok"
+}

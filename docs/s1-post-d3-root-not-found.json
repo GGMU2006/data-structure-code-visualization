@@ -1,0 +1,29 @@
+{
+  "case": "S1 D.3 找不到树根的文案（未声明/已退出作用域） · s1-post-d3-root-not-found.png",
+  "flow": "copy",
+  "operations": [
+    {
+      "op": "回到第 0 步观察未声明报错",
+      "error": "第 0 步找不到树根 root（可能尚未声明或已退出作用域）",
+      "header": "编辑器入口 · 工程结构绑定"
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 119,
+      "top": 537,
+      "bottom": 646,
+      "inView": true
+    }
+  ],
+  "view": {
+    "header": "编辑器入口 · 工程结构绑定",
+    "footer": "",
+    "error": "第 0 步找不到树根 root（可能尚未声明或已退出作用域）",
+    "warnings": [],
+    "nodes": 0,
+    "edges": 0,
+    "edgeLabels": [],
+    "missing": true
+  },
+  "status": "ok"
+}

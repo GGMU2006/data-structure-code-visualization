@@ -1,0 +1,121 @@
+{
+  "case": "S2-01 配置带绑定身份：同名跨帧保存→重跑 · s2-01-config-bindingid.png",
+  "flow": "saveRerun",
+  "operations": [
+    {
+      "op": "定位到两帧同名变量共存的步",
+      "visibleIndex": 15,
+      "nodes": 2,
+      "error": "",
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览"
+    },
+    {
+      "op": "保存结构配置",
+      "text": {
+        "kind": "tree",
+        "variable": "root",
+        "variableBindingId": "b1",
+        "leftField": "left",
+        "rightField": "right"
+      },
+      "nodes": 2,
+      "error": "",
+      "hasIdentity": true
+    },
+    "点击运行（保存配置后重跑）",
+    {
+      "op": "重跑后同一步的绑定结果",
+      "nodes": 2,
+      "error": "",
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "stepId": "15"
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 107,
+      "top": 262,
+      "bottom": 658,
+      "inView": true
+    }
+  ],
+  "beforeSave": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxb7zbe5-4exr · step edit-mxb7zbe5-4exr:15",
+    "error": "",
+    "warnings": [],
+    "nodes": 2,
+    "edges": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "labels": [
+      "1",
+      "2"
+    ],
+    "overlaps": 0,
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    }
+  },
+  "targetVisibleIndex": 15,
+  "savedConfig": "{\"kind\":\"tree\",\"variable\":\"root\",\"variableBindingId\":\"b1\",\"leftField\":\"left\",\"rightField\":\"right\"}",
+  "savedConfigHasIdentity": true,
+  "afterSave": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxb7zbe5-4exr · step edit-mxb7zbe5-4exr:15",
+    "error": "",
+    "warnings": [],
+    "nodes": 2,
+    "edges": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "labels": [
+      "1",
+      "2"
+    ],
+    "overlaps": 0,
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    }
+  },
+  "afterRerun": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxb7zgq0-25xr · step edit-mxb7zgq0-25xr:15",
+    "error": "",
+    "warnings": [],
+    "nodes": 2,
+    "edges": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "labels": [
+      "1",
+      "2"
+    ],
+    "overlaps": 0,
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    }
+  },
+  "afterRerunStepId": "15",
+  "status": "ok"
+}

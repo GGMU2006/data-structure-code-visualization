@@ -1,0 +1,253 @@
+[
+  {
+    "file": "s2-01-config-bindingid.png",
+    "flow": "saveRerun",
+    "status": "ok",
+    "savedConfig": "{\"kind\":\"tree\",\"variable\":\"root\",\"variableBindingId\":\"b1\",\"leftField\":\"left\",\"rightField\":\"right\"}",
+    "savedConfigHasIdentity": true,
+    "beforeSave": {
+      "nodes": 2,
+      "error": ""
+    },
+    "afterSave": {
+      "nodes": 2,
+      "error": ""
+    },
+    "afterRerun": {
+      "nodes": 2,
+      "error": "",
+      "stepId": "15"
+    },
+    "visibleIndex": 15,
+    "operations": [
+      {
+        "op": "定位到两帧同名变量共存的步",
+        "visibleIndex": 15,
+        "nodes": 2,
+        "error": "",
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览"
+      },
+      {
+        "op": "保存结构配置",
+        "text": {
+          "kind": "tree",
+          "variable": "root",
+          "variableBindingId": "b1",
+          "leftField": "left",
+          "rightField": "right"
+        },
+        "nodes": 2,
+        "error": "",
+        "hasIdentity": true
+      },
+      "点击运行（保存配置后重跑）",
+      {
+        "op": "重跑后同一步的绑定结果",
+        "nodes": 2,
+        "error": "",
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "stepId": "15"
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 107,
+        "top": 262,
+        "bottom": 658,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s2-01-config-fallback.png",
+    "flow": "fallback",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "view": {
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "2 节点 · 根 1 run edit-mxb7zj8s-rtto · step edit-mxb7zj8s-rtto:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
+      "error": "",
+      "warnings": [
+        "配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。"
+      ],
+      "nodes": 2,
+      "edges": 1,
+      "edgeLabels": [
+        "L"
+      ],
+      "labels": [
+        "1",
+        "2"
+      ],
+      "overlaps": 0,
+      "canvas": {
+        "width": 520,
+        "height": 300,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 472,
+        "height": 273
+      }
+    },
+    "visibleIndex": 14,
+    "operations": [
+      {
+        "op": "配置解析结果",
+        "visibleIndex": 14,
+        "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+        "nodes": 2,
+        "error": "",
+        "warnings": [
+          "配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。"
+        ]
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 93,
+        "top": 248,
+        "bottom": 672,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s2-01-config-ambiguous.png",
+    "flow": "ambiguous",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "view": {
+      "header": "编辑器入口 · 工程结构绑定",
+      "footer": "",
+      "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId（配置里的绑定身份已失效，且同名变量无法唯一确定；请重新选择结构后保存配置。）",
+      "warnings": [],
+      "nodes": 0,
+      "edges": 0,
+      "edgeLabels": [],
+      "missing": true
+    },
+    "visibleIndex": 15,
+    "operations": [
+      {
+        "op": "配置解析结果",
+        "visibleIndex": 15,
+        "header": "编辑器入口 · 工程结构绑定",
+        "nodes": 0,
+        "error": "第 15 步变量 root 在多个调用帧中出现，请指定 bindingId（配置里的绑定身份已失效，且同名变量无法唯一确定；请重新选择结构后保存配置。）",
+        "warnings": []
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 119,
+        "top": 514,
+        "bottom": 646,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-post-d3-root-not-found.png",
+    "flow": "copy",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "view": {
+      "header": "编辑器入口 · 工程结构绑定",
+      "footer": "",
+      "error": "第 0 步找不到树根 root（可能尚未声明或已退出作用域）",
+      "warnings": [],
+      "nodes": 0,
+      "edges": 0,
+      "edgeLabels": [],
+      "missing": true
+    },
+    "visibleIndex": null,
+    "operations": [
+      {
+        "op": "回到第 0 步观察未声明报错",
+        "error": "第 0 步找不到树根 root（可能尚未声明或已退出作用域）",
+        "header": "编辑器入口 · 工程结构绑定"
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 119,
+        "top": 537,
+        "bottom": 646,
+        "inView": true
+      }
+    ]
+  },
+  {
+    "file": "s1-post-02-02-weighted-undirected.png",
+    "flow": "weighted",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "view": {
+      "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "footer": "3 点 · 3 边 · 无向 run req-mxb8075n-bwnxy3 · step req-mxb8075n-bwnxy3:85",
+      "error": "",
+      "warnings": [],
+      "nodes": 3,
+      "edges": 3,
+      "edgeLabels": [
+        "10",
+        "30",
+        "15"
+      ],
+      "labels": [
+        "0",
+        "1",
+        "2"
+      ],
+      "overlaps": 0,
+      "canvas": {
+        "width": 520,
+        "height": 320,
+        "scale": 1
+      },
+      "rendered": {
+        "width": 1315,
+        "height": 320
+      }
+    },
+    "visibleIndex": 85,
+    "operations": [
+      {
+        "op": "引擎未就绪，重新点击运行",
+        "clicked": true
+      },
+      {
+        "op": "定位到 3 点 3 边带权图",
+        "visibleIndex": 85,
+        "stepId": "85",
+        "edgeLabels": [
+          "10",
+          "15",
+          "30"
+        ],
+        "arrowMarkers": 0
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 10,
+        "top": 253,
+        "bottom": 667,
+        "inView": true
+      }
+    ]
+  }
+]

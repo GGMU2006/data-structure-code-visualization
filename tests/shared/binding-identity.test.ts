@@ -211,4 +211,46 @@ describe('S1-R05 变量身份传播', () => {
       /多个同名绑定/,
     );
   });
+
+  it('Binding 暴露实际解析到的绑定身份，供保存配置后精确重绑', () => {
+    const inner = treeBindingFromTrace(sameFrame, 0, {
+      entry: 'editor',
+      runId: 'identity',
+      variable: 'root',
+      variableBindingId: 'inner',
+    });
+    expect(inner.variableBindingId).toBe('inner');
+    const outer = treeBindingFromTrace(sameFrame, 0, {
+      entry: 'editor',
+      runId: 'identity',
+      variable: 'root',
+      variableBindingId: 'outer',
+    });
+    expect(outer.variableBindingId).toBe('outer');
+
+    // 历史参考也保留当时的身份
+    const historical = trace([
+      step(0, [{ name: 'root', bindingId: 'keep', scope: 'local', val: ref(5) }], [nodeObj(5, 100)]),
+      step(1, [], []),
+    ]);
+    const jump = treeBindingFromTrace(historical, 1, { entry: 'editor', runId: 'jump', variable: 'root' });
+    expect(jump.status).toBe('historical');
+    expect(jump.variableBindingId).toBe('keep');
+
+    // 当前空根没有对象，但仍保留变量身份
+    const empty = treeBindingFromTrace(
+      trace([step(0, [{ name: 'root', bindingId: 'null-b', scope: 'local', val: prim('nullptr', 'Node*') }], [])]),
+      0,
+      { entry: 'editor', runId: 'empty', variable: 'root' },
+    );
+    expect(empty.status).toBe('empty');
+    expect(empty.variableBindingId).toBe('null-b');
+  });
+
+  it('完全找不到变量时的报错点明“尚未声明或已退出作用域”', () => {
+    const fixture = trace([step(0, [], [])]);
+    expect(() => treeBindingFromTrace(fixture, 0, { entry: 'editor', runId: 'gone', variable: 'root' })).toThrow(
+      /尚未声明或已退出作用域/,
+    );
+  });
 });

@@ -27,6 +27,8 @@ export interface GraphBinding {
   source: BindingSource;
   representation: 'matrix' | 'adjList' | 'edgeList';
   variable: string;
+  /** 实际解析到的变量绑定身份（FrameVar.bindingId）；用于保存配置后精确重绑 */
+  variableBindingId?: string;
   n: number;
   directed: boolean;
   zeroIsEdge: boolean;
@@ -41,6 +43,8 @@ export interface TreeBinding {
   kind: 'tree';
   source: BindingSource;
   variable: string;
+  /** 实际解析到的变量绑定身份（FrameVar.bindingId）；用于保存配置后精确重绑 */
+  variableBindingId?: string;
   leftField: string;
   rightField: string;
   rootId: string;
@@ -129,11 +133,18 @@ function variableAt(trace: Trace, index: number, name: string, bindingId?: strin
   return pool[0].variable;
 }
 
-function variableObject(trace: Trace, index: number, name: string, bindingId?: string): Obj | undefined {
+function variableObject(
+  trace: Trace,
+  index: number,
+  name: string,
+  bindingId?: string,
+): { obj: Obj; bindingId?: string } | undefined {
   const variable = variableAt(trace, index, name, bindingId);
   if (!variable) return undefined;
   if (variable.val.k !== 'ref') return undefined;
-  return createTraceView(trace).objectAt(index).get(variable.val.id);
+  const obj = createTraceView(trace).objectAt(index).get(variable.val.id);
+  if (!obj) return undefined;
+  return { obj, bindingId: variable.bindingId };
 }
 
 /** 历史回退：指定身份时只按同一个 bindingId 向前找，绝不换成同名变量。 */
@@ -142,10 +153,10 @@ function latestVariableObject(
   index: number,
   name: string,
   bindingId?: string,
-): { index: number; obj: Obj } | undefined {
+): { index: number; obj: Obj; bindingId?: string } | undefined {
   for (let cursor = Math.min(index, trace.steps.length - 1); cursor >= 0; cursor -= 1) {
-    const obj = variableObject(trace, cursor, name, bindingId);
-    if (obj) return { index: cursor, obj };
+    const found = variableObject(trace, cursor, name, bindingId);
+    if (found) return { index: cursor, ...found };
   }
   return undefined;
 }
@@ -155,7 +166,8 @@ function notFoundMessage(index: number, name: string, bindingId: string | undefi
   if (bindingId !== undefined) {
     return `第 ${index} 步找不到 bindingId=${bindingId} 的${target} ${name}（指定身份不存在，不回退到同名变量）`;
   }
-  return `第 ${index} 步找不到${target} ${name}`;
+  // 与“当前空根（0 节点）”区分：这里是完全看不到这个变量。
+  return `第 ${index} 步找不到${target} ${name}（可能尚未声明或已退出作用域）`;
 }
 
 function graphSource(runId: string, index: number, entry: BindingEntry, bindingId: string, origin: BindingOrigin): BindingSource {
@@ -172,14 +184,14 @@ function resolveRequestedObject(
   variable: string,
   variableBindingId: string | undefined,
   requested: ReturnType<typeof variableAt>,
-): { index: number; obj: Obj } | undefined {
+): { index: number; obj: Obj; bindingId?: string } | undefined {
   if (!requested || requested.val.k !== 'ref') return undefined;
   const obj = createTraceView(trace).objectAt(index).get(requested.val.id);
   if (!obj) {
     const identity = variableBindingId ?? requested.bindingId ?? variable;
     throw new Error(`第 ${index} 步对象不可读取或已失效：${variable}（bindingId=${identity}）`);
   }
-  return { index, obj };
+  return { index, obj, bindingId: requested.bindingId };
 }
 
 export function graphBindingFromTrace(trace: Trace, index: number, options: GraphBindingOptions): GraphBinding {
@@ -218,6 +230,7 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       source,
       representation,
       variable,
+      variableBindingId: resolved.bindingId ?? variableBindingId,
       n,
       directed,
       zeroIsEdge: options.zeroIsEdge ?? false,
@@ -246,6 +259,7 @@ export function graphBindingFromTrace(trace: Trace, index: number, options: Grap
       source,
       representation,
       variable,
+      variableBindingId: resolved.bindingId ?? variableBindingId,
       n,
       directed,
       zeroIsEdge: options.zeroIsEdge ?? false,
@@ -309,6 +323,7 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
       kind: 'tree',
       source: graphSource(options.runId, index, options.entry, bindingId, options.origin ?? 'trace'),
       variable,
+      variableBindingId: requested?.bindingId ?? variableBindingId,
       leftField: options.leftField ?? 'left',
       rightField: options.rightField ?? 'right',
       rootId: '',
@@ -361,6 +376,7 @@ export function treeBindingFromTrace(trace: Trace, index: number, options: TreeB
     kind: 'tree',
     source: graphSource(options.runId, resolvedIndex, options.entry, bindingId, options.origin ?? 'trace'),
     variable,
+    variableBindingId: resolved.bindingId ?? variableBindingId,
     leftField,
     rightField,
     rootId: String(rootId),

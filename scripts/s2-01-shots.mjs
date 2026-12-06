@@ -1,0 +1,430 @@
+/**
+ * S2-01 与 S1 遗留补拍的同一批 UI 证据。
+ *
+ * 覆盖：
+ * - S2-01 配置带 bindingId：同名跨帧保存→重跑仍指向同一容器；配置 JSON 含身份字段。
+ * - S2-01 降级：身份失效 + 名字唯一 → 按名回退并在 UI 标注；身份失效 + 同名歧义 → 明确报错/提示重选。
+ * - S1 D.3 文案：找不到树根时点明“可能尚未声明或已退出作用域”。
+ * - S1 D.2 补拍：带权无向图的当前构建 UI（10/15/30、无箭头）。
+ *
+ * 隔离：独立临时 user-data-dir + 注入式工程/配置；渲染进程执行真实点击与拖动，结果写同名 .json。
+ * 运行：pnpm build && node scripts/s2-01-shots.mjs
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(import.meta.dirname, '..');
+const electronBinary = require('electron');
+const outDir = path.join(root, 'docs');
+const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s2-01-'));
+const profileDir = path.join(os.tmpdir(), `codeverse-s2-01-${process.pid}`);
+
+/** main 与 walk 各有一个 root：保存配置后必须靠身份才不歧义。 */
+const shadowRoot = `#include <iostream>
+using namespace std;
+struct Node { int val; Node *left; Node *right; };
+int walk(Node *p){
+  Node *root = p;
+  int sum = 0;
+  for (int i = 0; i < 3; i++) {
+    sum = sum + root->val;
+  }
+  return sum;
+}
+int main(){
+  Node *root = new Node(); root->val = 1; root->left = nullptr; root->right = nullptr;
+  Node *child = new Node(); child->val = 2; child->left = nullptr; child->right = nullptr;
+  root->left = child;
+  cout << walk(root) << endl;
+}`;
+
+/** 只有 main 一个 root：名字唯一，用于验证“身份失效 → 按名回退”。 */
+const uniqueRoot = `#include <iostream>
+using namespace std;
+struct Node { int val; Node *left; Node *right; };
+int main(){
+  Node *root = new Node(); root->val = 1; root->left = nullptr; root->right = nullptr;
+  Node *child = new Node(); child->val = 2; child->left = nullptr; child->right = nullptr;
+  root->left = child;
+  cout << root->val << endl;
+}`;
+
+const CASES = [
+  {
+    file: 's2-01-config-bindingid.png',
+    label: 'S2-01 配置带绑定身份：同名跨帧保存→重跑',
+    query: 'route=editor&autorun=1',
+    flow: 'saveRerun',
+    project: { name: 'S2-01 同名树保存重跑', source: shadowRoot },
+  },
+  {
+    file: 's2-01-config-fallback.png',
+    label: 'S2-01 身份失效但名字唯一：按名回退并标注',
+    query: 'route=editor&autorun=1',
+    flow: 'fallback',
+    project: { name: 'S2-01 身份失效回退', source: uniqueRoot },
+    binding: { kind: 'tree', variable: 'root', variableBindingId: 'b-stale', leftField: 'left', rightField: 'right' },
+  },
+  {
+    file: 's2-01-config-ambiguous.png',
+    label: 'S2-01 身份失效且同名歧义：明确诊断并提示重选',
+    query: 'route=editor&autorun=1',
+    flow: 'ambiguous',
+    project: { name: 'S2-01 同名歧义诊断', source: shadowRoot },
+    binding: { kind: 'tree', variable: 'root', variableBindingId: 'b-stale', leftField: 'left', rightField: 'right' },
+  },
+  {
+    file: 's1-post-d3-root-not-found.png',
+    label: 'S1 D.3 找不到树根的文案（未声明/已退出作用域）',
+    query: 'route=editor&algo=tree/inorder&autorun=1',
+    flow: 'copy',
+  },
+  {
+    file: 's1-post-02-02-weighted-undirected.png',
+    label: 'S1-02-02 带权无向图当前构建 UI',
+    query: 'route=algorithm&id=graph/adj-matrix',
+    flow: 'weighted',
+    storage: { 'codeverse:algo-input:graph/adj-matrix': '3 3\n0 1 10\n1 2 15\n0 2 30' },
+    need: { nodes: 3, edges: 3, labels: ['10', '15', '30'] },
+  },
+];
+
+const RENDERER_SCRIPT = (caseName, config) => `
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const q = (selector) => document.querySelector(selector);
+const qa = (selector) => Array.from(document.querySelectorAll(selector));
+const config = ${JSON.stringify(config)};
+const record = { case: ${JSON.stringify(caseName)}, flow: config.flow, operations: [] };
+const log = (text, extra) => record.operations.push(extra === undefined ? text : { op: text, ...extra });
+
+const header = () => q('.binding-evidence > header')?.innerText?.replace(/\\s+/g, ' ').trim() ?? '';
+const footer = () => q('.binding-evidence > footer')?.innerText?.replace(/\\s+/g, ' ').trim() ?? '';
+const errorText = () => q('.binding-evidence--error p')?.textContent?.trim() ?? '';
+const warnings = () => qa('.binding-evidence__warning').map((node) => node.textContent.trim());
+
+const measure = () => {
+  const box = q('.binding-evidence__scene');
+  const svg = box ? box.querySelector('svg') : null;
+  const result = { header: header(), footer: footer(), error: errorText(), warnings: warnings() };
+  if (!box || !svg) return { ...result, nodes: 0, edges: 0, edgeLabels: [], missing: true };
+  const rects = qa('.binding-evidence__scene .scene-box').map((group) => {
+    const rect = group.getBoundingClientRect();
+    const value = group.querySelector('.scene-text--value');
+    return { x: rect.x, y: rect.y, w: rect.width, h: rect.height, text: value ? value.textContent.trim() : '' };
+  });
+  let overlaps = 0;
+  for (let i = 0; i < rects.length; i += 1) {
+    for (let j = i + 1; j < rects.length; j += 1) {
+      const a = rects[i];
+      const b = rects[j];
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlaps += 1;
+    }
+  }
+  const svgRect = svg.getBoundingClientRect();
+  return {
+    ...result,
+    nodes: rects.length,
+    edges: qa('.binding-evidence__scene .scene-edge').length,
+    edgeLabels: qa('.binding-evidence__scene .scene-edge-label').map((node) => node.textContent.trim()),
+    labels: rects.map((item) => item.text),
+    overlaps,
+    canvas: { width: Number(svg.dataset.sceneWidth || 0), height: Number(svg.dataset.sceneHeight || 0), scale: Number(svg.dataset.sceneScale || 1) },
+    rendered: { width: Math.round(svgRect.width), height: Math.round(svgRect.height) },
+  };
+};
+
+const seek = async (visibleIndex) => {
+  const range = q('.playerbar__timeline input[type="range"]');
+  if (!range) return false;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setter.call(range, String(visibleIndex));
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(200);
+  return true;
+};
+
+const seekToTwoFrames = async () => {
+  const range = q('.playerbar__timeline input[type="range"]');
+  if (!range) return -1;
+  const max = Number(range.max);
+  for (let candidate = 0; candidate <= max; candidate += 1) {
+    await seek(candidate);
+    const framesWithRoot = qa('.viz-card .scene-frame').filter((group) => /root/.test(group.textContent)).length;
+    if (framesWithRoot >= 2) return candidate;
+  }
+  return -1;
+};
+
+const waitFor = async (predicate, timeout = 15000, interval = 200) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (predicate()) return true;
+    await wait(interval);
+  }
+  return false;
+};
+
+const clickButton = (pattern) => {
+  const button = qa('button').find((item) => pattern.test(item.textContent.trim()));
+  if (!button) return false;
+  button.click();
+  return true;
+};
+
+const scrollEvidenceIntoView = async () => {
+  const evidence = q('.binding-evidence');
+  if (!evidence) return;
+  evidence.scrollIntoView({ block: 'center' });
+  await wait(260);
+  const rect = evidence.getBoundingClientRect();
+  log('把结构绑定证据滚入视野', {
+    scrollY: Math.round(window.scrollY),
+    top: Math.round(rect.top),
+    bottom: Math.round(rect.bottom),
+    inView: rect.top >= -4 && rect.bottom <= window.innerHeight + 4,
+  });
+};
+
+const seekToNodes = async (wanted) => {
+  const range = q('.playerbar__timeline input[type="range"]');
+  if (!range) return -1;
+  const max = Number(range.max);
+  for (let candidate = max - 1; candidate >= 0; candidate -= 1) {
+    await seek(candidate);
+    if (measure().nodes === wanted) return candidate;
+  }
+  return -1;
+};
+
+const run = async () => {
+  await wait(800);
+  if (config.flow === 'weighted') {
+    // 课程页在挂载时就请求引擎，宿主未就绪会失败；等不到绑定就再点一次运行。
+    if (!(await waitFor(() => q('.binding-evidence'), 9000))) {
+      const clicked = clickButton(/^运行$/);
+      log('引擎未就绪，重新点击运行', { clicked });
+      await waitFor(() => q('.binding-evidence'), 15000);
+    }
+    await wait(400);
+    const range = q('.playerbar__timeline input[type="range"]');
+    const max = range ? Number(range.max) : 0;
+    let best = null;
+    for (let candidate = max - 1; candidate >= 0; candidate -= 1) {
+      await seek(candidate);
+      const current = measure();
+      if (current.nodes === config.need.nodes && current.edges === config.need.edges) {
+        best = { candidate, current };
+        break;
+      }
+    }
+    record.view = best ? best.current : measure();
+    record.visibleIndex = best ? best.candidate : -1;
+    record.edgeLabelTexts = (record.view.edgeLabels ?? []).slice().sort();
+    record.arrowMarkers = qa('.binding-evidence__scene .scene-edge').filter((path) => path.getAttribute('marker-end')).length;
+    log('定位到 3 点 3 边带权图', {
+      visibleIndex: record.visibleIndex,
+      stepId: (record.view.footer.match(/step [^ ]*:(\\d+)/) || [])[1] ?? null,
+      edgeLabels: record.edgeLabelTexts,
+      arrowMarkers: record.arrowMarkers,
+    });
+    await scrollEvidenceIntoView();
+    record.status = record.edgeLabelTexts.join(',') === '10,15,30' && record.arrowMarkers === 0 ? 'ok' : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'copy') {
+    await waitFor(() => q('.playerbar__timeline input[type="range"]'), 15000);
+    await wait(600);
+    await seek(0);
+    record.view = measure();
+    log('回到第 0 步观察未声明报错', { error: record.view.error, header: record.view.header });
+    await scrollEvidenceIntoView();
+    record.status = /尚未声明或已退出作用域/.test(record.view.error) ? 'ok' : 'missing';
+    return record;
+  }
+
+  await waitFor(() => q('.binding-evidence') || q('.binding-evidence--error'), 15000);
+  await wait(500);
+
+  if (config.flow === 'saveRerun') {
+    const target = await seekToTwoFrames();
+    record.beforeSave = measure();
+    record.targetVisibleIndex = target;
+    log('定位到两帧同名变量共存的步', {
+      visibleIndex: target,
+      nodes: record.beforeSave.nodes,
+      error: record.beforeSave.error,
+      header: record.beforeSave.header,
+    });
+
+    if (!clickButton(/保存结构配置/)) {
+      log('找不到保存结构配置按钮');
+      record.status = 'missing';
+      return record;
+    }
+    await wait(600);
+    const storedKey = Object.keys(localStorage).find((key) => key.startsWith('codeverse:binding:'));
+    record.savedConfig = storedKey ? localStorage.getItem(storedKey) : null;
+    record.savedConfigHasIdentity = Boolean(record.savedConfig && /variableBindingId/.test(record.savedConfig));
+    record.afterSave = measure();
+    log('保存结构配置', {
+      text: storedKey ? JSON.parse(record.savedConfig) : null,
+      nodes: record.afterSave.nodes,
+      error: record.afterSave.error,
+      hasIdentity: record.savedConfigHasIdentity,
+    });
+
+    if (!clickButton(/^运行$/)) {
+      log('找不到运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    log('点击运行（保存配置后重跑）');
+    await waitFor(() => q('.binding-evidence') && (q('.binding-evidence__scene') || q('.binding-evidence--error')), 15000);
+    await wait(900);
+    await seek(target);
+    record.afterRerun = measure();
+    record.afterRerunStepId = (record.afterRerun.footer.match(/step [^ ]*:(\\d+)/) || [])[1] ?? null;
+    log('重跑后同一步的绑定结果', {
+      nodes: record.afterRerun.nodes,
+      error: record.afterRerun.error,
+      header: record.afterRerun.header,
+      stepId: record.afterRerunStepId,
+    });
+    await scrollEvidenceIntoView();
+    record.status =
+      record.beforeSave.nodes === 2 &&
+      record.afterRerun.nodes === 2 &&
+      !record.afterRerun.error &&
+      record.savedConfigHasIdentity
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  // fallback / ambiguous：配置来自注入，先停到能区分两种结果的步再观察
+  if (config.flow === 'fallback') {
+    record.visibleIndex = await seekToNodes(2);
+  } else {
+    record.visibleIndex = await seekToTwoFrames();
+  }
+  record.view = measure();
+  log('配置解析结果', {
+    visibleIndex: record.visibleIndex,
+    header: record.view.header,
+    nodes: record.view.nodes,
+    error: record.view.error,
+    warnings: record.view.warnings,
+  });
+  await scrollEvidenceIntoView();
+  if (config.flow === 'fallback') {
+    record.status = record.view.nodes === 2 && record.view.warnings.some((item) => /按变量名唯一回退/.test(item)) ? 'ok' : 'missing';
+  } else {
+    record.status = /请重新选择结构后保存配置/.test(record.view.error) ? 'ok' : 'missing';
+  }
+  return record;
+};
+
+return run();
+`;
+
+function storagePayload(testCase) {
+  const storage = { ...(testCase.storage ?? {}), 'codeverse:editor-guide-v1': 'done' };
+  if (testCase.project) {
+    const project = {
+      name: testCase.project.name,
+      language: 'cpp',
+      entryId: 'main.cpp',
+      files: [{ id: 'main.cpp', path: 'main.cpp', source: testCase.project.source }],
+    };
+    storage['codeverse:project'] = JSON.stringify({
+      state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
+      version: 2,
+    });
+    if (testCase.binding) {
+      storage[`codeverse:binding:${testCase.project.name}:main.cpp`] = JSON.stringify(testCase.binding);
+    }
+  }
+  return { storage };
+}
+
+let failures = 0;
+const results = [];
+const only = process.env.S2_01_ONLY;
+for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) : true))) {
+  const out = path.join(outDir, testCase.file);
+  const recordPath = out.replace(/\.png$/i, '.json');
+  fs.rmSync(out, { force: true });
+  fs.rmSync(recordPath, { force: true });
+  const payloadPath = path.join(workDir, `${testCase.file}.storage.json`);
+  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(testCase), null, 2));
+  const scriptPath = path.join(workDir, `${testCase.file}.script.js`);
+  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, {
+    flow: testCase.flow,
+    need: testCase.need ?? null,
+  }));
+  const args = [
+    '.',
+    '--smoke',
+    `--smoke-out=${out}`,
+    '--smoke-wait=2600',
+    `--user-data-dir=${profileDir}`,
+    `--smoke-query=${testCase.query}`,
+    `--smoke-project=${payloadPath}`,
+    `--smoke-script=${scriptPath}`,
+  ];
+  console.log(`[s2-01] ${testCase.file}`);
+  const env = { ...process.env, NODE_ENV: 'production' };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const result = spawnSync(electronBinary, args, { cwd: root, stdio: 'inherit', env, timeout: 180000 });
+  if (result.status !== 0 || !fs.existsSync(out)) {
+    console.error(`[s2-01] 失败: ${testCase.file} (exit=${result.status})`);
+    failures += 1;
+    continue;
+  }
+  const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
+  if (!record || record.status !== 'ok') {
+    console.error(`[s2-01] 未达到预期: ${testCase.file} (${JSON.stringify({
+      nodes: record?.view?.nodes ?? record?.afterRerun?.nodes,
+      error: record?.view?.error ?? record?.afterRerun?.error,
+      warnings: record?.view?.warnings,
+    })})`);
+    failures += 1;
+  }
+  results.push({ file: testCase.file, record });
+}
+
+const summaryPath = path.join(outDir, 's2-01-shots-summary.json');
+fs.writeFileSync(
+  summaryPath,
+  JSON.stringify(
+    results.map((item) => ({
+      file: item.file,
+      flow: item.record.flow,
+      status: item.record.status,
+      savedConfig: item.record.savedConfig ?? null,
+      savedConfigHasIdentity: item.record.savedConfigHasIdentity ?? null,
+      beforeSave: item.record.beforeSave ? { nodes: item.record.beforeSave.nodes, error: item.record.beforeSave.error } : null,
+      afterSave: item.record.afterSave ? { nodes: item.record.afterSave.nodes, error: item.record.afterSave.error } : null,
+      afterRerun: item.record.afterRerun
+        ? { nodes: item.record.afterRerun.nodes, error: item.record.afterRerun.error, stepId: item.record.afterRerunStepId }
+        : null,
+      view: item.record.view,
+      visibleIndex: item.record.visibleIndex ?? item.record.targetVisibleIndex ?? null,
+      operations: item.record.operations,
+    })),
+    null,
+    2,
+  ),
+);
+console.log(`[s2-01] 汇总: ${summaryPath}`);
+if (failures > 0) {
+  console.error(`[s2-01] ${failures} 张失败`);
+  process.exit(1);
+}
+console.log(`[s2-01] 全部 ${results.length} 张完成 → docs/`);

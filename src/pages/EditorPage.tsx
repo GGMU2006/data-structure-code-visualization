@@ -9,6 +9,7 @@ import { VizCards, VizToolbar, useVizZoom, computeFitZoom } from '@/components/V
 import { BindingEvidence } from '@/player/BindingEvidence';
 import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
+import { resolveEditorBinding } from '@/editor/bindingResolve';
 import { nativeExecutionEnabled } from '@/app/nativeFlag';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
@@ -206,41 +207,17 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     return visibleSpecs.map((spec) => ({ spec, scene: buildPanel({ step, index: player.index, objects, spec, focus, changes }) }));
   }, [visibleSpecs, step, player.index, objects, focus, changes]);
 
-  const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null }>(() => {
+  const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null; notice?: string }>(() => {
     if (!trace) return { binding: null, error: null };
     const graphN = Number(stdin.trim().split(/\s+/)[0]);
-    if (savedBinding?.kind === 'graph') {
-      try {
-        return {
-          binding: graphBindingFromTrace(trace, player.index, {
-            entry: 'editor',
-            runId,
-            variable: savedBinding.variable,
-            n: savedBinding.n ?? (Number.isFinite(graphN) && graphN > 0 ? graphN : undefined),
-            directed: savedBinding.directed ?? false,
-            noEdge: 0,
-          }),
-          error: null,
-        };
-      } catch (caught) {
-        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
-      }
-    }
-    if (savedBinding?.kind === 'tree') {
-      try {
-        return {
-          binding: treeBindingFromTrace(trace, player.index, {
-            entry: 'editor',
-            runId,
-            variable: savedBinding.variable,
-            leftField: savedBinding.leftField,
-            rightField: savedBinding.rightField,
-          }),
-          error: null,
-        };
-      } catch (caught) {
-        return { binding: null, error: caught instanceof Error ? caught.message : String(caught) };
-      }
+    if (savedBinding) {
+      // 保存的配置优先按绑定身份解析；身份失效才降级为按名解析，并在 UI 标注（S2-01）。
+      const resolution = resolveEditorBinding(trace, player.index, savedBinding, {
+        entry: 'editor',
+        runId,
+        n: Number.isFinite(graphN) && graphN > 0 ? graphN : undefined,
+      });
+      return { binding: resolution.binding, error: resolution.error, notice: resolution.notice };
     }
     const treePanel = panels.find((panel) => panel.kind === 'tree');
     if (treePanel) {
@@ -287,12 +264,21 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const saveCurrentBinding = useCallback(() => {
     if (!runFile || !bindingResult.binding) return;
     const binding = bindingResult.binding;
+    // 同时保存绑定身份：同名变量跨帧时按名字解析会歧义，身份才能保证重跑仍指向同一容器。
     const config: EditorBindingConfig =
       binding.kind === 'graph'
-        ? { kind: 'graph', variable: binding.variable, n: binding.n, directed: binding.directed, start: 0 }
+        ? {
+            kind: 'graph',
+            variable: binding.variable,
+            variableBindingId: binding.variableBindingId,
+            n: binding.n,
+            directed: binding.directed,
+            start: 0,
+          }
         : {
             kind: 'tree',
             variable: binding.variable,
+            variableBindingId: binding.variableBindingId,
             leftField: binding.leftField,
             rightField: binding.rightField,
           };
@@ -1171,6 +1157,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             <BindingEvidence
               binding={bindingResult.binding}
               error={bindingResult.error}
+              hint={bindingResult.notice}
               title="编辑器入口 · 工程结构绑定"
             />
             <button type="button" className="mini-btn" onClick={saveCurrentBinding} disabled={!bindingResult.binding}>

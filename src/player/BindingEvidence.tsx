@@ -5,13 +5,15 @@ import { bindingScene, type StructureBinding } from '@shared/binding';
 export interface BindingEvidenceProps {
   binding: StructureBinding | null;
   error?: string | null;
+  /** 降级/回退提示：例如配置里的绑定身份失效后按变量名解析 */
+  hint?: string | null;
   title?: string;
 }
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2;
 
-export function BindingEvidence({ binding, error, title = '结构绑定证据' }: BindingEvidenceProps) {
+export function BindingEvidence({ binding, error, hint, title = '结构绑定证据' }: BindingEvidenceProps) {
   const scene = useMemo(() => (binding ? bindingScene(binding) : null), [binding]);
   const [zoom, setZoom] = useState(1);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -92,6 +94,7 @@ export function BindingEvidence({ binding, error, title = '结构绑定证据' }
         {binding.snapshot.diagnostics.length > 0 && (
           <span className="binding-evidence__warning">诊断：{binding.snapshot.diagnostics.join('；')}</span>
         )}
+        {hint && <span className="binding-evidence__warning">{hint}</span>}
       </footer>
     </section>
   );

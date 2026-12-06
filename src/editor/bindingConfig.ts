@@ -1,6 +1,11 @@
 export interface EditorBindingConfig {
   kind: 'graph' | 'tree';
   variable: string;
+  /**
+   * 变量绑定身份（FrameVar.bindingId）。
+   * 旧配置没有该字段：读回时按变量名解析；新配置优先按身份解析，失效时才降级。
+   */
+  variableBindingId?: string;
   n?: number;
   directed?: boolean;
   leftField?: string;
@@ -16,7 +21,11 @@ export function loadEditorBinding(project: string, file: string): EditorBindingC
     if (!raw) return null;
     const parsed = JSON.parse(raw) as EditorBindingConfig;
     if (!parsed || (parsed.kind !== 'graph' && parsed.kind !== 'tree') || !parsed.variable) return null;
-    return parsed;
+    return {
+      ...parsed,
+      // 旧配置/手写配置可能给出非字符串身份，读回时直接丢弃，走按名解析。
+      variableBindingId: typeof parsed.variableBindingId === 'string' && parsed.variableBindingId ? parsed.variableBindingId : undefined,
+    };
   } catch {
     return null;
   }
