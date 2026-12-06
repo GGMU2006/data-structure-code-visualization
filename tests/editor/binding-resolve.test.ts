@@ -193,4 +193,43 @@ describe('S2-01 保存配置的身份解析与降级', () => {
       expect(resolution.binding.snapshot.edges.map((edge) => `${edge.source}->${edge.target}`)).toEqual(['0->1', '1->0']);
     }
   });
+
+  it('图的 n 以本次运行输入为准，保存的旧 n 只在输入无数字时兜底', () => {
+    const matrix = (n: number): Obj => ({
+      id: 20 + n,
+      ver: 1,
+      kind: 'matrix',
+      type: `int[${n}][${n}]`,
+      alive: true,
+      rows: Array.from({ length: n }, (_, row) =>
+        Array.from({ length: n }, (_, col) => prim(row === 0 && col === 1 ? '1' : '0')),
+      ),
+    });
+    const step = (obj: Obj): Step => ({
+      i: 0,
+      file: 'main.cpp',
+      line: 1,
+      kind: 'line',
+      frames: [{ depth: 0, fn: 'main', file: 'main.cpp', line: 1, vars: [{ name: 'G', bindingId: 'b1', scope: 'local', val: ref(obj.id) }] }],
+      dirty: [obj],
+      removed: [],
+    });
+    const large = matrix(10);
+    const config: EditorBindingConfig = { kind: 'graph', variable: 'G', variableBindingId: 'b1', n: 4, directed: false };
+
+    // 运行输入给了 n=10 → 用 10，而不是保存的 4
+    const runtimeWins = resolveEditorBinding(trace([step(large)]), 0, config, { entry: 'editor', runId: 'r', n: 10 });
+    expect(runtimeWins.error).toBeNull();
+    if (runtimeWins.binding?.kind === 'graph') {
+      expect(runtimeWins.binding.n).toBe(10);
+      expect(runtimeWins.binding.snapshot.nodes).toHaveLength(10);
+    }
+
+    // 输入里没有数字时才退回保存值
+    const fallbackToSaved = resolveEditorBinding(trace([step(matrix(4))]), 0, config, { entry: 'editor', runId: 'r', n: undefined });
+    expect(fallbackToSaved.error).toBeNull();
+    if (fallbackToSaved.binding?.kind === 'graph') {
+      expect(fallbackToSaved.binding.n).toBe(4);
+    }
+  });
 });

@@ -174,7 +174,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   // 结果是否过期：源码改过，或当前输入已不是本次运行用的输入（S2-01 输入归属）。
   const inputChanged = inputChangedSinceRun(stdin, lastRunInput);
   const stale = sourceStale || (trace !== null && inputChanged);
-  const staleReason = sourceStale ? '代码已修改' : inputChanged ? '输入已修改' : null;
+  const staleReason = sourceStale
+    ? inputChanged
+      ? '代码与输入已修改'
+      : '代码已修改'
+    : inputChanged
+      ? '输入已修改'
+      : null;
   /** 图/树绑定用的输入：优先用本次运行的快照，避免改输入后按新 n 解释旧轨迹。 */
   const bindingInput = lastRunInput ?? stdin;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);

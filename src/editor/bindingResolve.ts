@@ -42,7 +42,9 @@ export function resolveEditorBinding(
         runId: options.runId,
         variable: config.variable,
         variableBindingId,
-        n: config.n ?? options.n,
+        // 输入归属：n 取“本次运行输入”，只有输入里没有数字时才退回保存值，
+        // 避免保存过的旧 n 盖掉改输入后的新图规模。
+        n: options.n ?? config.n,
         directed: config.directed ?? false,
         noEdge: 0,
       });

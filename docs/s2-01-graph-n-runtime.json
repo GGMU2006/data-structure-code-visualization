@@ -1,0 +1,122 @@
+{
+  "case": "S2-01 图 n 以本次运行输入为准（保存的旧 n 不覆盖） · s2-01-graph-n-runtime.png",
+  "flow": "graphN",
+  "operations": [
+    {
+      "op": "首次运行后的图绑定",
+      "visibleIndex": 43,
+      "nodes": 4,
+      "edges": 3,
+      "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览"
+    },
+    {
+      "op": "保存图配置（含旧 n）",
+      "config": {
+        "kind": "graph",
+        "variable": "G",
+        "variableBindingId": "b1",
+        "n": 4,
+        "directed": false,
+        "start": 0
+      }
+    },
+    {
+      "op": "把输入从 4 改为 10",
+      "opened": true,
+      "typed": true,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "输入已修改 · 请重新运行",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    "点击运行（新输入）",
+    {
+      "op": "改输入重跑后的图绑定",
+      "visibleIndex": 139,
+      "nodes": 10,
+      "edges": 3,
+      "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+      "stepId": "242"
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 119,
+      "top": 243,
+      "bottom": 687,
+      "inView": true
+    }
+  ],
+  "beforeSaveIndex": 43,
+  "beforeSave": {
+    "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+    "footer": "4 点 · 3 边 · 无向 run edit-mxbcdl3o-h5by · step edit-mxbcdl3o-h5by:62",
+    "error": "",
+    "warnings": [],
+    "nodes": 4,
+    "edges": 3,
+    "edgeLabels": [
+      "1",
+      "1",
+      "1"
+    ],
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "overlaps": 0,
+    "canvas": {
+      "width": 520,
+      "height": 320,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 291
+    }
+  },
+  "savedConfig": "{\"kind\":\"graph\",\"variable\":\"G\",\"variableBindingId\":\"b1\",\"n\":4,\"directed\":false,\"start\":0}",
+  "afterRerunIndex": 139,
+  "afterRerun": {
+    "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+    "footer": "10 点 · 3 边 · 无向 run edit-mxbcdo6u-sc86 · step edit-mxbcdo6u-sc86:242",
+    "error": "",
+    "warnings": [],
+    "nodes": 10,
+    "edges": 3,
+    "edgeLabels": [
+      "1",
+      "1",
+      "1"
+    ],
+    "labels": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "overlaps": 0,
+    "canvas": {
+      "width": 520,
+      "height": 320,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 291
+    }
+  },
+  "afterRerunStepId": "242",
+  "savedN": 4,
+  "status": "ok"
+}

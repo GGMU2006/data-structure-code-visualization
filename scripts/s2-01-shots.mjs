@@ -63,7 +63,27 @@ int main(){
   cout << n + m << endl;
 }`;
 
+/** G 规模由输入 n 决定：用于验证“保存的旧 n 不覆盖本次运行输入”。 */
+const graphNProgram = `#include <iostream>
+using namespace std;
+// @panel G kind=graphMatrix label=邻接矩阵 directed=0 weighted=0
+int G[20][20];
+int main(){
+  int n, m;
+  cin >> n >> m;
+  for(int i=0;i<n;i++) for(int j=0;j<n;j++) G[i][j] = 0;
+  for(int k=0;k<m;k++){ int u, v; cin >> u >> v; G[u][v] = 1; G[v][u] = 1; }
+  cout << n << endl;
+}`;
+
 const CASES = [
+  {
+    file: 's2-01-graph-n-runtime.png',
+    label: 'S2-01 图 n 以本次运行输入为准（保存的旧 n 不覆盖）',
+    query: 'route=editor&autorun=1',
+    flow: 'graphN',
+    project: { name: 'S2-01 图 n 归属', source: graphNProgram, stdin: '4 3\n0 1\n1 2\n0 2\n' },
+  },
   {
     file: 's2-01-stdin-stale.png',
     label: 'S2-01 运行后改输入：提示过期且沿用本次运行输入',
@@ -255,6 +275,75 @@ const persistedStdin = () => {
 
 const run = async () => {
   await wait(800);
+  if (config.flow === 'graphN') {
+    // 停在“当前步”的绑定上（不是历史参考），避免截图里出现历史徽章。
+    const seekCurrentGraph = async (wanted) => {
+      const range = q('.playerbar__timeline input[type="range"]');
+      if (!range) return -1;
+      const max = Number(range.max);
+      for (let candidate = max - 1; candidate >= 0; candidate -= 1) {
+        await seek(candidate);
+        const current = measure();
+        if (current.nodes === wanted && !/历史参考/.test(current.header)) return candidate;
+      }
+      return -1;
+    };
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    record.beforeSaveIndex = await seekCurrentGraph(4);
+    record.beforeSave = measure();
+    log('首次运行后的图绑定', {
+      visibleIndex: record.beforeSaveIndex,
+      nodes: record.beforeSave.nodes,
+      edges: record.beforeSave.edges,
+      header: record.beforeSave.header,
+    });
+
+    if (!clickButton(/保存结构配置/)) {
+      log('找不到保存结构配置按钮');
+      record.status = 'missing';
+      return record;
+    }
+    await wait(600);
+    const storedKey = Object.keys(localStorage).find((key) => key.startsWith('codeverse:binding:'));
+    record.savedConfig = storedKey ? localStorage.getItem(storedKey) : null;
+    log('保存图配置（含旧 n）', { config: record.savedConfig ? JSON.parse(record.savedConfig) : null });
+
+    const opened = await openStdinPanel();
+    const typed = setStdinValue('10 3\\n0 1\\n1 2\\n0 2\\n');
+    await wait(400);
+    log('把输入从 4 改为 10', { opened, typed, chips: chipTexts() });
+
+    if (!clickButton(/^运行$/)) {
+      log('找不到运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    log('点击运行（新输入）');
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    await wait(900);
+    record.afterRerunIndex = await seekCurrentGraph(10);
+    record.afterRerun = measure();
+    record.afterRerunStepId = (record.afterRerun.footer.match(/step [^ ]*:(\\d+)/) || [])[1] ?? null;
+    log('改输入重跑后的图绑定', {
+      visibleIndex: record.afterRerunIndex,
+      nodes: record.afterRerun.nodes,
+      edges: record.afterRerun.edges,
+      header: record.afterRerun.header,
+      stepId: record.afterRerunStepId,
+    });
+    await scrollEvidenceIntoView();
+    const savedN = record.savedConfig ? JSON.parse(record.savedConfig).n : null;
+    record.savedN = savedN;
+    record.status =
+      record.beforeSave.nodes === 4 &&
+      record.afterRerun.nodes === 10 &&
+      savedN === 4 &&
+      record.afterRerunIndex >= 0
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'stdinStale') {
     await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
     const range = q('.playerbar__timeline input[type="range"]');

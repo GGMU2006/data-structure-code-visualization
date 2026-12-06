@@ -1,5 +1,71 @@
 [
   {
+    "file": "s2-01-graph-n-runtime.png",
+    "flow": "graphN",
+    "status": "ok",
+    "savedConfig": "{\"kind\":\"graph\",\"variable\":\"G\",\"variableBindingId\":\"b1\",\"n\":4,\"directed\":false,\"start\":0}",
+    "savedConfigHasIdentity": null,
+    "beforeSave": {
+      "nodes": 4,
+      "error": ""
+    },
+    "afterSave": null,
+    "afterRerun": {
+      "nodes": 10,
+      "error": "",
+      "stepId": "242"
+    },
+    "visibleIndex": null,
+    "operations": [
+      {
+        "op": "首次运行后的图绑定",
+        "visibleIndex": 43,
+        "nodes": 4,
+        "edges": 3,
+        "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览"
+      },
+      {
+        "op": "保存图配置（含旧 n）",
+        "config": {
+          "kind": "graph",
+          "variable": "G",
+          "variableBindingId": "b1",
+          "n": 4,
+          "directed": false,
+          "start": 0
+        }
+      },
+      {
+        "op": "把输入从 4 改为 10",
+        "opened": true,
+        "typed": true,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "输入已修改 · 请重新运行",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      "点击运行（新输入）",
+      {
+        "op": "改输入重跑后的图绑定",
+        "visibleIndex": 139,
+        "nodes": 10,
+        "edges": 3,
+        "header": "编辑器入口 · 工程结构绑定 editor graph:G 画布 520×320 · 观察 100% − 100% + 全览",
+        "stepId": "242"
+      },
+      {
+        "op": "把结构绑定证据滚入视野",
+        "scrollY": 119,
+        "top": 243,
+        "bottom": 687,
+        "inView": true
+      }
+    ]
+  },
+  {
     "file": "s2-01-stdin-stale.png",
     "flow": "stdinStale",
     "status": "ok",
@@ -83,7 +149,7 @@
     "file": "s2-01-config-bindingid.png",
     "flow": "saveRerun",
     "status": "ok",
-    "savedConfig": "{\"kind\":\"tree\",\"variable\":\"root\",\"variableBindingId\":\"b1\",\"leftField\":\"left\",\"rightField\":\"right\"}",
+    "savedConfig": "{\"kind\":\"graph\",\"variable\":\"G\",\"variableBindingId\":\"b1\",\"n\":4,\"directed\":false,\"start\":0}",
     "savedConfigHasIdentity": true,
     "beforeSave": {
       "nodes": 2,
@@ -110,11 +176,12 @@
       {
         "op": "保存结构配置",
         "text": {
-          "kind": "tree",
-          "variable": "root",
+          "kind": "graph",
+          "variable": "G",
           "variableBindingId": "b1",
-          "leftField": "left",
-          "rightField": "right"
+          "n": 4,
+          "directed": false,
+          "start": 0
         },
         "nodes": 2,
         "error": "",
@@ -148,7 +215,7 @@
     "afterRerun": null,
     "view": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
-      "footer": "2 节点 · 根 1 run edit-mxb8eqt6-dd3e · step edit-mxb8eqt6-dd3e:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
+      "footer": "2 节点 · 根 1 run edit-mxbce6hr-kqe4 · step edit-mxbce6hr-kqe4:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
       "error": "",
       "warnings": [
         "配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。"
@@ -278,7 +345,7 @@
     "afterRerun": null,
     "view": {
       "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
-      "footer": "3 点 · 3 边 · 无向 run req-mxb8fevh-7vbouw · step req-mxb8fevh-7vbouw:85",
+      "footer": "3 点 · 3 边 · 无向 run req-mxbceuej-7ppcy8 · step req-mxbceuej-7ppcy8:85",
       "error": "",
       "warnings": [],
       "nodes": 3,

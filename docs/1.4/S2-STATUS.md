@@ -38,19 +38,24 @@
   新增 `updateStdin`；工程保存/切换/重启时 stdin 随工程走。
 - `src/pages/EditorPage.tsx`：stdin 直接读 `project.stdin`（不再用 sessionStorage）；
   新增 `lastRunInput` 快照，成功运行时记录本次实际输入；
-  `stale` 拆成“源码改动 / 输入改动”两半，芯片分别显示“代码已修改 · 请重新运行”“输入已修改 · 请重新运行”；
+  `stale` 拆成“源码改动 / 输入改动”两半，芯片分别显示“代码已修改 · 请重新运行”“输入已修改 · 请重新运行”
+  （两者同时改动时显示“代码与输入已修改”）；
   图/树绑定改用 `lastRunInput ?? stdin`。
+- `src/editor/bindingResolve.ts`：图绑定的 `n` 优先级改为 **`options.n ?? config.n`**
+  （本次运行输入优先，保存的旧 n 只在输入无数字时兜底），修掉“保存过 n 就盖掉新输入”的残留。
 - `src/editor/runInput.ts`（新）：`firstInputNumber` / `inputChangedSinceRun` 两个纯函数。
 
 测试：
 - `tests/editor/run-input.test.ts`（2 例）：第一段数字解析（空/非法→undefined）、输入过期判定。
-- `tests/editor/project.test.ts` 增 2 例：stdin 随工程保存、切换语言各自保留、模板 stdin 随载入工程走。
+- `tests/editor/binding-resolve.test.ts` 增 1 例：图的 `n` 以本次运行输入为准，输入无数字时才用保存值。
 
 UI 证据：
 - `s2-01-stdin-stale.png`：输入 `4 3` 运行得 7；改输入为 `10 20` 后，芯片“输入已修改 · 请重新运行”，
   OUTPUT 仍是 7（沿用本次运行输入），`codeverse:project` 里 stdin 已存为 `10 20`。
 - `s2-01-stdin-restart.png`：同一 profile 的**新进程**（无注入）直接运行，输入框恢复 `10 20`、
   OUTPUT 为 30 —— 证明源码与 stdin 都跨重启恢复。
+- `s2-01-graph-n-runtime.png`：保存过的图配置 `n=4`，把输入从 `4 3…` 改成 `10 3…` 重跑后，
+  绑定为 **10 点 · 3 边**（stepId 242），配置 JSON 里仍是 `n=4` —— 运行输入覆盖保存值。
 
 未覆盖（仍属 S2-01 必验）：切离编辑器再返回、编辑器卸载重挂载、深链导入“仅消费一次”与
 “恢复导入前工程”的完整点击链。已有代码路径（`consumedAlgoRef`、`importBackup` 恢复按钮），
@@ -83,8 +88,8 @@ UI 证据：
 命令行结果（本机，`node node_modules/...` 直调以避免 shell 包装）：
 
 ```text
-定向（binding-resolve 6 + binding-config-schema 4 + binding-identity 9 + run-input 2 + project 6）：全部通过
-全量：116 files / 1386 passed / 3 skipped (1389)
+定向（binding-resolve 7 + binding-config-schema 4 + binding-identity 9 + run-input 2 + project 6）：全部通过
+全量：116 files / 1387 passed / 3 skipped (1390)
 Native 串行：10 files / 17 passed
 tsc --noEmit：0
 ```
@@ -102,7 +107,8 @@ tsc --noEmit：0
 | `docs/s1-post-02-02-weighted-undirected.png` | 3 点 3 边，权重 `10/15/30`，无箭头 |
 | `docs/s2-01-stdin-stale.png` | 输入 `4 3` 运行得 7；改输入为 `10 20` 后芯片“输入已修改 · 请重新运行”，OUTPUT 仍为 7，`codeverse:project.stdin` 已存 `10 20` |
 | `docs/s2-01-stdin-restart.png` | 同一 profile 的**新进程**（无注入）运行：输入框恢复 `10 20`、OUTPUT 为 30，证明源码与 stdin 跨重启恢复 |
-| `docs/s2-01-shots-summary.json` | 七例汇总（操作记录 + 量测） |
+| `docs/s2-01-graph-n-runtime.png` | 保存过图配置 `n=4` 后把输入 `4 3…` 改成 `10 3…` 重跑：绑定为 **10 点 · 3 边**（stepId 242），配置 JSON 仍 `n=4`，运行输入覆盖保存值 |
+| `docs/s2-01-shots-summary.json` | 八例汇总（操作记录 + 量测） |
 
 边界：本批覆盖 S2-01 的“配置身份”与“输入归属/持久化”两项子项；切离编辑器再返回、卸载重挂载、
 深链导入“仅消费一次 + 恢复导入前工程”的完整点击链尚未取 UI 证据，仍按 S2 提示词另行验收。
@@ -111,8 +117,8 @@ tsc --noEmit：0
 
 - S2-01 未独立验收；发布说明中“保存配置后同名精确重绑”仍按“不承诺”处理，验收通过后才可改口径。
 - 身份失效的降级是“名字唯一才回退”，需要用户看到提示后重新保存；文案已给，未做一键重存。
-- 保存配置仍不含表示法（representation/u/v/w 字段），图配置只覆盖矩阵；边表配置来自课程元数据。
-- 邻接表表示法无 UI 入口（见支持矩阵 §4）；若 S3 要声明其 UI，需要先加入口。
+- 保存配置仍不含 zeroIsEdge/noEdge/selfLoops 与表示法（representation/u/v/w 字段）：图配置只覆盖
+  “变量 + 身份 + n + directed”的组合，边表/哨兵配置来自课程元数据。Schema 扩展放到需要时再做。
 - stdin 归属工程后，旧版本（会话级 sessionStorage）里的输入不会被迁移；升级后首次打开输入为空，
   需要重新填写一次。多文件工程共用同一份 stdin（与运行时行为一致）。
 - 切页/重挂载/深链导入三项未取 UI 证据（见 §5 边界）。
