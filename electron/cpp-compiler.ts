@@ -22,12 +22,20 @@ interface RunningCommand {
 const running = new Map<string, RunningCommand>();
 /** 在 spawn 之前就收到的取消 reqId（编译刚结束、程序还没起的间隙） */
 const cancelledBeforeSpawn = new Set<string>();
+/** 当前活跃的编译 reqId：只有这些 id 才允许写取消标记，避免动画 runId 在 Set 里泄漏 */
+const knownCompiles = new Set<string>();
 
 function killTree(pid: number | undefined): void {
   if (!pid) return;
   if (process.platform === 'win32') {
-    const killed = spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, timeout: 5000 });
-    console.log(`[compile] taskkill pid=${pid} status=${killed.status}`);
+    // 异步执行 taskkill，避免取消时阻塞主进程/UI；日志交给 close 事件
+    const killer = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true });
+    killer.on('close', (status) => {
+      console.log(`[compile] taskkill pid=${pid} status=${status}`);
+    });
+    killer.on('error', () => {
+      console.log(`[compile] taskkill pid=${pid} spawn-error`);
+    });
     return;
   }
   try {
@@ -39,7 +47,8 @@ function killTree(pid: number | undefined): void {
 
 /** 取消一次编译/运行：结束 g++ 或被测程序（含子进程树）。返回是否命中正在跑的任务。 */
 export function cancelCompile(reqId: string): boolean {
-  cancelledBeforeSpawn.add(reqId);
+  // 只给活跃的编译 reqId 记标记：动画 runId 也会走 engine:cancel，不能让它把 Set 撑大
+  if (knownCompiles.has(reqId)) cancelledBeforeSpawn.add(reqId);
   const entry = running.get(reqId);
   if (!entry) return false;
   entry.cancelled = true;
@@ -66,7 +75,8 @@ function runCommand(
     };
     const timer = setTimeout(() => {
       if (!settled) {
-        child.kill();
+        // 超时也要连子进程树一起结束，避免被测程序自己 fork 的子进程残留
+        killTree(child.pid);
         settled = true;
         cleanup();
         resolve({ status: null, stdout, stderr: `${stderr}\n[超时] 编译/运行超过 ${options.timeout / 1000} 秒` });
@@ -74,7 +84,7 @@ function runCommand(
     }, options.timeout);
     child.stdout.on('data', (chunk) => {
       stdout += String(chunk);
-      if (stdout.length > 200_000) child.kill();
+      if (stdout.length > 200_000) killTree(child.pid);
     });
     child.stderr.on('data', (chunk) => {
       stderr += String(chunk);
@@ -148,6 +158,8 @@ function mapFile(raw: string, root: string, entry: string, files: Array<{ id: st
 }
 
 export async function compileCpp(request: CompileRequest): Promise<CompileResult> {
+  const reqId = request.reqId;
+  if (reqId) knownCompiles.add(reqId);
   const files = Array.isArray(request?.files) ? request.files.filter((file) => file && typeof file.source === 'string') : [];
   if (files.length === 0) {
     return { ok: false, compiler: '', diagnostics: [], output: '', error: '没有可编译的源文件' };
@@ -205,6 +217,11 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
       error: executed.cancelled ? '已取消运行' : executed.error,
     };
   } finally {
+    if (reqId) {
+      // 成功/失败/取消都要清掉本次的标记与活跃登记，避免 Set 无界增长
+      knownCompiles.delete(reqId);
+      cancelledBeforeSpawn.delete(reqId);
+    }
     try {
       fs.rmSync(tmp, { recursive: true, force: true });
     } catch {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * S2-05 取消与重复运行：第一增量证据。
  *
  * 覆盖：
@@ -32,8 +32,16 @@ int main(){
   return 0;
 }`;
 
-const CASES = [
-  {
+/** 6000 个函数的大源码：g++ -O0 解析需要 1s 以上，便于在“编译阶段”点取消。 */
+const bigSource = [
+  ...Array.from({ length: 6000 }, (_, index) => `int f${index}(int x){ return x + ${index}; }`),
+  'int main(){ int s = 0;',
+  ...Array.from({ length: 60 }, (_, index) => `  s += f${index * 100}(1);`),
+  '  return s;',
+  '}',
+].join('\n');
+
+const CASES = [  {
     file: 's2-05-cancel-compile.png',
     label: 'S2-05 编译运行中取消（子进程终止）',
     query: 'route=editor&autorun=1',
@@ -47,6 +55,14 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'doubleRun',
     project: { name: 'S2-05 取消重跑', source: 'int g[3][3];\nint main() { for (int i = 0; i < 3; i++) g[i][i] = 1; return 0; }' },
+  },
+  {
+    file: 's2-05-cancel-gxx.png',
+    label: 'S2-05 编译阶段取消（g++ 被杀）',
+    query: 'route=editor&autorun=1',
+    flow: 'cancelCompilePhase',
+    click: '编译运行',
+    project: { name: 'S2-05 取消 g++', source: bigSource },
   },
 ];
 
@@ -85,6 +101,34 @@ const runCountChips = () => chips().filter((item) => /步轨迹|已录制/.test(
 
 const run = async () => {
   await wait(900);
+
+  if (config.flow === 'cancelCompilePhase') {
+    if (!clickButton(new RegExp('^' + config.click + '$'))) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const compiling = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
+    record.startedCompiling = compiling;
+    // 大源码编译需要 1s+：等 400ms 就点停止，取消落在 g++ 阶段
+    await wait(400);
+    const cancelAt = Date.now();
+    const stopped = clickButton(/^停止$/);
+    await waitFor(() => !/正在调用 g\\+\\+/.test(consoleText()), 15000);
+    await wait(600);
+    record.cancel = {
+      stopped,
+      elapsedMs: Date.now() - cancelAt,
+      console: consoleText().slice(0, 200),
+      chips: chips(),
+    };
+    log('编译阶段点停止', record.cancel);
+    record.status =
+      compiling && stopped && record.cancel.elapsedMs < 8000 && !/正在调用 g\\+\\+/.test(record.cancel.console)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
 
   if (config.flow === 'cancelCompile') {
     if (!clickButton(new RegExp('^' + config.click + '$'))) {
@@ -206,8 +250,11 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
       `--smoke-project=${payloadPath}`,
       `--smoke-script=${scriptPath}`,
     ],
-    { cwd: root, stdio: 'inherit', env, timeout: 240000 },
+    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env, timeout: 240000 },
   );
+  const mainOut = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  process.stdout.write(mainOut);
+  const compileLog = mainOut.split(/\r?\n/).filter((line) => line.includes('[compile]'));
   await new Promise((resolve) => setTimeout(resolve, 1200));
   const programAfter = countProcess('program.exe');
   const cppAfter = countProcess('g++.exe');
@@ -220,6 +267,9 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
   if (record) {
     record.processes = { before: { program: programBefore, cpp: cppBefore }, after: { program: programAfter, cpp: cppAfter } };
+    record.compileLog = compileLog;
+    const killedOk = compileLog.some((line) => /taskkill pid=\d+ status=0/.test(line));
+    if ((testCase.flow === 'cancelCompile' || testCase.flow === 'cancelCompilePhase') && !killedOk) record.status = 'missing';
     if (testCase.flow === 'cancelCompile' && programAfter > 0) record.status = 'missing';
   }
   if (!record || record.status !== 'ok') {
@@ -240,6 +290,7 @@ fs.writeFileSync(
       profile: profileDir,
       compileTemp: workDir,
       processes: item.record.processes ?? null,
+      compileLog: item.record.compileLog ?? null,
       startedCompiling: item.record.startedCompiling ?? null,
       cancel: item.record.cancel ?? null,
       sequence: item.record.sequence ?? null,

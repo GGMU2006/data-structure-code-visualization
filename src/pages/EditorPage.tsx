@@ -524,6 +524,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } finally {
       setCompileBusy(false);
+      // 编译结束（成功/失败/取消）后清掉 reqId，避免停止按钮再拿旧 id 去取消
+      if (compileReqRef.current === compileRunId) compileReqRef.current = null;
     }
   }, [runFile, project, stdin, activeFile?.id]);
 

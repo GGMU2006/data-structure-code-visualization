@@ -355,26 +355,32 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
   为每次编译生成 `compile-…` 并存入 `compileReqRef`，`stop()` 同时取消动画与编译。
 - **停止按钮覆盖编译**：原来只有 `running` 时显示「停止」，现在 `running || compileBusy` 都显示；
   取消后编译输出显示「已取消运行」，不再是“编译失败”。
-- **编译临时目录**：支持 `CODEVERSE_COMPILE_TMP`（证据脚本指到 F:），默认仍走系统临时目录。
+- **编译临时目录**：支持 `CODEVERSE_COMPILE_TMP`（证据脚本指到 F:），默认仍走系统临时目录；每次 finally 清理，
+  不再依赖成功路径。
+- **复核 P3 收口**：取消标记只对活跃编译 reqId 记录（`knownCompiles`），动画 runId 不再撑大 Set；
+  `compileCpp` 的 finally 清 `knownCompiles` / `cancelledBeforeSpawn`；编辑器编译结束清 `compileReqRef`；
+  `killTree` 改为异步 `spawn('taskkill')`，取消不再同步阻塞主进程；超时与输出超限分支也改用 `killTree`，
+  避免被测程序自己 fork 的子进程残留。
 
 ### 12.2 证据（同一构建）
 
 | 证据 | 内容 |
 |---|---|---|
-| `docs/s2-05-cancel-compile.png` | 死循环程序（先输出一行再 `while(1)`）编译运行中，脚本等 1.5s 后点「停止」：<br>主进程日志 `[compile] taskkill pid=… status=0`，取消耗时约 **2.0s**（未等 8s 超时），输出区显示「已取消运行」；<br>退出后 `tasklist` 查 `program.exe` / `g++.exe` 均为 **0** |
+| `docs/s2-05-cancel-compile.png` | 死循环程序（先输出一行再 `while(1)`）编译运行中，脚本等 1.5s 后点「停止」：<br>主进程日志 `[compile] taskkill pid=… status=0`，取消耗时 **985ms**（未等 8s 超时），输出区显示「已取消运行」；<br>退出后 `tasklist` 查 `program.exe` / `g++.exe` 均为 **0** |
+| `docs/s2-05-cancel-gxx.png` | 6000 个函数的大源码，编译阶段（开始后 400ms）点「停止」：取消耗时 **1103ms**，输出「已取消编译/运行」，<br>`[compile] taskkill pid=… status=0` —— 证明被杀的是 **g++** 而不是等超时 |
 | `docs/s2-05-double-run.png` | 连续两次点「运行」（每次等按钮恢复后立刻再点）：最终只有一份轨迹（`metas=1`）、11 步、无错误；进程表无残留 |
 
-`docs/s2-05-shots-summary.json` 记录两例的取消耗时、taskkill 前后进程计数、轨迹归属与隔离 profile。
+`docs/s2-05-shots-summary.json` 记录三例的取消耗时、主进程 `[compile]` 日志（含 taskkill 结果）、taskkill 前后进程计数、轨迹归属与隔离 profile。
 
 ### 12.3 未覆盖 / 限制
 
 - 还有三类场景未取证：取消→立即运行**另一个程序**、取消后**切工程**、**失败后再跑**。
-- “至少 10 轮运行/取消/重跑并观察任务、worker、子进程”尚未做；目前只有 2 轮（编译取消 + 连续两次运行）。
-- g++ 编译阶段的“被杀”目前是间接证据：取消发生在程序运行阶段（taskkill 命中 `program.exe`）；编译阶段取消走 `cancelledBeforeSpawn`，
-  没有再单独拍一张 g++ 被杀的截图。
+- “至少 10 轮运行/取消/重跑并观察任务、worker、子进程”尚未做；目前只有 3 轮（程序阶段取消 / 编译阶段取消 / 连续两次运行）。
 - 动画（解释器）任务本身很快（11 步 < 1s），未做“动画运行中取消”的 UI 证据，改用连续两次运行验证旧结果不覆盖。
+- 默认编译临时目录仍可能是 C:（`os.tmpdir()`），可用 `CODEVERSE_COMPILE_TMP` 改到其它盘；每轮 finally 清理。
 
 ### 12.4 结论
 
-S2-05 第一增量：编译路径的取消与子进程终止（含进程表核对）已完成并有 UI 证据；重复运行与迟到结果不覆盖已验证一次。
+S2-05 第二增量：编译阶段与程序阶段的取消都有 UI + 进程表 + taskkill 日志证据，复核提出的 marker 泄漏、
+同步 taskkill、超时子进程、`compileReqRef` 清理均已修。
 其余三类场景与 ≥10 轮观察未做，S2-05 不关闭。
