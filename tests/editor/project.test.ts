@@ -62,4 +62,31 @@ describe('编辑器工程状态', () => {
     expect(state.project.files.some((file) => file.id === entry)).toBe(false);
     expect(state.project.files.some((file) => file.id === state.project.entryId)).toBe(true);
   });
+
+  it('stdin 归属工程：修改后可读回，切换语言各自保留', () => {
+    expect(useProject.getState().project.stdin).toBe('');
+    useProject.getState().updateStdin('4 3\n0 1 1\n1 2 1\n0 2 1');
+    expect(useProject.getState().project.stdin).toBe('4 3\n0 1 1\n1 2 1\n0 2 1');
+
+    useProject.getState().switchLanguage('cpp');
+    expect(useProject.getState().project.stdin).toBe('');
+    useProject.getState().updateStdin('CPP 输入');
+    useProject.getState().switchLanguage('c');
+    // 回到 C 语言工程时，之前 C 工程的输入还在
+    expect(useProject.getState().project.stdin).toBe('4 3\n0 1 1\n1 2 1\n0 2 1');
+    useProject.getState().switchLanguage('cpp');
+    expect(useProject.getState().project.stdin).toBe('CPP 输入');
+  });
+
+  it('模板自带 stdin 随工程载入，import/恢复不会串工程输入', () => {
+    const withStdin = TEMPLATES.find((template) => Boolean(template.stdin));
+    expect(withStdin?.stdin).toBeTruthy();
+    const loaded = projectFromTemplate(withStdin!);
+    expect(loaded.stdin).toBe(withStdin!.stdin);
+    useProject.getState().loadProject(loaded);
+    expect(useProject.getState().project.stdin).toBe(withStdin!.stdin);
+    // 换回 base 工程时 stdin 跟随被载入的工程，而不是全局残留
+    useProject.getState().loadProject(structuredClone(base));
+    expect(useProject.getState().project.stdin).toBe('');
+  });
 });

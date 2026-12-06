@@ -17,6 +17,11 @@ export interface Project {
   language: ProjectLanguage;
   entryId: string;
   files: ProjectFile[];
+  /**
+   * 本次运行的 stdin。归属工程（随工程保存/切换/重启恢复），
+   * 不再放在窗口级 sessionStorage 里。
+   */
+  stdin?: string;
 }
 
 interface Workspace {
@@ -30,6 +35,7 @@ export function projectFromTemplate(template: Template): Project {
     language: template.language,
     entryId: template.entryId,
     files: template.files.map((file) => ({ ...file })),
+    stdin: template.stdin ?? '',
   };
 }
 
@@ -62,6 +68,8 @@ interface ProjectState {
   workspaces: Partial<Record<ProjectLanguage, Workspace>>;
   setActive(id: string): void;
   updateSource(id: string, source: string): void;
+  /** 修改当前工程的 stdin（归属工程，切换语言/重启后随工程恢复） */
+  updateStdin(value: string): void;
   addFile(): void;
   removeFile(id: string): void;
   renameFile(id: string, path: string): string | null;
@@ -89,6 +97,8 @@ export const useProject = create<ProjectState>()(
             files: state.project.files.map((file) => (file.id === id ? { ...file, source } : file)),
           },
         })),
+
+      updateStdin: (value) => set((state) => ({ project: { ...state.project, stdin: value } })),
 
       addFile: () => {
         const { project } = get();

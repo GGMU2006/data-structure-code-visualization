@@ -10,6 +10,7 @@ import { BindingEvidence } from '@/player/BindingEvidence';
 import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
 import { resolveEditorBinding } from '@/editor/bindingResolve';
+import { firstInputNumber, inputChangedSinceRun } from '@/editor/runInput';
 import { nativeExecutionEnabled } from '@/app/nativeFlag';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
@@ -76,6 +77,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const activeId = useProject((state) => state.activeId);
   const setActive = useProject((state) => state.setActive);
   const updateSource = useProject((state) => state.updateSource);
+  const updateStdin = useProject((state) => state.updateStdin);
   const addFile = useProject((state) => state.addFile);
   const removeFile = useProject((state) => state.removeFile);
   const renameFile = useProject((state) => state.renameFile);
@@ -95,7 +97,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [panels, setPanels] = useState<PanelSpec[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [stale, setStale] = useState(false);
+  /** 源码被改过（与 stdin 无关的那一半“过期”判断） */
+  const [sourceStale, setSourceStale] = useState(false);
+  /** 本次 trace 实际使用的 stdin；null 表示还没成功运行过 */
+  const [lastRunInput, setLastRunInput] = useState<string | null>(null);
   const [pythonReady, setPythonReady] = useState(false);
   const [cxxReady, setCxxReady] = useState(false);
   const [compileBusy, setCompileBusy] = useState(false);
@@ -109,21 +114,9 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     }
   });
   const [stdinOpen, setStdinOpen] = useState(false);
-  const [stdin, setStdinState] = useState(() => {
-    try {
-      return sessionStorage.getItem('codeverse:editor:stdin') ?? '';
-    } catch {
-      return '';
-    }
-  });
-  const setStdin = useCallback((value: string) => {
-    setStdinState(value);
-    try {
-      sessionStorage.setItem('codeverse:editor:stdin', value);
-    } catch {
-      // 隐私模式下仅保留内存状态
-    }
-  }, []);
+  // stdin 归属工程（随工程保存/切换/重启恢复），不再放窗口级 sessionStorage。
+  const stdin = project.stdin ?? '';
+  const setStdin = useCallback((value: string) => updateStdin(value), [updateStdin]);
   const stdinRef = useRef(stdin);
   stdinRef.current = stdin;
   const [debugActive, setDebugActive] = useState(false);
@@ -178,6 +171,12 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const player = usePlayer(trace, startIndex);
   playerRef.current = player;
   const step = player.step;
+  // 结果是否过期：源码改过，或当前输入已不是本次运行用的输入（S2-01 输入归属）。
+  const inputChanged = inputChangedSinceRun(stdin, lastRunInput);
+  const stale = sourceStale || (trace !== null && inputChanged);
+  const staleReason = sourceStale ? '代码已修改' : inputChanged ? '输入已修改' : null;
+  /** 图/树绑定用的输入：优先用本次运行的快照，避免改输入后按新 n 解释旧轨迹。 */
+  const bindingInput = lastRunInput ?? stdin;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);
   const operation = useMemo(() => (step ? describeOperation(step, objects) : undefined), [step, objects]);
   const previousObjects = useMemo(
@@ -209,13 +208,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const bindingResult = useMemo<{ binding: StructureBinding | null; error: string | null; notice?: string }>(() => {
     if (!trace) return { binding: null, error: null };
-    const graphN = Number(stdin.trim().split(/\s+/)[0]);
+    const graphN = firstInputNumber(bindingInput);
     if (savedBinding) {
       // 保存的配置优先按绑定身份解析；身份失效才降级为按名解析，并在 UI 标注（S2-01）。
       const resolution = resolveEditorBinding(trace, player.index, savedBinding, {
         entry: 'editor',
         runId,
-        n: Number.isFinite(graphN) && graphN > 0 ? graphN : undefined,
+        n: graphN !== undefined && graphN > 0 ? graphN : undefined,
       });
       return { binding: resolution.binding, error: resolution.error, notice: resolution.notice };
     }
@@ -238,8 +237,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     }
     const graphPanel = panels.find((panel) => panel.kind === 'graphMatrix');
     if (!graphPanel) return { binding: null, error: null };
-    const n = Number(stdin.trim().split(/\s+/)[0]);
-    if (!Number.isFinite(n) || n <= 0) return { binding: null, error: null };
+    const n = firstInputNumber(bindingInput);
+    if (n === undefined || n <= 0) return { binding: null, error: null };
     try {
       return {
         binding: graphBindingFromTrace(trace, player.index, {
@@ -305,7 +304,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       const entryCapability = analyzeCppProject(project.files, runFile.id);
       if (project.language === 'cpp' && entryCapability.mode === 'real') {
         setMarkers([]);
-        setStale(false);
+        setSourceStale(false);
+        setLastRunInput(null);
         if (!cxxReady) {
           setError(`${entryCapability.reason ?? '这段代码需要真实编译器'}；请安装 g++ 后用「编译运行」。`);
           return;
@@ -321,6 +321,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       }
       const reqId = requestId();
       requestRef.current = reqId;
+      // 快照一次：这次运行用的是哪份输入，就记哪份，后续改输入不追认。
+      const runStdin = stdin;
       setRunning(true);
       setError(null);
       setDebugNote(debug ? '正在编译/执行并命中断点…' : null);
@@ -331,12 +333,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
           language: project.language,
           files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
           entry: runFile.id,
-          stdin,
+          stdin: runStdin,
           limits: { maxTraceSteps: 5000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
         });
         if (requestRef.current !== reqId) return;
         setTrace(result);
-        setStale(false);
+        setSourceStale(false);
+        setLastRunInput(runStdin);
         setRunId(reqId);
         const declared = collectPanels(parseDirectives(runFile.source));
         setPanels(declared.length > 0 ? declared : inferPanels(result));
@@ -382,7 +385,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     (value: string) => {
       if (!activeFile) return;
       updateSource(activeFile.id, value);
-      if (trace) setStale(true);
+      if (trace) setSourceStale(true);
       setCompileOutput(null);
     },
     [activeFile, trace, updateSource],
@@ -392,6 +395,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     if (!runFile || running) return;
     const reqId = requestId();
     requestRef.current = reqId;
+    const runStdin = stdin;
     setRunning(true);
     setError(null);
     try {
@@ -401,12 +405,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         language: 'native',
         files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
         entry: runFile.id,
-        stdin,
+        stdin: runStdin,
         limits: { maxTraceSteps: 6000, maxExecSteps: 200000, maxTraceBytes: 16 * 1024 * 1024, timeMs: 30_000 },
       });
       if (requestRef.current !== reqId) return;
       setTrace(result);
-      setStale(false);
+      setSourceStale(false);
+      setLastRunInput(runStdin);
       setRunId(reqId);
       setPanels(inferPanels(result));
       setMarkers([]);
@@ -469,7 +474,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       setPanels([]);
       setDebugActive(false);
       setDebugNote(null);
-      setStale(false);
+      setSourceStale(false);
+      setLastRunInput(null);
       setError(null);
       setMarkers([]);
       setBreakpoints([]);
@@ -487,7 +493,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       setPanels([]);
       setDebugActive(false);
       setDebugNote(null);
-      setStale(false);
+      setSourceStale(false);
+      setLastRunInput(null);
       setError(null);
       setMarkers([]);
       setBreakpoints([]);
@@ -638,7 +645,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
-    setStale(false);
+    setSourceStale(false);
+    setLastRunInput(null);
     setError(null);
     setMarkers([]);
     setBreakpoints([]);
@@ -659,7 +667,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
-    setStale(false);
+    setSourceStale(false);
+    setLastRunInput(null);
     setError(null);
     setMarkers([]);
     setBreakpoints([]);
@@ -676,7 +685,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
-    setStale(false);
+    setSourceStale(false);
+    setLastRunInput(null);
     setError(null);
     setMarkers([]);
     setBreakpoints([]);
@@ -844,8 +854,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             >
               {project.language === 'python' ? 'Python 跟踪' : usesRealCompiler ? (cxxReady ? '真实 g++ · 无动画' : '需要 g++') : '动画子集'}
             </Chip>
-            {stale && <Chip tone="amber">代码已修改 · 请重新运行</Chip>}
-            {!stale && trace && <Chip tone="green">已生成 {trace.steps.length} 步轨迹</Chip>}
+            {stale && <Chip tone="amber">{staleReason ?? '结果已过期'} · 请重新运行</Chip>}
+            {!stale && trace && (
+              <Chip tone="green">
+                已生成 {trace.steps.length} 步轨迹
+                {lastRunInput !== null && lastRunInput === '' ? ' · 无输入' : ''}
+              </Chip>
+            )}
             {debugActive && <Chip tone="cyan">调试模式</Chip>}
             {breakpoints.length > 0 && <Chip tone="slate">{breakpoints.length} 个断点</Chip>}
             {markers.length > 0 ? (

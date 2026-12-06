@@ -1,0 +1,34 @@
+{
+  "case": "S2-01 重启后源码与 stdin 恢复（同一 profile 的新进程） · s2-01-stdin-restart.png",
+  "flow": "stdinRestart",
+  "operations": [
+    {
+      "op": "重启后直接运行（无注入）",
+      "console": "30",
+      "stdin": "10 20",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 7 步轨迹",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "opened": true,
+      "persisted": "10 20"
+    }
+  ],
+  "view": {
+    "console": "30",
+    "stdin": "10 20",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 7 步轨迹",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "opened": true,
+    "persisted": "10 20"
+  },
+  "status": "ok"
+}

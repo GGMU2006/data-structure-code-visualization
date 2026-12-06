@@ -1,4 +1,4 @@
-# S2 实施与自测状态
+﻿# S2 实施与自测状态
 
 日期：2026-12-06  
 进入条件：S1 通过（`ce7a411` / tag `s1-pass-ce7a411`，含两条条件）  
@@ -26,7 +26,37 @@
   回退提示经 `BindingEvidence` 的 `hint` 显示在结构绑定卡片底部。
 - `src/player/BindingEvidence.tsx`：新增可选 `hint`（复用 warning 行样式）。
 
-## 2. 同批关闭的 S1 遗留
+## 2. 本轮第二项：运行输入归属与持久化（S2-01 剩余项之输入）
+
+问题：
+- stdin 存在窗口级 `sessionStorage`，应用重启（新窗口）后丢失，也不随工程切换隔离；
+- 运行后再改 stdin，界面不提示“结果已过期”（源码改动才提示）；
+- 图绑定用的 `n` 取输入框当前文字，改输入后会用新 n 解释旧轨迹，可能画出与本次运行不符的图。
+
+实现：
+- `src/state/project.ts`：`Project` 增加可选 `stdin`，`projectFromTemplate` 带上模板 stdin，
+  新增 `updateStdin`；工程保存/切换/重启时 stdin 随工程走。
+- `src/pages/EditorPage.tsx`：stdin 直接读 `project.stdin`（不再用 sessionStorage）；
+  新增 `lastRunInput` 快照，成功运行时记录本次实际输入；
+  `stale` 拆成“源码改动 / 输入改动”两半，芯片分别显示“代码已修改 · 请重新运行”“输入已修改 · 请重新运行”；
+  图/树绑定改用 `lastRunInput ?? stdin`。
+- `src/editor/runInput.ts`（新）：`firstInputNumber` / `inputChangedSinceRun` 两个纯函数。
+
+测试：
+- `tests/editor/run-input.test.ts`（2 例）：第一段数字解析（空/非法→undefined）、输入过期判定。
+- `tests/editor/project.test.ts` 增 2 例：stdin 随工程保存、切换语言各自保留、模板 stdin 随载入工程走。
+
+UI 证据：
+- `s2-01-stdin-stale.png`：输入 `4 3` 运行得 7；改输入为 `10 20` 后，芯片“输入已修改 · 请重新运行”，
+  OUTPUT 仍是 7（沿用本次运行输入），`codeverse:project` 里 stdin 已存为 `10 20`。
+- `s2-01-stdin-restart.png`：同一 profile 的**新进程**（无注入）直接运行，输入框恢复 `10 20`、
+  OUTPUT 为 30 —— 证明源码与 stdin 都跨重启恢复。
+
+未覆盖（仍属 S2-01 必验）：切离编辑器再返回、编辑器卸载重挂载、深链导入“仅消费一次”与
+“恢复导入前工程”的完整点击链。已有代码路径（`consumedAlgoRef`、`importBackup` 恢复按钮），
+但本轮没有取 UI 证据。
+
+## 3. 同批关闭的 S1 遗留
 
 - **D.3 文案**：找不到变量时的错误从“第 N 步找不到树根 root”改为
   “第 N 步找不到树根 root（可能尚未声明或已退出作用域）”，与 `nullptr` 空树（0 节点）区分更清楚。
@@ -39,7 +69,7 @@
 - **D.2 说明（S1-01-03）**：>2^53 的权重无法由真实程序产生（引擎按 S1-01-02 明确拒绝），
   精确文本展示只能由夹具轨迹验证；UI 侧只能取证“拒绝”行为，不能造一张 9007199254740993 权重图。
 
-## 3. 测试
+## 4. 测试
 
 新增/更新：
 
@@ -53,13 +83,13 @@
 命令行结果（本机，`node node_modules/...` 直调以避免 shell 包装）：
 
 ```text
-定向（3 个新/改测试文件）：19 tests passed
-全量：115 files / 1382 passed / 3 skipped (1385)
+定向（binding-resolve 6 + binding-config-schema 4 + binding-identity 9 + run-input 2 + project 6）：全部通过
+全量：116 files / 1386 passed / 3 skipped (1389)
 Native 串行：10 files / 17 passed
 tsc --noEmit：0
 ```
 
-## 4. UI 证据（本批同一构建）
+## 5. UI 证据（本批同一构建）
 
 脚本：`scripts/s2-01-shots.mjs`（隔离 `--user-data-dir` + 注入工程/配置 + 真实点击与拖动）。
 
@@ -70,19 +100,24 @@ tsc --noEmit：0
 | `docs/s2-01-config-ambiguous.png` | 注入失效身份 + 两帧同名：明确报错“第 15 步变量 root 在多个调用帧中出现，请指定 bindingId（配置里的绑定身份已失效，且同名变量无法唯一确定；请重新选择结构后保存配置。）” |
 | `docs/s1-post-d3-root-not-found.png` | 第 0 步：`找不到树根 root（可能尚未声明或已退出作用域）` |
 | `docs/s1-post-02-02-weighted-undirected.png` | 3 点 3 边，权重 `10/15/30`，无箭头 |
-| `docs/s2-01-shots-summary.json` | 五例汇总（操作记录 + 量测） |
+| `docs/s2-01-stdin-stale.png` | 输入 `4 3` 运行得 7；改输入为 `10 20` 后芯片“输入已修改 · 请重新运行”，OUTPUT 仍为 7，`codeverse:project.stdin` 已存 `10 20` |
+| `docs/s2-01-stdin-restart.png` | 同一 profile 的**新进程**（无注入）运行：输入框恢复 `10 20`、OUTPUT 为 30，证明源码与 stdin 跨重启恢复 |
+| `docs/s2-01-shots-summary.json` | 七例汇总（操作记录 + 量测） |
 
-边界：本批只验证 S2-01 的“配置身份”子项；S2-01 的工程保存/恢复、切页重挂载、深链导入等
-仍按 S2 提示词另行验收。
+边界：本批覆盖 S2-01 的“配置身份”与“输入归属/持久化”两项子项；切离编辑器再返回、卸载重挂载、
+深链导入“仅消费一次 + 恢复导入前工程”的完整点击链尚未取 UI 证据，仍按 S2 提示词另行验收。
 
-## 5. 限制
+## 6. 限制
 
 - S2-01 未独立验收；发布说明中“保存配置后同名精确重绑”仍按“不承诺”处理，验收通过后才可改口径。
 - 身份失效的降级是“名字唯一才回退”，需要用户看到提示后重新保存；文案已给，未做一键重存。
 - 保存配置仍不含表示法（representation/u/v/w 字段），图配置只覆盖矩阵；边表配置来自课程元数据。
 - 邻接表表示法无 UI 入口（见支持矩阵 §4）；若 S3 要声明其 UI，需要先加入口。
+- stdin 归属工程后，旧版本（会话级 sessionStorage）里的输入不会被迁移；升级后首次打开输入为空，
+  需要重新填写一次。多文件工程共用同一份 stdin（与运行时行为一致）。
+- 切页/重挂载/深链导入三项未取 UI 证据（见 §5 边界）。
 
-## 6. 结论
+## 7. 结论
 
-S2-01 的绑定身份子项（S1 D.1）实现、单测与 UI 证据完成，可随 S2 一并独立验收；
-S2 其余必验项未开始，S2 整体未验收。
+S2-01 的“配置绑定身份（S1 D.1）”与“运行输入归属/持久化”两项子项实现、单测与 UI 证据完成，
+可随 S2 一并独立验收；切页/重挂载/深链导入与 S2 其余必验项未开始，S2 整体未验收。

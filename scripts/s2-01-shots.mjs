@@ -54,7 +54,29 @@ int main(){
   cout << root->val << endl;
 }`;
 
+/** 只含 cin/cout 的最小程序：用输出证明“用的是哪份输入”。 */
+const sumProgram = `#include <iostream>
+using namespace std;
+int main(){
+  int n, m;
+  cin >> n >> m;
+  cout << n + m << endl;
+}`;
+
 const CASES = [
+  {
+    file: 's2-01-stdin-stale.png',
+    label: 'S2-01 运行后改输入：提示过期且沿用本次运行输入',
+    query: 'route=editor&autorun=1',
+    flow: 'stdinStale',
+    project: { name: 'S2-01 输入持久化', source: sumProgram, stdin: '4 3\n' },
+  },
+  {
+    file: 's2-01-stdin-restart.png',
+    label: 'S2-01 重启后源码与 stdin 恢复（同一 profile 的新进程）',
+    query: 'route=editor&autorun=1',
+    flow: 'stdinRestart',
+  },
   {
     file: 's2-01-config-bindingid.png',
     label: 'S2-01 配置带绑定身份：同名跨帧保存→重跑',
@@ -201,8 +223,72 @@ const seekToNodes = async (wanted) => {
   return -1;
 };
 
+const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+const chipTexts = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
+const clickExact = (text) => {
+  const button = qa('button').find((item) => item.textContent.trim() === text);
+  if (!button) return false;
+  button.click();
+  return true;
+};
+const openStdinPanel = async () => {
+  clickExact('输入数据');
+  await wait(260);
+  return Boolean(q('.editor-stdin textarea'));
+};
+const stdinValue = () => q('.editor-stdin textarea')?.value ?? null;
+const setStdinValue = (value) => {
+  const area = q('.editor-stdin textarea');
+  if (!area) return false;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(area, value);
+  area.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+};
+const persistedStdin = () => {
+  try {
+    return JSON.parse(localStorage.getItem('codeverse:project') ?? '{}')?.state?.project?.stdin ?? null;
+  } catch {
+    return null;
+  }
+};
+
 const run = async () => {
   await wait(800);
+  if (config.flow === 'stdinStale') {
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    const range = q('.playerbar__timeline input[type="range"]');
+    if (range) await seek(Number(range.max));
+    await waitFor(() => consoleText().includes('7'), 8000);
+    const opened = await openStdinPanel();
+    record.before = { console: consoleText(), stdin: stdinValue(), chips: chipTexts(), opened };
+    log('运行完成，打开输入面板', record.before);
+    const typed = setStdinValue('10 20');
+    await wait(400);
+    record.after = { console: consoleText(), stdin: stdinValue(), chips: chipTexts(), persisted: persistedStdin(), typed };
+    log('运行后修改输入', record.after);
+    record.status =
+      record.before.console === '7' &&
+      record.after.console === '7' &&
+      record.after.persisted === '10 20' &&
+      record.after.chips.some((item) => /输入已修改/.test(item))
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'stdinRestart') {
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    const range = q('.playerbar__timeline input[type="range"]');
+    if (range) await seek(Number(range.max));
+    await waitFor(() => consoleText().includes('30'), 8000);
+    const opened = await openStdinPanel();
+    record.view = { console: consoleText(), stdin: stdinValue(), chips: chipTexts(), opened, persisted: persistedStdin() };
+    log('重启后直接运行（无注入）', record.view);
+    record.status = record.view.console === '30' && record.view.stdin === '10 20' ? 'ok' : 'missing';
+    return record;
+  }
+
   if (config.flow === 'weighted') {
     // 课程页在挂载时就请求引擎，宿主未就绪会失败；等不到绑定就再点一次运行。
     if (!(await waitFor(() => q('.binding-evidence'), 9000))) {
@@ -341,6 +427,7 @@ function storagePayload(testCase) {
       language: 'cpp',
       entryId: 'main.cpp',
       files: [{ id: 'main.cpp', path: 'main.cpp', source: testCase.project.source }],
+      stdin: testCase.project.stdin ?? '',
     };
     storage['codeverse:project'] = JSON.stringify({
       state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
