@@ -3,58 +3,70 @@
     "file": "s2-06-steps-checkpoints.png",
     "flow": "checkpoints",
     "status": "ok",
-    "total": 405,
+    "total": 1206,
     "keyframeTicks": null,
     "operations": [
       {
         "op": "播放条就绪",
-        "counter": "0004 / 0405",
-        "total": 405,
+        "counter": "0008 / 1206",
+        "total": 1206,
         "chips": [
           "运行当前文件",
           "动画子集",
-          "已生成 805 步轨迹 · 无输入",
+          "已生成 1206 步轨迹 · 无输入",
           "语法检查通过",
           "真实 C++ 编译器就绪"
         ]
       },
       {
         "op": "跳到第 63 步",
-        "counter": "0064 / 0405",
-        "line": "L3"
+        "counter": "0064 / 1206",
+        "line": "L5",
+        "lineText": "a[i % 8] = i;",
+        "panels": 2
       },
       {
         "op": "跳到第 64 步",
-        "counter": "0065 / 0405",
-        "line": "L3"
+        "counter": "0065 / 1206",
+        "line": "L6",
+        "lineText": "i = i + 1;",
+        "panels": 2
       },
       {
         "op": "跳到第 65 步",
-        "counter": "0066 / 0405",
-        "line": "L3"
+        "counter": "0066 / 1206",
+        "line": "L4",
+        "lineText": "while (i < 400) {",
+        "panels": 2
       },
       {
         "op": "跳到第 127 步",
-        "counter": "0128 / 0405",
-        "line": "L3"
+        "counter": "0128 / 1206",
+        "line": "L6",
+        "lineText": "i = i + 1;",
+        "panels": 2
       },
       {
         "op": "跳到第 128 步",
-        "counter": "0129 / 0405",
-        "line": "L3"
+        "counter": "0129 / 1206",
+        "line": "L4",
+        "lineText": "while (i < 400) {",
+        "panels": 2
       },
       {
         "op": "跳到第 129 步",
-        "counter": "0130 / 0405",
-        "line": "L3"
+        "counter": "0130 / 1206",
+        "line": "L5",
+        "lineText": "a[i % 8] = i;",
+        "panels": 2
       },
       {
         "op": "127 起连点下一步",
         "forward": [
-          "0128 / 0405",
-          "0129 / 0405",
-          "0130 / 0405",
-          "0131 / 0405"
+          "0128 / 1206",
+          "0129 / 1206",
+          "0130 / 1206",
+          "0131 / 1206"
         ]
       }
     ]
@@ -63,48 +75,48 @@
     "file": "s2-06-far-jump.png",
     "flow": "farJump",
     "status": "ok",
-    "total": 405,
+    "total": 1206,
     "keyframeTicks": 40,
     "operations": [
       {
         "op": "播放条就绪",
-        "counter": "0004 / 0405",
-        "total": 405,
+        "counter": "0008 / 1206",
+        "total": 1206,
         "chips": [
           "运行当前文件",
           "动画子集",
-          "已生成 805 步轨迹 · 无输入",
+          "已生成 1206 步轨迹 · 无输入",
           "语法检查通过",
           "真实 C++ 编译器就绪"
         ]
       },
       {
         "op": "关键帧远跳",
-        "start": "0001 / 0405",
+        "start": "0001 / 1206",
         "jumps": [
           {
-            "counter": "0002 / 0405",
-            "line": "L3"
+            "counter": "0003 / 1206",
+            "line": "L4"
           },
           {
-            "counter": "0012 / 0405",
-            "line": "L3"
+            "counter": "0034 / 1206",
+            "line": "L5"
           },
           {
-            "counter": "0022 / 0405",
-            "line": "L3"
+            "counter": "0065 / 1206",
+            "line": "L6"
           },
           {
-            "counter": "0033 / 0405",
-            "line": "L3"
+            "counter": "0095 / 1206",
+            "line": "L6"
           },
           {
-            "counter": "0043 / 0405",
-            "line": "L3"
+            "counter": "0126 / 1206",
+            "line": "L4"
           },
           {
-            "counter": "0053 / 0405",
-            "line": "L3"
+            "counter": "0157 / 1206",
+            "line": "L5"
           }
         ],
         "keyframeTicks": 40
@@ -133,27 +145,37 @@
       {
         "op": "截断轨迹跳到第 63 步",
         "counter": "0064 / 2501",
-        "line": "L3"
+        "line": "L3",
+        "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+        "panels": 2
       },
       {
         "op": "截断轨迹跳到第 64 步",
         "counter": "0065 / 2501",
-        "line": "L3"
+        "line": "L3",
+        "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+        "panels": 2
       },
       {
         "op": "截断轨迹跳到第 65 步",
         "counter": "0066 / 2501",
-        "line": "L3"
+        "line": "L3",
+        "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+        "panels": 2
       },
       {
         "op": "截断轨迹跳到第 127 步",
         "counter": "0128 / 2501",
-        "line": "L3"
+        "line": "L3",
+        "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+        "panels": 2
       },
       {
         "op": "截断轨迹跳到第 128 步",
         "counter": "0129 / 2501",
-        "line": "L3"
+        "line": "L3",
+        "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+        "panels": 2
       },
       {
         "op": "截断轨迹来回跳",

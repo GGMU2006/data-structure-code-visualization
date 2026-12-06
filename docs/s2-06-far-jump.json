@@ -4,52 +4,54 @@
   "operations": [
     {
       "op": "播放条就绪",
-      "counter": "0004 / 0405",
-      "total": 405,
+      "counter": "0008 / 1206",
+      "total": 1206,
       "chips": [
         "运行当前文件",
         "动画子集",
-        "已生成 805 步轨迹 · 无输入",
+        "已生成 1206 步轨迹 · 无输入",
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ]
     },
     {
       "op": "关键帧远跳",
-      "start": "0001 / 0405",
+      "start": "0001 / 1206",
       "jumps": [
         {
-          "counter": "0002 / 0405",
-          "line": "L3"
+          "counter": "0003 / 1206",
+          "line": "L4"
         },
         {
-          "counter": "0012 / 0405",
-          "line": "L3"
+          "counter": "0034 / 1206",
+          "line": "L5"
         },
         {
-          "counter": "0022 / 0405",
-          "line": "L3"
+          "counter": "0065 / 1206",
+          "line": "L6"
         },
         {
-          "counter": "0033 / 0405",
-          "line": "L3"
+          "counter": "0095 / 1206",
+          "line": "L6"
         },
         {
-          "counter": "0043 / 0405",
-          "line": "L3"
+          "counter": "0126 / 1206",
+          "line": "L4"
         },
         {
-          "counter": "0053 / 0405",
-          "line": "L3"
+          "counter": "0157 / 1206",
+          "line": "L5"
         }
       ],
       "keyframeTicks": 40
     }
   ],
-  "total": 405,
+  "total": 1206,
   "start": {
-    "counter": "0001 / 0405",
+    "counter": "0001 / 1206",
     "line": "L2",
+    "lineNo": 2,
+    "lineText": "int main(){",
     "panels": [
       {
         "title": "a",
@@ -63,56 +65,58 @@
   },
   "jumps": [
     {
-      "counter": "0002 / 0405",
-      "line": "L3"
+      "counter": "0003 / 1206",
+      "line": "L4"
     },
     {
-      "counter": "0012 / 0405",
-      "line": "L3"
+      "counter": "0034 / 1206",
+      "line": "L5"
     },
     {
-      "counter": "0022 / 0405",
-      "line": "L3"
+      "counter": "0065 / 1206",
+      "line": "L6"
     },
     {
-      "counter": "0033 / 0405",
-      "line": "L3"
+      "counter": "0095 / 1206",
+      "line": "L6"
     },
     {
-      "counter": "0043 / 0405",
-      "line": "L3"
+      "counter": "0126 / 1206",
+      "line": "L4"
     },
     {
-      "counter": "0053 / 0405",
-      "line": "L3"
+      "counter": "0157 / 1206",
+      "line": "L5"
     }
   ],
   "back": {
     "clicked": true,
     "snapshot": {
-      "counter": "0052 / 0405",
-      "line": "L3",
+      "counter": "0156 / 1206",
+      "line": "L4",
+      "lineNo": 4,
+      "lineText": "while (i < 400) {",
       "panels": [
         {
           "title": "a",
-          "body": "480491422433444455466477"
+          "body": "480491502433444455466477"
         },
         {
           "title": "调用栈",
-          "body": "main()行 3a = →i = 50"
+          "body": "main()行 4a = →i = 51"
         }
       ]
     },
-    "index": 52
+    "index": 156
   },
   "keyframeTicks": 40,
   "distances": [
-    1,
-    10,
-    10,
-    11,
-    10,
-    10
+    2,
+    31,
+    31,
+    30,
+    31,
+    31
   ],
   "status": "ok"
 }

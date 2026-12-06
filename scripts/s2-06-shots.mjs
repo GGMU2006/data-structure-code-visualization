@@ -2,9 +2,9 @@
  * S2-06 回放与检查点证据（第一批）。
  *
  * 覆盖：
- * - 逐步/拖动回放跨检查点边界（63/64、127/128）：同一帧重访结果一致（检查点复用正确）；
- * - 关键帧远跳：从开头点「下一个关键帧」跳到数步之后，再「上一步」回退；
- * - 截断轨迹：录制到 5000 步上限后，末步/中段来回跳不崩、面板与计数一致。
+ * - 跨检查点回放（63/64/65、127/128/129）：每步记录计数、代码行文本与面板；
+ * - 关键帧远跳与回退（跳过映射到同一可见步的 raw 帧）；
+ * - 截断轨迹：录制到 5000 步上限后，跨检查点前进/后退、末步与中段来回跳不崩、面板与计数一致。
  *
  * 运行：pnpm build && node scripts/s2-06-shots.mjs
  */
@@ -21,10 +21,14 @@ const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
 const { workDir, profileDir } = makeRunDirs('s2-06');
 
-/** 约 210 个可见步：足够跨过 63/64、127/128 两个检查点边界。 */
+/** 多行循环：让不同步落在不同源码行（while 条件 / 赋值 / 自增）。 */
 const stepsProgram = `int a[8];
 int main(){
-  for (int i = 0; i < 400; i++) { a[i % 8] = i; }
+  int i = 0;
+  while (i < 400) {
+    a[i % 8] = i;
+    i = i + 1;
+  }
   return 0;
 }`;
 
@@ -93,7 +97,22 @@ const panels = () =>
     title: node.querySelector('.viz-card__title')?.textContent?.trim() ?? '',
     body: node.querySelector('.viz-card__body')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
   }));
-const snapshot = () => ({ counter: counter(), line: codeLine(), panels: panels() });
+const lineNo = () => {
+  const match = codeLine().match(/L(\\d+)/);
+  return match ? Number(match[1]) : NaN;
+};
+const lineText = () => {
+  const n = lineNo();
+  const lines = String(config.source ?? '').split('\\n');
+  return Number.isFinite(n) && n > 0 ? (lines[n - 1] ?? '').trim() : '';
+};
+const snapshot = () => ({
+  counter: counter(),
+  line: codeLine(),
+  lineNo: lineNo(),
+  lineText: lineText(),
+  panels: panels(),
+});
 const seek = async (index) => {
   const range = q('.playerbar__timeline input[type="range"]');
   if (!range) return false;
@@ -118,8 +137,14 @@ const run = async () => {
       if (mark > record.total - 1) continue;
       await seek(mark);
       first[mark] = snapshot();
-      log('跳到第 ' + mark + ' 步', { counter: first[mark].counter, line: first[mark].line });
+      log('跳到第 ' + mark + ' 步', {
+        counter: first[mark].counter,
+        line: first[mark].line,
+        lineText: first[mark].lineText,
+        panels: first[mark].panels.length,
+      });
     }
+    record.marks = first;
     if (first[64]) {
       await seek(199);
       await seek(64);
@@ -151,6 +176,8 @@ const run = async () => {
       Boolean(first[127]) &&
       Boolean(first[128]) &&
       Boolean(first[129]) &&
+      marks.every((mark) => !first[mark] || (first[mark].panels.length > 0 && first[mark].lineText !== '')) &&
+      new Set(marks.filter((mark) => first[mark]).map((mark) => first[mark].lineNo)).size >= 2 &&
       same(record.revisit64.first, record.revisit64.again) &&
       same(record.revisit128.first, record.revisit128.again) &&
       fwd.length === 4 &&
@@ -200,8 +227,14 @@ const run = async () => {
       if (mark > last) continue;
       await seek(mark);
       first[mark] = snapshot();
-      log('截断轨迹跳到第 ' + mark + ' 步', { counter: first[mark].counter, line: first[mark].line });
+      log('截断轨迹跳到第 ' + mark + ' 步', {
+        counter: first[mark].counter,
+        line: first[mark].line,
+        lineText: first[mark].lineText,
+        panels: first[mark].panels.length,
+      });
     }
+    record.marks = first;
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // 跨检查点前进：127 起连点三次下一步
     await seek(127);
@@ -239,6 +272,7 @@ const run = async () => {
       Boolean(first[127]) &&
       Boolean(first[128]) &&
       record.mid.panels.length > 0 &&
+      marks.every((mark) => !first[mark] || (first[mark].panels.length > 0 && first[mark].lineText !== '')) &&
       fwd.length === 4 &&
       fwd.every((value, i) => i === 0 || value === fwd[i - 1] + 1) &&
       same(record.revisit64.first, record.revisit64.again) &&
@@ -288,7 +322,10 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   const payloadPath = path.join(workDir, `${testCase.file}.storage.json`);
   fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(testCase), null, 2));
   const scriptPath = path.join(workDir, `${testCase.file}.script.js`);
-  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow }));
+  fs.writeFileSync(
+    scriptPath,
+    RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow, source: testCase.project.source }),
+  );
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
   console.log(`[s2-06] ${testCase.file}`);

@@ -17,27 +17,37 @@
     {
       "op": "截断轨迹跳到第 63 步",
       "counter": "0064 / 2501",
-      "line": "L3"
+      "line": "L3",
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": 2
     },
     {
       "op": "截断轨迹跳到第 64 步",
       "counter": "0065 / 2501",
-      "line": "L3"
+      "line": "L3",
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": 2
     },
     {
       "op": "截断轨迹跳到第 65 步",
       "counter": "0066 / 2501",
-      "line": "L3"
+      "line": "L3",
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": 2
     },
     {
       "op": "截断轨迹跳到第 127 步",
       "counter": "0128 / 2501",
-      "line": "L3"
+      "line": "L3",
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": 2
     },
     {
       "op": "截断轨迹跳到第 128 步",
       "counter": "0129 / 2501",
-      "line": "L3"
+      "line": "L3",
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": 2
     },
     {
       "op": "截断轨迹来回跳",
@@ -54,6 +64,88 @@
     "语法检查通过",
     "真实 C++ 编译器就绪"
   ],
+  "marks": {
+    "63": {
+      "counter": "0064 / 2501",
+      "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": [
+        {
+          "title": "a",
+          "body": "560571582593604615546557"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 62"
+        }
+      ]
+    },
+    "64": {
+      "counter": "0065 / 2501",
+      "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": [
+        {
+          "title": "a",
+          "body": "560571582593604615626557"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 63"
+        }
+      ]
+    },
+    "65": {
+      "counter": "0066 / 2501",
+      "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": [
+        {
+          "title": "a",
+          "body": "560571582593604615626637"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 64"
+        }
+      ]
+    },
+    "127": {
+      "counter": "0128 / 2501",
+      "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": [
+        {
+          "title": "a",
+          "body": "12001211122212331244125511861197"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 126"
+        }
+      ]
+    },
+    "128": {
+      "counter": "0129 / 2501",
+      "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
+      "panels": [
+        {
+          "title": "a",
+          "body": "12001211122212331244125512661197"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 127"
+        }
+      ]
+    }
+  },
   "forward": [
     "0128 / 2501",
     "0129 / 2501",
@@ -64,6 +156,8 @@
     "first": {
       "counter": "0065 / 2501",
       "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
       "panels": [
         {
           "title": "a",
@@ -78,6 +172,8 @@
     "again": {
       "counter": "0065 / 2501",
       "line": "L3",
+      "lineNo": 3,
+      "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
       "panels": [
         {
           "title": "a",
@@ -93,6 +189,8 @@
   "last": {
     "counter": "2501 / 2501",
     "line": "L3",
+    "lineNo": 3,
+    "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
     "panels": [
       {
         "title": "a",
@@ -107,6 +205,8 @@
   "mid": {
     "counter": "0101 / 2501",
     "line": "L3",
+    "lineNo": 3,
+    "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
     "panels": [
       {
         "title": "a",
@@ -121,6 +221,8 @@
   "lastAgain": {
     "counter": "2501 / 2501",
     "line": "L3",
+    "lineNo": 3,
+    "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
     "panels": [
       {
         "title": "a",
@@ -135,6 +237,8 @@
   "midAgain": {
     "counter": "0101 / 2501",
     "line": "L3",
+    "lineNo": 3,
+    "lineText": "for (int i = 0; i < 20000; i++) { a[i % 8] = i; }",
     "panels": [
       {
         "title": "a",

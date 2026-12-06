@@ -4,122 +4,240 @@
   "operations": [
     {
       "op": "播放条就绪",
-      "counter": "0004 / 0405",
-      "total": 405,
+      "counter": "0008 / 1206",
+      "total": 1206,
       "chips": [
         "运行当前文件",
         "动画子集",
-        "已生成 805 步轨迹 · 无输入",
+        "已生成 1206 步轨迹 · 无输入",
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ]
     },
     {
       "op": "跳到第 63 步",
-      "counter": "0064 / 0405",
-      "line": "L3"
+      "counter": "0064 / 1206",
+      "line": "L5",
+      "lineText": "a[i % 8] = i;",
+      "panels": 2
     },
     {
       "op": "跳到第 64 步",
-      "counter": "0065 / 0405",
-      "line": "L3"
+      "counter": "0065 / 1206",
+      "line": "L6",
+      "lineText": "i = i + 1;",
+      "panels": 2
     },
     {
       "op": "跳到第 65 步",
-      "counter": "0066 / 0405",
-      "line": "L3"
+      "counter": "0066 / 1206",
+      "line": "L4",
+      "lineText": "while (i < 400) {",
+      "panels": 2
     },
     {
       "op": "跳到第 127 步",
-      "counter": "0128 / 0405",
-      "line": "L3"
+      "counter": "0128 / 1206",
+      "line": "L6",
+      "lineText": "i = i + 1;",
+      "panels": 2
     },
     {
       "op": "跳到第 128 步",
-      "counter": "0129 / 0405",
-      "line": "L3"
+      "counter": "0129 / 1206",
+      "line": "L4",
+      "lineText": "while (i < 400) {",
+      "panels": 2
     },
     {
       "op": "跳到第 129 步",
-      "counter": "0130 / 0405",
-      "line": "L3"
+      "counter": "0130 / 1206",
+      "line": "L5",
+      "lineText": "a[i % 8] = i;",
+      "panels": 2
     },
     {
       "op": "127 起连点下一步",
       "forward": [
-        "0128 / 0405",
-        "0129 / 0405",
-        "0130 / 0405",
-        "0131 / 0405"
+        "0128 / 1206",
+        "0129 / 1206",
+        "0130 / 1206",
+        "0131 / 1206"
       ]
     }
   ],
-  "total": 405,
-  "revisit64": {
-    "first": {
-      "counter": "0065 / 0405",
-      "line": "L3",
+  "total": 1206,
+  "marks": {
+    "63": {
+      "counter": "0064 / 1206",
+      "line": "L5",
+      "lineNo": 5,
+      "lineText": "a[i % 8] = i;",
       "panels": [
         {
           "title": "a",
-          "body": "560571582593604615626557"
+          "body": "160171182193124135146157"
         },
         {
           "title": "调用栈",
-          "body": "main()行 3a = →i = 63"
+          "body": "main()行 5a = →i = 20"
+        }
+      ]
+    },
+    "64": {
+      "counter": "0065 / 1206",
+      "line": "L6",
+      "lineNo": 6,
+      "lineText": "i = i + 1;",
+      "panels": [
+        {
+          "title": "a",
+          "body": "160171182193204135146157"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 6a = →i = 20"
+        }
+      ]
+    },
+    "65": {
+      "counter": "0066 / 1206",
+      "line": "L4",
+      "lineNo": 4,
+      "lineText": "while (i < 400) {",
+      "panels": [
+        {
+          "title": "a",
+          "body": "160171182193204135146157"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 4a = →i = 21"
+        }
+      ]
+    },
+    "127": {
+      "counter": "0128 / 1206",
+      "line": "L6",
+      "lineNo": 6,
+      "lineText": "i = i + 1;",
+      "panels": [
+        {
+          "title": "a",
+          "body": "400411342353364375386397"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 6a = →i = 41"
+        }
+      ]
+    },
+    "128": {
+      "counter": "0129 / 1206",
+      "line": "L4",
+      "lineNo": 4,
+      "lineText": "while (i < 400) {",
+      "panels": [
+        {
+          "title": "a",
+          "body": "400411342353364375386397"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 4a = →i = 42"
+        }
+      ]
+    },
+    "129": {
+      "counter": "0130 / 1206",
+      "line": "L5",
+      "lineNo": 5,
+      "lineText": "a[i % 8] = i;",
+      "panels": [
+        {
+          "title": "a",
+          "body": "400411342353364375386397"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 5a = →i = 42"
+        }
+      ]
+    }
+  },
+  "revisit64": {
+    "first": {
+      "counter": "0065 / 1206",
+      "line": "L6",
+      "lineNo": 6,
+      "lineText": "i = i + 1;",
+      "panels": [
+        {
+          "title": "a",
+          "body": "160171182193204135146157"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 6a = →i = 20"
         }
       ]
     },
     "again": {
-      "counter": "0065 / 0405",
-      "line": "L3",
+      "counter": "0065 / 1206",
+      "line": "L6",
+      "lineNo": 6,
+      "lineText": "i = i + 1;",
       "panels": [
         {
           "title": "a",
-          "body": "560571582593604615626557"
+          "body": "160171182193204135146157"
         },
         {
           "title": "调用栈",
-          "body": "main()行 3a = →i = 63"
+          "body": "main()行 6a = →i = 20"
         }
       ]
     }
   },
   "revisit128": {
     "first": {
-      "counter": "0129 / 0405",
-      "line": "L3",
+      "counter": "0129 / 1206",
+      "line": "L4",
+      "lineNo": 4,
+      "lineText": "while (i < 400) {",
       "panels": [
         {
           "title": "a",
-          "body": "12001211122212331244125512661197"
+          "body": "400411342353364375386397"
         },
         {
           "title": "调用栈",
-          "body": "main()行 3a = →i = 127"
+          "body": "main()行 4a = →i = 42"
         }
       ]
     },
     "again": {
-      "counter": "0129 / 0405",
-      "line": "L3",
+      "counter": "0129 / 1206",
+      "line": "L4",
+      "lineNo": 4,
+      "lineText": "while (i < 400) {",
       "panels": [
         {
           "title": "a",
-          "body": "12001211122212331244125512661197"
+          "body": "400411342353364375386397"
         },
         {
           "title": "调用栈",
-          "body": "main()行 3a = →i = 127"
+          "body": "main()行 4a = →i = 42"
         }
       ]
     }
   },
   "forward": [
-    "0128 / 0405",
-    "0129 / 0405",
-    "0130 / 0405",
-    "0131 / 0405"
+    "0128 / 1206",
+    "0129 / 1206",
+    "0130 / 1206",
+    "0131 / 1206"
   ],
   "status": "ok"
 }
