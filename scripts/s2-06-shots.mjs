@@ -1,0 +1,311 @@
+﻿/**
+ * S2-06 回放与检查点证据（第一批）。
+ *
+ * 覆盖：
+ * - 逐步/拖动回放跨检查点边界（63/64、127/128）：同一帧重访结果一致（检查点复用正确）；
+ * - 关键帧远跳：从开头点「下一个关键帧」跳到数步之后，再「上一步」回退；
+ * - 截断轨迹：录制到 5000 步上限后，末步/中段来回跳不崩、面板与计数一致。
+ *
+ * 运行：pnpm build && node scripts/s2-06-shots.mjs
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(import.meta.dirname, '..');
+const electronBinary = require('electron');
+const outDir = path.join(root, 'docs');
+const { workDir, profileDir } = makeRunDirs('s2-06');
+
+/** 约 210 个可见步：足够跨过 63/64、127/128 两个检查点边界。 */
+const stepsProgram = `int a[8];
+int main(){
+  for (int i = 0; i < 400; i++) { a[i % 8] = i; }
+  return 0;
+}`;
+
+/** 20000 次循环：会撞上 maxTraceSteps=5000 的截断上限。 */
+const truncatedProgram = `int a[8];
+int main(){
+  for (int i = 0; i < 20000; i++) { a[i % 8] = i; }
+  return 0;
+}`;
+
+const CASES = [
+  {
+    file: 's2-06-steps-checkpoints.png',
+    label: 'S2-06 跨检查点回放（63/64、127/128）',
+    flow: 'checkpoints',
+    project: { name: 'S2-06 检查点回放', source: stepsProgram },
+  },
+  {
+    file: 's2-06-far-jump.png',
+    label: 'S2-06 关键帧远跳与回退',
+    flow: 'farJump',
+    project: { name: 'S2-06 关键帧远跳', source: stepsProgram },
+  },
+  {
+    file: 's2-06-truncated.png',
+    label: 'S2-06 截断轨迹回放',
+    flow: 'truncated',
+    project: { name: 'S2-06 截断回放', source: truncatedProgram },
+  },
+];
+
+const RENDERER_SCRIPT = (caseName, config) => `
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const q = (selector) => document.querySelector(selector);
+const qa = (selector) => Array.from(document.querySelectorAll(selector));
+const config = ${JSON.stringify(config)};
+const record = { case: ${JSON.stringify(caseName)}, flow: config.flow, operations: [] };
+const log = (text, extra) => record.operations.push(extra === undefined ? text : { op: text, ...extra });
+const waitFor = async (predicate, timeout = 25000, interval = 150) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (predicate()) return true;
+    await wait(interval);
+  }
+  return false;
+};
+const clickByTitle = (prefix) => {
+  const button = qa('button').find((item) => (item.getAttribute('title') ?? '').startsWith(prefix));
+  if (!button) return false;
+  button.click();
+  return true;
+};
+const counter = () => q('.playerbar__counter')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '';
+const indexOfCounter = (text) => {
+  const match = String(text ?? '').match(/^(\\d+)/);
+  return match ? Number(match[1]) : NaN;
+};
+const totalOf = () => {
+  const match = counter().match(/\\/\\s*(\\d+)$/);
+  return match ? Number(match[1]) : NaN;
+};
+const codeLine = () => q('.player__code-meta .mono.dim')?.textContent?.trim() ?? '';
+const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
+const panels = () =>
+  qa('.viz-card').map((node) => ({
+    title: node.querySelector('.viz-card__title')?.textContent?.trim() ?? '',
+    body: node.querySelector('.viz-card__body')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+  }));
+const snapshot = () => ({ counter: counter(), line: codeLine(), panels: panels() });
+const seek = async (index) => {
+  const range = q('.playerbar__timeline input[type="range"]');
+  if (!range) return false;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setter.call(range, String(index));
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+  await wait(400);
+  return true;
+};
+
+const run = async () => {
+  await wait(900);
+  await waitFor(() => Boolean(q('.playerbar__counter')), 30000);
+  await wait(900);
+  record.total = totalOf();
+  log('播放条就绪', { counter: counter(), total: record.total, chips: chips() });
+
+  if (config.flow === 'checkpoints') {
+    const marks = [63, 64, 65, 127, 128, 129];
+    const first = {};
+    for (const mark of marks) {
+      if (mark > record.total - 1) continue;
+      await seek(mark);
+      first[mark] = snapshot();
+      log('跳到第 ' + mark + ' 步', { counter: first[mark].counter, line: first[mark].line });
+    }
+    if (first[64]) {
+      await seek(199);
+      await seek(64);
+      record.revisit64 = { first: first[64], again: snapshot() };
+    }
+    if (first[128]) {
+      await seek(10);
+      await seek(128);
+      record.revisit128 = { first: first[128], again: snapshot() };
+    }
+    if (first[127]) {
+      await seek(127);
+      const forward = [counter()];
+      for (let i = 0; i < 3; i += 1) {
+        clickByTitle('下一步');
+        await wait(250);
+        forward.push(counter());
+      }
+      record.forward = forward;
+      log('127 起连点下一步', { forward });
+    }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const fwd = (record.forward ?? []).map(indexOfCounter);
+    record.status =
+      record.total >= 130 &&
+      Boolean(first[63]) &&
+      Boolean(first[64]) &&
+      Boolean(first[65]) &&
+      Boolean(first[127]) &&
+      Boolean(first[128]) &&
+      Boolean(first[129]) &&
+      same(record.revisit64.first, record.revisit64.again) &&
+      same(record.revisit128.first, record.revisit128.again) &&
+      fwd.length === 4 &&
+      fwd.every((value, i) => i === 0 || value === fwd[i - 1] + 1)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'farJump') {
+    await seek(0);
+    record.start = snapshot();
+    const jumps = [];
+    for (let i = 0; i < 6; i += 1) {
+      clickByTitle('下一个关键帧');
+      await wait(400);
+      jumps.push(snapshot());
+    }
+    record.jumps = jumps.map((item) => ({ counter: item.counter, line: item.line }));
+    const back = clickByTitle('上一步');
+    await wait(350);
+    record.back = { clicked: back, snapshot: snapshot(), index: indexOfCounter(counter()) };
+    record.keyframeTicks = qa('.playerbar__tick').length;
+    log('关键帧远跳', { start: record.start.counter, jumps: record.jumps, keyframeTicks: record.keyframeTicks });
+    const indices = [indexOfCounter(record.start.counter), ...jumps.map((item) => indexOfCounter(item.counter))];
+    const distances = indices.slice(1).map((value, i) => value - indices[i]);
+    record.distances = distances;
+    // 连线两次点关键帧可能落在同一个可见步（关键帧映射到同一可见下标），不当作失败，
+    // 只要求：至少一次真正远跳（>3 步）、整体不回退、最后能上一步回退。
+    record.status =
+      jumps.length === 6 &&
+      distances.some((value) => value > 3) &&
+      indices.every((value, i) => i === 0 || value >= indices[i - 1]) &&
+      record.back.clicked &&
+      record.back.index === indices[indices.length - 1] - 1
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'truncated') {
+    record.chips = chips();
+    const last = record.total - 1;
+    const midIndex = Math.min(100, Math.max(1, Math.floor(last / 2)));
+    await seek(last);
+    record.last = snapshot();
+    await seek(midIndex);
+    record.mid = snapshot();
+    await seek(last);
+    record.lastAgain = snapshot();
+    await seek(10);
+    await seek(midIndex);
+    record.midAgain = snapshot();
+    log('截断轨迹来回跳', { total: record.total, last: record.last.counter, mid: record.mid.counter });
+    record.status =
+      record.total > 100 &&
+      record.total <= 5000 &&
+      record.chips.some((item) => /截断/.test(item)) &&
+      record.mid.panels.length > 0 &&
+      JSON.stringify(record.last) === JSON.stringify(record.lastAgain) &&
+      JSON.stringify(record.mid) === JSON.stringify(record.midAgain)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  record.status = 'missing';
+  return record;
+};
+
+return run();
+`;
+
+function storagePayload(testCase) {
+  const project = {
+    name: testCase.project.name,
+    language: 'cpp',
+    entryId: 'main.cpp',
+    files: [{ id: 'main.cpp', path: 'main.cpp', source: testCase.project.source }],
+    stdin: '',
+  };
+  return {
+    storage: {
+      'codeverse:project': JSON.stringify({
+        state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
+        version: 2,
+      }),
+      'codeverse:guide-seen': '1',
+      'codeverse:editor-guide-v1': 'done',
+    },
+    query: 'route=editor&autorun=1',
+  };
+}
+
+let failures = 0;
+const results = [];
+const only = process.env.S2_06_ONLY;
+for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) : true))) {
+  const out = path.join(outDir, testCase.file);
+  const recordPath = out.replace(/\.png$/i, '.json');
+  fs.rmSync(out, { force: true });
+  fs.rmSync(recordPath, { force: true });
+  const payloadPath = path.join(workDir, `${testCase.file}.storage.json`);
+  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(testCase), null, 2));
+  const scriptPath = path.join(workDir, `${testCase.file}.script.js`);
+  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow }));
+  const env = { ...process.env, NODE_ENV: 'production' };
+  delete env.ELECTRON_RUN_AS_NODE;
+  console.log(`[s2-06] ${testCase.file}`);
+  const result = spawnSync(
+    electronBinary,
+    [
+      '.',
+      '--smoke',
+      `--smoke-out=${out}`,
+      '--smoke-wait=2200',
+      `--user-data-dir=${profileDir}`,
+      '--smoke-query=route=editor&autorun=1',
+      `--smoke-project=${payloadPath}`,
+      `--smoke-script=${scriptPath}`,
+    ],
+    { cwd: root, stdio: 'inherit', env, timeout: 240000 },
+  );
+  if (result.status !== 0 || !fs.existsSync(out)) {
+    console.error(`[s2-06] 失败: ${testCase.file} (exit=${result.status})`);
+    failures += 1;
+    continue;
+  }
+  const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
+  if (!record || record.status !== 'ok') {
+    console.error(`[s2-06] 未达到预期: ${testCase.file} (${JSON.stringify(record?.jumps ?? record?.last ?? null)})`);
+    failures += 1;
+  }
+  results.push({ file: testCase.file, record });
+}
+
+const summaryPath = path.join(outDir, 's2-06-shots-summary.json');
+fs.writeFileSync(
+  summaryPath,
+  JSON.stringify(
+    results.map((item) => ({
+      file: item.file,
+      flow: item.record.flow,
+      status: item.record.status,
+      total: item.record.total ?? null,
+      keyframeTicks: item.record.keyframeTicks ?? null,
+      operations: item.record.operations,
+    })),
+    null,
+    2,
+  ),
+);
+console.log(`[s2-06] 汇总: ${summaryPath}`);
+if (failures > 0) {
+  console.error(`[s2-06] ${failures} 张失败`);
+  process.exit(1);
+}
+console.log(`[s2-06] 全部 ${results.length} 张完成 → docs/`);

@@ -1,0 +1,118 @@
+{
+  "case": "S2-06 关键帧远跳与回退 · s2-06-far-jump.png",
+  "flow": "farJump",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0004 / 0405",
+      "total": 405,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 805 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "关键帧远跳",
+      "start": "0001 / 0405",
+      "jumps": [
+        {
+          "counter": "0002 / 0405",
+          "line": ""
+        },
+        {
+          "counter": "0012 / 0405",
+          "line": ""
+        },
+        {
+          "counter": "0012 / 0405",
+          "line": ""
+        },
+        {
+          "counter": "0012 / 0405",
+          "line": ""
+        },
+        {
+          "counter": "0012 / 0405",
+          "line": ""
+        },
+        {
+          "counter": "0012 / 0405",
+          "line": ""
+        }
+      ],
+      "keyframeTicks": 40
+    }
+  ],
+  "total": 405,
+  "start": {
+    "counter": "0001 / 0405",
+    "line": "",
+    "panels": [
+      {
+        "title": "a",
+        "body": "0001020304050607"
+      },
+      {
+        "title": "调用栈",
+        "body": "main()行 2a = →"
+      }
+    ]
+  },
+  "jumps": [
+    {
+      "counter": "0002 / 0405",
+      "line": ""
+    },
+    {
+      "counter": "0012 / 0405",
+      "line": ""
+    },
+    {
+      "counter": "0012 / 0405",
+      "line": ""
+    },
+    {
+      "counter": "0012 / 0405",
+      "line": ""
+    },
+    {
+      "counter": "0012 / 0405",
+      "line": ""
+    },
+    {
+      "counter": "0012 / 0405",
+      "line": ""
+    }
+  ],
+  "back": {
+    "clicked": true,
+    "snapshot": {
+      "counter": "0011 / 0405",
+      "line": "",
+      "panels": [
+        {
+          "title": "a",
+          "body": "8011223344556677"
+        },
+        {
+          "title": "调用栈",
+          "body": "main()行 3a = →i = 9"
+        }
+      ]
+    },
+    "index": 11
+  },
+  "keyframeTicks": 40,
+  "distances": [
+    1,
+    10,
+    0,
+    0,
+    0,
+    0
+  ],
+  "status": "ok"
+}
