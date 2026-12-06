@@ -1,0 +1,258 @@
+﻿/**
+ * S2-05 取消与重复运行：第一增量证据。
+ *
+ * 覆盖：
+ * - 编译运行中取消：g++/被测程序子进程要被真正结束（不是等 8s 超时），
+ *   UI 回到可运行状态并显示取消结果；退出后再用 tasklist 核对没有残留 program.exe。
+ * - 动画运行中取消后立即重跑：迟到结果不覆盖新结果，最终轨迹正常。
+ *
+ * 运行：pnpm build && node scripts/s2-05-shots.mjs
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { makeRunDirs } from './_evidenceTmp.mjs';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(import.meta.dirname, '..');
+const electronBinary = require('electron');
+const outDir = path.join(root, 'docs');
+const { workDir, profileDir } = makeRunDirs('s2-05');
+
+/** 永远跑不完的程序：只能靠取消或 8s 超时结束。 */
+/** 先输出一行再死循环：给脚本一个“程序已经跑起来”的时间窗，便于验证任务真的被终止。 */
+const loopProgram = `#include <stdio.h>
+int main(){
+  printf("started\\n");
+  fflush(stdout);
+  int i = 0;
+  while (1) { i = i + 1; }
+  return 0;
+}`;
+
+const CASES = [
+  {
+    file: 's2-05-cancel-compile.png',
+    label: 'S2-05 编译运行中取消（子进程终止）',
+    query: 'route=editor&autorun=1',
+    flow: 'cancelCompile',
+    click: '编译运行',
+    project: { name: 'S2-05 取消编译', source: loopProgram },
+  },
+  {
+    file: 's2-05-double-run.png',
+    label: 'S2-05 快速两次运行',
+    query: 'route=editor&autorun=1',
+    flow: 'doubleRun',
+    project: { name: 'S2-05 取消重跑', source: 'int g[3][3];\nint main() { for (int i = 0; i < 3; i++) g[i][i] = 1; return 0; }' },
+  },
+];
+
+const countProcess = (name) => {
+  const result = spawnSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/NH'], { encoding: 'utf8', windowsHide: true });
+  const text = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  if (/No tasks|没有运行的任务/i.test(text)) return 0;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return (text.match(new RegExp(escaped, 'gi')) ?? []).length;
+};
+const RENDERER_SCRIPT = (caseName, config) => `
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const q = (selector) => document.querySelector(selector);
+const qa = (selector) => Array.from(document.querySelectorAll(selector));
+const config = ${JSON.stringify(config)};
+const record = { case: ${JSON.stringify(caseName)}, flow: config.flow, operations: [] };
+const log = (text, extra) => record.operations.push(extra === undefined ? text : { op: text, ...extra });
+const waitFor = async (predicate, timeout = 20000, interval = 120) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (predicate()) return true;
+    await wait(interval);
+  }
+  return false;
+};
+const clickButton = (pattern) => {
+  const button = qa('button').find((item) => pattern.test(item.textContent.trim()));
+  if (!button) return false;
+  button.click();
+  return true;
+};
+const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '';
+const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
+const metaText = () => q('.editor-console__meta')?.textContent?.trim() ?? '';
+const runCountChips = () => chips().filter((item) => /步轨迹|已录制/.test(item));
+
+const run = async () => {
+  await wait(900);
+
+  if (config.flow === 'cancelCompile') {
+    if (!clickButton(new RegExp('^' + config.click + '$'))) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const compiling = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
+    record.startedCompiling = compiling;
+    // g++ 编译约 0.3-0.5s，等 1.5s 再取消，确保被测程序已经启动（才会走到 killTree 真切子进程）
+    await wait(1500);
+    log('已开始调用 g++ 并让程序跑起来', { console: consoleText().slice(0, 80) });
+    const cancelAt = Date.now();
+    const stopped = clickButton(/^停止$/);
+    await waitFor(() => !/正在调用 g\\+\\+/.test(consoleText()), 10000);
+    await wait(600);
+    record.cancel = {
+      stopped,
+      elapsedMs: Date.now() - cancelAt,
+      console: consoleText().slice(0, 200),
+      chips: chips(),
+    };
+    log('点击停止后', record.cancel);
+    // 取消后应当很快回到可运行态（若等 8s 超时说明子进程没被杀）
+    record.status =
+      compiling &&
+      stopped &&
+      record.cancel.elapsedMs < 4000 &&
+      !/正在调用 g\\+\\+/.test(record.cancel.console)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'doubleRun') {
+    // 快速两次运行：第二次请求必须留下结果，迟到/旧结果不能覆盖
+    // 连续两次运行：每次先等“运行”按钮出现再点，避免第一次还没结束就找不到按钮
+    let clicks = 0;
+    for (let attempt = 0; attempt < 8 && clicks < 2; attempt += 1) {
+      if (clickButton(/^运行$/)) clicks += 1;
+      await wait(300);
+    }
+    await waitFor(() => runCountChips().length > 0, 25000);
+    await wait(1500);
+    record.sequence = { clicks };
+    record.after = {
+      chips: chips(),
+      meta: metaText(),
+      console: consoleText().slice(0, 120),
+      hasError: Boolean(q('.editor-console__errorline')),
+      metas: qa('.editor-console__meta').length,
+    };
+    log('快速两次运行', record.after);
+    record.status =
+      clicks === 2 &&
+      runCountChips().length > 0 &&
+      /步/.test(record.after.meta) &&
+      !record.after.hasError &&
+      record.after.metas === 1
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  record.status = 'missing';
+  return record;
+};
+
+return run();
+`;
+
+function storagePayload(testCase) {
+  const project = {
+    name: testCase.project.name,
+    language: 'cpp',
+    entryId: 'main.cpp',
+    files: [{ id: 'main.cpp', path: 'main.cpp', source: testCase.project.source }],
+    stdin: '',
+  };
+  return {
+    storage: {
+      'codeverse:project': JSON.stringify({
+        state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
+        version: 2,
+      }),
+      'codeverse:guide-seen': '1',
+      'codeverse:editor-guide-v1': 'done',
+    },
+    query: testCase.query,
+  };
+}
+
+let failures = 0;
+const results = [];
+const only = process.env.S2_05_ONLY;
+for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) : true))) {
+  const out = path.join(outDir, testCase.file);
+  const recordPath = out.replace(/\.png$/i, '.json');
+  fs.rmSync(out, { force: true });
+  fs.rmSync(recordPath, { force: true });
+  const payloadPath = path.join(workDir, `${testCase.file}.storage.json`);
+  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(testCase), null, 2));
+  const scriptPath = path.join(workDir, `${testCase.file}.script.js`);
+  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow, click: testCase.click ?? null }));
+  const programBefore = countProcess('program.exe');
+  const cppBefore = countProcess('g++.exe');
+  console.log(`[s2-05] ${testCase.file}（运行前 program.exe=${programBefore}, g++.exe=${cppBefore}）`);
+  const env = { ...process.env, NODE_ENV: 'production', CODEVERSE_COMPILE_TMP: workDir };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const result = spawnSync(
+    electronBinary,
+    [
+      '.',
+      '--smoke',
+      `--smoke-out=${out}`,
+      '--smoke-wait=2600',
+      `--user-data-dir=${profileDir}`,
+      `--smoke-query=${testCase.query}`,
+      `--smoke-project=${payloadPath}`,
+      `--smoke-script=${scriptPath}`,
+    ],
+    { cwd: root, stdio: 'inherit', env, timeout: 240000 },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  const programAfter = countProcess('program.exe');
+  const cppAfter = countProcess('g++.exe');
+  console.log(`[s2-05] ${testCase.file} 退出后 program.exe=${programAfter}, g++.exe=${cppAfter}`);
+  if (result.status !== 0 || !fs.existsSync(out)) {
+    console.error(`[s2-05] 失败: ${testCase.file} (exit=${result.status})`);
+    failures += 1;
+    continue;
+  }
+  const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
+  if (record) {
+    record.processes = { before: { program: programBefore, cpp: cppBefore }, after: { program: programAfter, cpp: cppAfter } };
+    if (testCase.flow === 'cancelCompile' && programAfter > 0) record.status = 'missing';
+  }
+  if (!record || record.status !== 'ok') {
+    console.error(`[s2-05] 未达到预期: ${testCase.file} (${JSON.stringify(record?.cancel ?? record?.after ?? null)})`);
+    failures += 1;
+  }
+  results.push({ file: testCase.file, record });
+}
+
+const summaryPath = path.join(outDir, 's2-05-shots-summary.json');
+fs.writeFileSync(
+  summaryPath,
+  JSON.stringify(
+    results.map((item) => ({
+      file: item.file,
+      flow: item.record.flow,
+      status: item.record.status,
+      profile: profileDir,
+      compileTemp: workDir,
+      processes: item.record.processes ?? null,
+      startedCompiling: item.record.startedCompiling ?? null,
+      cancel: item.record.cancel ?? null,
+      sequence: item.record.sequence ?? null,
+      after: item.record.after ?? null,
+      operations: item.record.operations,
+    })),
+    null,
+    2,
+  ),
+);
+console.log(`[s2-05] 汇总: ${summaryPath}`);
+if (failures > 0) {
+  console.error(`[s2-05] ${failures} 张失败`);
+  process.exit(1);
+}
+console.log(`[s2-05] 全部 ${results.length} 张完成 → docs/`);

@@ -8,6 +8,8 @@ export interface CompileRequest {
   stdin?: string;
   /** check=只做语法检查；run=编译并运行 */
   mode: 'check' | 'run';
+  /** 调用方生成，用于取消（同一次编译运行复用） */
+  reqId?: string;
 }
 
 export interface CompileDiagnostic {

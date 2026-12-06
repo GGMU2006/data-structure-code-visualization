@@ -1,0 +1,37 @@
+{
+  "case": "S2-05 快速两次运行 · s2-05-double-run.png",
+  "flow": "doubleRun",
+  "operations": [
+    {
+      "op": "快速两次运行",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 11 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "meta": "动画 edit-mxc3yhg0-t5a2 · 无输入 · 11 步",
+      "console": "",
+      "hasError": false,
+      "metas": 1
+    }
+  ],
+  "sequence": {
+    "clicks": 2
+  },
+  "after": {
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 11 步轨迹 · 无输入",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "meta": "动画 edit-mxc3yhg0-t5a2 · 无输入 · 11 步",
+    "console": "",
+    "hasError": false,
+    "metas": 1
+  },
+  "status": "ok"
+}

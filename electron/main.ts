@@ -7,7 +7,7 @@ import type { CompileRequest, CompileResult } from '../shared/compile';
 import type { LintRequest, LintResult } from '../shared/lint';
 import type { Trace } from '../shared/trace';
 import { lintC } from '../engine/cinterp/index';
-import { compileCpp, cppCompilerAvailable } from './cpp-compiler';
+import { cancelCompile, compileCpp, cppCompilerAvailable } from './cpp-compiler';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
@@ -417,7 +417,10 @@ function wireIpc(): void {
   });
 
   ipcMain.handle('engine:cancel', async (_event, reqId: unknown) => {
-    if (typeof reqId === 'string' && engineHost) engineHost.postMessage({ type: 'cancel', reqId });
+    if (typeof reqId === 'string') {
+      void cancelCompile(reqId);
+      if (engineHost) engineHost.postMessage({ type: 'cancel', reqId });
+    }
   });
 }
 

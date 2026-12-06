@@ -1,0 +1,39 @@
+{
+  "case": "S2-05 编译运行中取消（子进程终止） · s2-05-cancel-compile.png",
+  "flow": "cancelCompile",
+  "operations": [
+    {
+      "op": "已开始调用 g++ 并让程序跑起来",
+      "console": "正在调用 g++（真实 C++17，不生成动画）…"
+    },
+    {
+      "op": "点击停止后",
+      "stopped": true,
+      "elapsedMs": 974,
+      "console": "已取消运行",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 5 步轨迹 · 无输入",
+        "动画面板仍属于上次运行",
+        "语法问题 1",
+        "真实 C++ 编译器就绪"
+      ]
+    }
+  ],
+  "startedCompiling": true,
+  "cancel": {
+    "stopped": true,
+    "elapsedMs": 974,
+    "console": "已取消运行",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 5 步轨迹 · 无输入",
+      "动画面板仍属于上次运行",
+      "语法问题 1",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "status": "ok"
+}

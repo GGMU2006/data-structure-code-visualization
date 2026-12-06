@@ -13,20 +13,62 @@ function candidateCompilers(): string[] {
   return [...new Set(list)];
 }
 
+interface RunningCommand {
+  child: ReturnType<typeof spawn>;
+  cancelled: boolean;
+}
+
+/** 正在跑的编译器/程序子进程：reqId → child，取消时要连子进程树一起结束 */
+const running = new Map<string, RunningCommand>();
+/** 在 spawn 之前就收到的取消 reqId（编译刚结束、程序还没起的间隙） */
+const cancelledBeforeSpawn = new Set<string>();
+
+function killTree(pid: number | undefined): void {
+  if (!pid) return;
+  if (process.platform === 'win32') {
+    const killed = spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, timeout: 5000 });
+    console.log(`[compile] taskkill pid=${pid} status=${killed.status}`);
+    return;
+  }
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch {
+    // 进程已退出
+  }
+}
+
+/** 取消一次编译/运行：结束 g++ 或被测程序（含子进程树）。返回是否命中正在跑的任务。 */
+export function cancelCompile(reqId: string): boolean {
+  cancelledBeforeSpawn.add(reqId);
+  const entry = running.get(reqId);
+  if (!entry) return false;
+  entry.cancelled = true;
+  killTree(entry.child.pid);
+  return true;
+}
+
 function runCommand(
   command: string,
   args: string[],
-  options: { cwd: string; input?: string; timeout: number },
-): Promise<{ status: number | null; stdout: string; stderr: string; error?: string }> {
+  options: { cwd: string; input?: string; timeout: number; reqId?: string },
+): Promise<{ status: number | null; stdout: string; stderr: string; error?: string; cancelled?: boolean }> {
   return new Promise((resolve) => {
     const child = spawn(command, args, { cwd: options.cwd, windowsHide: true });
     let stdout = '';
     let stderr = '';
     let settled = false;
+    const reqId = options.reqId;
+    if (reqId) running.set(reqId, { child, cancelled: false });
+    const cleanup = () => {
+      if (!reqId) return;
+      const entry = running.get(reqId);
+      if (entry?.child === child) running.delete(reqId);
+    };
     const timer = setTimeout(() => {
       if (!settled) {
         child.kill();
         settled = true;
+        cleanup();
         resolve({ status: null, stdout, stderr: `${stderr}\n[超时] 编译/运行超过 ${options.timeout / 1000} 秒` });
       }
     }, options.timeout);
@@ -41,14 +83,20 @@ function runCommand(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      cleanup();
       resolve({ status: null, stdout, stderr, error: error.message });
     });
     child.on('close', (status) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve({ status, stdout, stderr });
+      cleanup();
+      const wasCancelled = reqId ? cancelledBeforeSpawn.has(reqId) : false;
+      // 不在这里删除取消标记：cancel 可能发生在“编译刚结束、程序还没起”的间隙，
+      // 标记留给 compileCpp 在启动被测程序前再检查一次并消费。
+      resolve({ status, stdout, stderr, cancelled: wasCancelled });
     });
+    if (reqId && cancelledBeforeSpawn.has(reqId)) killTree(child.pid);
     if (options.input !== undefined) child.stdin.end(options.input);
     else child.stdin.end();
   });
@@ -105,7 +153,9 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
     return { ok: false, compiler: '', diagnostics: [], output: '', error: '没有可编译的源文件' };
   }
   const entry = files.some((file) => file.id === request.entry) ? request.entry : files[0].id;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-cpp-'));
+  // 编译临时目录：优先 CODEVERSE_COMPILE_TMP（证据脚本指到 F:，避免占用紧张的 C:）
+  const baseTmp = process.env.CODEVERSE_COMPILE_TMP?.trim() || os.tmpdir();
+  const tmp = fs.mkdtempSync(path.join(baseTmp, 'codeverse-cpp-'));
   const root = path.join(tmp, 'src');
   fs.mkdirSync(root, { recursive: true });
   for (const file of files) {
@@ -125,7 +175,7 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
       request.mode === 'check'
         ? [...commonArgs, '-fsyntax-only', entryPath]
         : [...commonArgs, entryPath, '-o', exePath];
-    const compiled = await runCommand(compiler, compileArgs, { cwd: root, timeout: 20_000 });
+    const compiled = await runCommand(compiler, compileArgs, { cwd: root, timeout: 20_000, reqId: request.reqId });
     if (compiled.error) {
       return {
         ok: false,
@@ -136,19 +186,23 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
       };
     }
     const diagnostics = parseDiagnostics(compiled.stderr, root, entry, files);
+    if (request.reqId && cancelledBeforeSpawn.has(request.reqId)) {
+      cancelledBeforeSpawn.delete(request.reqId);
+      return { ok: false, compiler, diagnostics, output: '', error: '已取消编译/运行' };
+    }
     if (compiled.status !== 0) {
       return { ok: false, compiler, diagnostics, output: compiled.stdout };
     }
     if (request.mode === 'check') return { ok: true, compiler, diagnostics, output: '' };
 
-    const executed = await runCommand(exePath, [], { cwd: root, input: request.stdin ?? '', timeout: 8_000 });
+    const executed = await runCommand(exePath, [], { cwd: root, input: request.stdin ?? '', timeout: 8_000, reqId: request.reqId });
     const output = `${executed.stdout}${executed.stderr}`;
     return {
-      ok: executed.status === 0,
+      ok: executed.status === 0 && !executed.cancelled,
       compiler,
       diagnostics,
-      output: output.length > 100_000 ? `${output.slice(0, 100_000)}\n[输出已截断]` : output,
-      error: executed.error,
+      output: executed.cancelled ? '已取消运行' : output.length > 100_000 ? `${output.slice(0, 100_000)}\n[输出已截断]` : output,
+      error: executed.cancelled ? '已取消运行' : executed.error,
     };
   } finally {
     try {

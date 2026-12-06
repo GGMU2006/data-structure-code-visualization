@@ -153,6 +153,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [renameValue, setRenameValue] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
   const requestRef = useRef<string | null>(null);
+  /** 当前真实编译的 reqId：取消时 main 侧按它结束 g++/程序子进程 */
+  const compileReqRef = useRef<string | null>(null);
   const realCompileRef = useRef<() => Promise<void>>(async () => undefined);
   const playerRef = useRef<ReturnType<typeof usePlayer> | null>(null);
 
@@ -428,8 +430,11 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const stop = useCallback(() => {
     if (requestRef.current) void window.codeverse?.cancelEngine(requestRef.current);
+    if (compileReqRef.current) void window.codeverse?.cancelEngine(compileReqRef.current);
     requestRef.current = null;
+    compileReqRef.current = null;
     setRunning(false);
+    setCompileBusy(false);
     setDebugActive(false);
     setDebugNote(null);
   }, []);
@@ -481,6 +486,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     if (!target || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
     const compileInput = stdin;
     const compileRunId = `compile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    // 取消时 main 侧按这个 id 找 g++/被测程序子进程
+    compileReqRef.current = compileRunId;
     setCompileBusy(true);
     setCompileOutput('正在调用 g++（真实 C++17，不生成动画）…');
     // 真实编译会给出自己的诊断；先清掉“已改用真实编译”的提示，避免两行重复占用输出区。
@@ -491,6 +498,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         entry: runFile.id,
         stdin: compileInput,
         mode: 'run',
+        reqId: compileRunId,
       });
       const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
       if (diagnostics.length > 0) {
@@ -970,7 +978,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
           <button type="button" className={`mini-btn${stdinOpen ? ' is-active' : ''}`} onClick={() => setStdinOpen((open) => !open)}>
             输入数据
           </button>
-          {running ? (
+          {running || compileBusy ? (
             <NeonButton variant="danger" onClick={stop}>
               停止
             </NeonButton>
