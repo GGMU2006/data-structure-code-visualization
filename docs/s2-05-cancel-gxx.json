@@ -5,8 +5,8 @@
     {
       "op": "编译阶段点停止",
       "stopped": true,
-      "elapsedMs": 724,
-      "console": "已取消编译/运行 已取消执行",
+      "elapsedMs": 729,
+      "console": "已取消执行",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -18,8 +18,8 @@
   "startedCompiling": true,
   "cancel": {
     "stopped": true,
-    "elapsedMs": 724,
-    "console": "已取消编译/运行 已取消执行",
+    "elapsedMs": 729,
+    "console": "已取消执行",
     "chips": [
       "运行当前文件",
       "动画子集",

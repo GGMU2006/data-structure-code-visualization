@@ -9,8 +9,8 @@
     {
       "op": "点击停止后",
       "stopped": true,
-      "elapsedMs": 728,
-      "console": "已取消运行 已取消执行",
+      "elapsedMs": 724,
+      "console": "已取消执行",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -22,8 +22,8 @@
   "startedCompiling": true,
   "cancel": {
     "stopped": true,
-    "elapsedMs": 728,
-    "console": "已取消运行 已取消执行",
+    "elapsedMs": 724,
+    "console": "已取消执行",
     "chips": [
       "运行当前文件",
       "动画子集",

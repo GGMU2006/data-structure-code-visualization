@@ -1,0 +1,46 @@
+{
+  "case": "S2-05 取消编译后立即再编译（迟到结果不覆盖） · s2-05-cancel-then-compile.png",
+  "flow": "cancelThenCompile",
+  "operations": [
+    {
+      "op": "取消 A",
+      "compiling": true,
+      "stopped": true,
+      "console": "已取消执行",
+      "meta": ""
+    },
+    {
+      "op": "B 完成",
+      "second": true,
+      "done": true,
+      "console": "编译并运行成功 (程序没有输出)",
+      "meta": "真实 g++ compile-mxc66cd2-pyxt · 无输入 · 无动画",
+      "hasError": false
+    },
+    {
+      "op": "等待 A 迟到结果后",
+      "console": "编译并运行成功 (程序没有输出)",
+      "meta": "真实 g++ compile-mxc66cd2-pyxt · 无输入 · 无动画",
+      "hasError": false
+    }
+  ],
+  "cancelled": {
+    "compiling": true,
+    "stopped": true,
+    "console": "已取消执行",
+    "meta": ""
+  },
+  "b": {
+    "second": true,
+    "done": true,
+    "console": "编译并运行成功 (程序没有输出)",
+    "meta": "真实 g++ compile-mxc66cd2-pyxt · 无输入 · 无动画",
+    "hasError": false
+  },
+  "final": {
+    "console": "编译并运行成功 (程序没有输出)",
+    "meta": "真实 g++ compile-mxc66cd2-pyxt · 无输入 · 无动画",
+    "hasError": false
+  },
+  "status": "ok"
+}

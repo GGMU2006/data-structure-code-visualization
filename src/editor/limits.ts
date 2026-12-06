@@ -27,8 +27,10 @@ export function resolveEditorLimits(override?: Partial<EditorRunLimits> | null):
   return merged;
 }
 
-/** 编辑器在点击“运行”时读取一次，便于证据脚本把预算调大以制造可取消的长任务。 */
+/** 编辑器在点击“运行”时读取一次；只有证据/诊断模式（__CODEVERSE_EVIDENCE__）才允许覆盖预算。 */
 export function readEditorLimitsOverride(): Partial<EditorRunLimits> | null {
-  const source = (globalThis as { __CODEVERSE_EDITOR_LIMITS__?: unknown }).__CODEVERSE_EDITOR_LIMITS__;
+  const scope = globalThis as { __CODEVERSE_EVIDENCE__?: unknown; __CODEVERSE_EDITOR_LIMITS__?: unknown };
+  if (scope.__CODEVERSE_EVIDENCE__ !== true) return null;
+  const source = scope.__CODEVERSE_EDITOR_LIMITS__;
   return source && typeof source === 'object' ? (source as Partial<EditorRunLimits>) : null;
 }

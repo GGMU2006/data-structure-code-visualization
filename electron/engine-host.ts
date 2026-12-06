@@ -59,11 +59,13 @@ process.parentPort.on('message', (event: { data: unknown }) => {
   const message = event.data as Incoming;
   if (!message || typeof message !== 'object') return;
   if (isCancel(message)) {
+    console.error(`[engine-host] cancel reqId=${message.reqId} active=${activeC?.reqId ?? 'none'}`);
     cancelled.add(message.reqId);
     if (activeC?.reqId === message.reqId) {
       cancelledC.add(message.reqId);
       const worker = activeC.worker;
       activeC = null;
+      console.error(`[engine-host] terminate reqId=${message.reqId}`);
       void worker.terminate();
     }
     return;
@@ -92,6 +94,7 @@ function runCInWorker(request: EngineRequest): Promise<Trace> {
     worker.once('error', (error) => finish(error instanceof Error ? error : new Error(String(error))));
     worker.once('exit', (code) => {
       if (settled) return;
+      console.error(`[engine-host] exit reqId=${request.reqId} code=${code} cancelled=${cancelledC.has(request.reqId)}`);
       if (cancelledC.delete(request.reqId)) finish(new Error('已取消执行'));
       else finish(new Error(`引擎进程异常退出（code=${code}）`));
     });

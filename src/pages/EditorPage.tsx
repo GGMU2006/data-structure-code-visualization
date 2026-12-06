@@ -512,6 +512,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         mode: 'run',
         reqId: compileRunId,
       });
+      // 迟到结果守卫：A 被取消/B 已经开始时，A 的返回不能覆盖 B 的输出与归属
+      if (compileReqRef.current !== compileRunId) return;
       const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
       if (diagnostics.length > 0) {
         setMarkers(
@@ -532,12 +534,15 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       // 真实编译结果的归属：与动画结果分开标注，避免让人以为生成了轨迹。
       setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } catch (caught) {
+      if (compileReqRef.current !== compileRunId) return;
       setCompileOutput(caught instanceof Error ? caught.message : String(caught));
       setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } finally {
-      setCompileBusy(false);
-      // 编译结束（成功/失败/取消）后清掉 reqId，避免停止按钮再拿旧 id 去取消
-      if (compileReqRef.current === compileRunId) compileReqRef.current = null;
+      // 只有当前这次编译能收尾；A 被 B 取代时不能把 B 的 busy/reqId 清掉
+      if (compileReqRef.current === compileRunId) {
+        compileReqRef.current = null;
+        setCompileBusy(false);
+      }
     }
   }, [runFile, project, stdin, activeFile?.id]);
 

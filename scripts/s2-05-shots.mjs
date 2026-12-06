@@ -53,7 +53,7 @@ const bigSource = [
   ...Array.from({ length: 6000 }, (_, index) => `int f${index}(int x){ return x + ${index}; }`),
   'int main(){ int s = 0;',
   ...Array.from({ length: 60 }, (_, index) => `  s += f${index * 100}(1);`),
-  '  return s;',
+  '  return 0;',
   '}',
 ].join('\n');
 
@@ -94,6 +94,13 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'failThenRerun',
     project: { name: 'S2-05 失败后重跑', source: brokenProgram },
+  },
+  {
+    file: 's2-05-cancel-then-compile.png',
+    label: 'S2-05 取消编译后立即再编译（迟到结果不覆盖）',
+    query: 'route=editor&autorun=1',
+    flow: 'cancelThenCompile',
+    project: { name: 'S2-05 取消再编译', source: bigSource },
   },
   {
     file: 's2-05-cancel-animation.png',
@@ -176,9 +183,45 @@ const run = async () => {
         : 'missing';
     return record;
   }
+  if (config.flow === 'cancelThenCompile') {
+    // 取消编译 A 后立刻发起编译 B：A 的迟到结果不能覆盖 B 的输出与归属
+    if (!clickButton(/^编译运行$/)) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const compiling = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
+    await wait(300);
+    const stopped = clickButton(/^停止$/);
+    await wait(120);
+    record.cancelled = { compiling, stopped, console: consoleText().slice(0, 120), meta: metaText() };
+    log('取消 A', record.cancelled);
+    const second = clickButton(/^编译运行$/);
+    const done = await waitFor(() => /编译并运行成功|编译失败/.test(consoleText()) && /真实 g\\+\\+/.test(metaText()), 60000);
+    await wait(300);
+    record.b = { second, done, console: consoleText().slice(0, 160), meta: metaText(), hasError: Boolean(q('.editor-console__errorline')) };
+    log('B 完成', record.b);
+    // 给 A 的迟到结果 3s：它必须被 reqId 守卫丢弃
+    await wait(3000);
+    record.final = { console: consoleText().slice(0, 160), meta: metaText(), hasError: Boolean(q('.editor-console__errorline')) };
+    log('等待 A 迟到结果后', record.final);
+    record.status =
+      compiling &&
+      stopped &&
+      second &&
+      done &&
+      record.b.meta === record.final.meta &&
+      /编译并运行成功/.test(record.final.console) &&
+      !/已取消/.test(record.final.console)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'cancelAnimation') {
     // 慢动画：先调大执行预算，让一次运行持续数秒，再在运行中点停止；
     // 取消生效应表现为 UI 及时回到可运行态 + 控制台出现“已取消执行”，而不是跑完后再重跑。
+    window.__CODEVERSE_EVIDENCE__ = true;
     window.__CODEVERSE_EDITOR_LIMITS__ = { maxTraceSteps: 5000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 20000000, timeMs: 30000 };
     const started = clickButton(/^运行$/);
     const stopAppeared = await waitFor(
@@ -206,6 +249,7 @@ const run = async () => {
     log('动画运行中点停止', record.cancel);
     // 恢复默认预算后重跑，确认取消不会卡住后续运行
     window.__CODEVERSE_EDITOR_LIMITS__ = null;
+    window.__CODEVERSE_EVIDENCE__ = false;
     const rerun = clickButton(/^运行$/);
     await waitFor(() => runCountChips().length > 0, 25000);
     await wait(1200);
@@ -413,6 +457,7 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   const mainOut = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   process.stdout.write(mainOut);
   const compileLog = mainOut.split(/\r?\n/).filter((line) => line.includes('[compile]'));
+  const engineHostLog = mainOut.split(/\r?\n/).filter((line) => line.includes('[engine-host]'));
   await new Promise((resolve) => setTimeout(resolve, 1200));
   const programAfter = countProcess('program.exe');
   const cppAfter = countProcess('g++.exe');
@@ -426,6 +471,11 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   if (record) {
     record.processes = { before: { program: programBefore, cpp: cppBefore }, after: { program: programAfter, cpp: cppAfter } };
     record.compileLog = compileLog;
+    record.engineHostLog = engineHostLog;
+    if (testCase.flow === 'cancelAnimation' && !engineHostLog.some((line) => /cancelled=true/.test(line))) {
+      record.status = 'partial';
+      record.note = '未从 engine-host 日志确认 worker 被终止（cancelled=true）';
+    }
     const killedOk = compileLog.some((line) => /taskkill pid=\d+ status=0/.test(line));
     if ((testCase.flow === 'cancelCompile' || testCase.flow === 'cancelCompilePhase') && !killedOk) record.status = 'missing';
     if (testCase.flow === 'cancelCompile' && programAfter > 0) record.status = 'missing';
@@ -451,6 +501,7 @@ fs.writeFileSync(
       compileTemp: workDir,
       processes: item.record.processes ?? null,
       compileLog: item.record.compileLog ?? null,
+      engineHostLog: item.record.engineHostLog ?? null,
       startedCompiling: item.record.startedCompiling ?? null,
       cancel: item.record.cancel ?? null,
       sequence: item.record.sequence ?? null,

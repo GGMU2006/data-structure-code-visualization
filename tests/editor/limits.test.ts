@@ -1,5 +1,5 @@
-﻿import { describe, expect, it } from 'vitest';
-import { DEFAULT_EDITOR_LIMITS, resolveEditorLimits } from '@/editor/limits';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_EDITOR_LIMITS, readEditorLimitsOverride, resolveEditorLimits } from '@/editor/limits';
 
 describe('编辑器运行预算覆盖', () => {
   it('无覆盖时返回默认值副本', () => {
@@ -20,5 +20,18 @@ describe('编辑器运行预算覆盖', () => {
     const limits = resolveEditorLimits({ maxExecSteps: 12_345.9, timeMs: '1000' as unknown as number });
     expect(limits.maxExecSteps).toBe(12_345);
     expect(limits.timeMs).toBe(DEFAULT_EDITOR_LIMITS.timeMs);
+  });
+});
+
+describe('预算覆盖的开关', () => {
+  it('没有证据标记时忽略覆盖', () => {
+    const scope = globalThis as { __CODEVERSE_EVIDENCE__?: boolean; __CODEVERSE_EDITOR_LIMITS__?: unknown };
+    scope.__CODEVERSE_EDITOR_LIMITS__ = { maxExecSteps: 5_000_000 };
+    scope.__CODEVERSE_EVIDENCE__ = false;
+    expect(readEditorLimitsOverride()).toBeNull();
+    scope.__CODEVERSE_EVIDENCE__ = true;
+    expect(readEditorLimitsOverride()).toEqual({ maxExecSteps: 5_000_000 });
+    scope.__CODEVERSE_EVIDENCE__ = undefined;
+    scope.__CODEVERSE_EDITOR_LIMITS__ = undefined;
   });
 });

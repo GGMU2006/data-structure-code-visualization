@@ -9,7 +9,7 @@
       "stopped": true,
       "stoppedBack": true,
       "cancelledText": true,
-      "elapsedMs": 584,
+      "elapsedMs": 591,
       "console": "已取消执行",
       "chips": [
         "运行当前文件",
@@ -29,7 +29,7 @@
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ],
-      "meta": "动画 edit-mxc5xikk-dlpp · 无输入 · 5000 步",
+      "meta": "动画 edit-mxc67ttb-iw3p · 无输入 · 5000 步",
       "hasError": false
     }
   ],
@@ -39,7 +39,7 @@
     "stopped": true,
     "stoppedBack": true,
     "cancelledText": true,
-    "elapsedMs": 584,
+    "elapsedMs": 591,
     "console": "已取消执行",
     "chips": [
       "运行当前文件",
@@ -58,7 +58,7 @@
       "语法检查通过",
       "真实 C++ 编译器就绪"
     ],
-    "meta": "动画 edit-mxc5xikk-dlpp · 无输入 · 5000 步",
+    "meta": "动画 edit-mxc67ttb-iw3p · 无输入 · 5000 步",
     "hasError": false
   },
   "status": "ok"
