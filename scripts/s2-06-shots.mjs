@@ -33,6 +33,17 @@ int main(){
 }`;
 
 /** 20000 次循环：会撞上 maxTraceSteps=5000 的截断上限。 */
+/** 数组创建/修改/离开作用域：验证对象生命周期与容器值逐帧变化。 */
+const lifecycleProgram = `int a[4];
+int main(){
+  a[0] = 1;
+  a[1] = 2;
+  a[2] = 3;
+  a[3] = 4;
+  a[1] = 9;
+  return 0;
+}`;
+
 const truncatedProgram = `int a[8];
 int main(){
   for (int i = 0; i < 20000; i++) { a[i % 8] = i; }
@@ -57,6 +68,12 @@ const CASES = [
     label: 'S2-06 截断轨迹回放',
     flow: 'truncated',
     project: { name: 'S2-06 截断回放', source: truncatedProgram },
+  },
+  {
+    file: 's2-06-object-lifecycle.png',
+    label: 'S2-06 对象创建/修改/离开作用域',
+    flow: 'lifecycle',
+    project: { name: 'S2-06 对象生命周期', source: lifecycleProgram },
   },
 ];
 
@@ -215,6 +232,30 @@ const run = async () => {
       record.back.index === indices[indices.length - 1] - 1
         ? 'ok'
         : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'lifecycle') {
+    const frames = [];
+    const limit = Math.min(record.total, 120);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
+      const body = snap.panels.map((panel) => panel.body).join(' | ');
+      if (frames.length === 0 || frames[frames.length - 1].body !== body) {
+        frames.push({ index: i, counter: snap.counter, lineText: snap.lineText, body });
+      }
+    }
+    record.frames = frames.slice(0, 30);
+    record.distinctFrames = frames.length;
+    const init = frames.findIndex((frame) => /1/.test(frame.body) && /2/.test(frame.body) && /3/.test(frame.body) && /4/.test(frame.body));
+    const modified = frames.findIndex((frame, i) => i > init && init >= 0 && /9/.test(frame.body));
+    await seek(record.total - 1);
+    record.last = snapshot();
+    log('对象生命周期扫描', { distinctFrames: frames.length, initFrame: init, modifiedFrame: modified });
+    const lastBody = record.last.panels.map((panel) => panel.body).join(' | ');
+    record.cleared = /暂无数据/.test(lastBody);
+    record.status = init >= 0 && modified > init && frames.length >= 3 && record.cleared ? 'ok' : 'missing';
     return record;
   }
 

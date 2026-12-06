@@ -184,5 +184,32 @@
         "mid": "0101 / 2501"
       }
     ]
+  },
+  {
+    "file": "s2-06-object-lifecycle.png",
+    "flow": "lifecycle",
+    "status": "ok",
+    "total": 9,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0003 / 0009",
+        "total": 9,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 9 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "对象生命周期扫描",
+        "distinctFrames": 8,
+        "initFrame": 2,
+        "modifiedFrame": 6
+      }
+    ]
   }
 ]

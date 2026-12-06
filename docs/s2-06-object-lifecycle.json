@@ -1,0 +1,94 @@
+{
+  "case": "S2-06 对象创建/修改/离开作用域 · s2-06-object-lifecycle.png",
+  "flow": "lifecycle",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0003 / 0009",
+      "total": 9,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 9 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "对象生命周期扫描",
+      "distinctFrames": 8,
+      "initFrame": 2,
+      "modifiedFrame": 6
+    }
+  ],
+  "total": 9,
+  "frames": [
+    {
+      "index": 0,
+      "counter": "0001 / 0009",
+      "lineText": "int main(){",
+      "body": "00010203 | main()行 2a = →"
+    },
+    {
+      "index": 1,
+      "counter": "0002 / 0009",
+      "lineText": "a[0] = 1;",
+      "body": "00010203 | main()行 3a = →"
+    },
+    {
+      "index": 2,
+      "counter": "0003 / 0009",
+      "lineText": "a[1] = 2;",
+      "body": "10010203 | main()行 4a = →"
+    },
+    {
+      "index": 3,
+      "counter": "0004 / 0009",
+      "lineText": "a[2] = 3;",
+      "body": "10210203 | main()行 5a = →"
+    },
+    {
+      "index": 4,
+      "counter": "0005 / 0009",
+      "lineText": "a[3] = 4;",
+      "body": "10213203 | main()行 6a = →"
+    },
+    {
+      "index": 5,
+      "counter": "0006 / 0009",
+      "lineText": "a[1] = 9;",
+      "body": "10213243 | main()行 7a = →"
+    },
+    {
+      "index": 6,
+      "counter": "0007 / 0009",
+      "lineText": "return 0;",
+      "body": "10913243 | main()行 8a = →"
+    },
+    {
+      "index": 8,
+      "counter": "0009 / 0009",
+      "lineText": "return 0;",
+      "body": "· 暂无数据 · | "
+    }
+  ],
+  "distinctFrames": 8,
+  "last": {
+    "counter": "0009 / 0009",
+    "line": "L8",
+    "lineNo": 8,
+    "lineText": "return 0;",
+    "panels": [
+      {
+        "title": "a",
+        "body": "· 暂无数据 ·"
+      },
+      {
+        "title": "调用栈",
+        "body": ""
+      }
+    ]
+  },
+  "cleared": true,
+  "status": "ok"
+}
