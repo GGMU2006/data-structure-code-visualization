@@ -76,7 +76,36 @@ int main(){
   cout << n << endl;
 }`;
 
+/** 读取 n 个整数放进 vector 再求和：覆盖 S2-01 提示词里的“支持的 vector 程序”路径。 */
+const vectorProgram = `#include <iostream>
+#include <vector>
+using namespace std;
+int main(){
+  int n;
+  cin >> n;
+  vector<int> a;
+  for (int i = 0; i < n; i++) { int x; cin >> x; a.push_back(x); }
+  int sum = 0;
+  for (int i = 0; i < a.size(); i++) sum += a[i];
+  cout << sum << endl;
+}`;
+
 const CASES = [
+  {
+    file: 's2-01-import-once.png',
+    label: 'S2-01 深链导入只消费一次（URL 仍带 algo 也不重复导入）',
+    query: 'route=editor&algo=dp/lcs&autorun=1',
+    flow: 'importOnce',
+    projectName: 'S2-01 导入一次工程',
+    project: { name: 'S2-01 导入一次工程', source: sumProgram, stdin: '5 6\n' },
+  },
+  {
+    file: 's2-01-vector-input.png',
+    label: 'S2-01 vector 程序：输入→运行→改输入→重跑',
+    query: 'route=editor&autorun=1',
+    flow: 'vectorInput',
+    project: { name: 'S2-01 vector 输入', source: vectorProgram, stdin: '3\n1 2 3\n' },
+  },
   {
     file: 's2-01-editor-remount.png',
     label: 'S2-01 切离编辑器再返回：工程与输入恢复',
@@ -290,6 +319,85 @@ const persistedStdin = () => {
 
 const run = async () => {
   await wait(800);
+  if (config.flow === 'importOnce') {
+    const title = () => q('.editor-toolbar__title strong')?.textContent?.trim() ?? '';
+    const restoreButton = () => qa('button').find((button) => button.textContent.trim() === '恢复导入前工程');
+    const urlHasAlgo = () => window.location.search.includes('algo=dp/lcs');
+    await waitFor(() => title() && title() !== config.projectName, 15000);
+    await wait(500);
+    record.imported = { title: title(), hasRestore: Boolean(restoreButton()) };
+    log('首次深链导入', record.imported);
+    const restore = restoreButton();
+    if (!restore) {
+      log('找不到恢复按钮');
+      record.status = 'missing';
+      return record;
+    }
+    restore.click();
+    await waitFor(() => title() === config.projectName, 10000);
+    await wait(900);
+    record.afterRestore = { title: title(), stdin: (await openStdinPanel()) ? stdinValue() : null, hasRestore: Boolean(restoreButton()) };
+    record.urlStillHasAlgo = urlHasAlgo();
+    log('恢复导入前工程后', record.afterRestore);
+
+    // URL 仍带 algo（路由参数已消费），切走再回来：不得再次导入
+    const navTo = async (label) => {
+      const item = qa('.navrail button').find((button) => button.textContent.trim() === label);
+      if (!item) return false;
+      item.click();
+      await wait(700);
+      return true;
+    };
+    const away = await navTo('算法库');
+    const back = await navTo('编辑器');
+    await waitFor(() => Boolean(q('.editor-toolbar')), 12000);
+    await wait(1200);
+    record.afterRoundTrip = {
+      title: title(),
+      hasRestore: Boolean(restoreButton()),
+      stdin: (await openStdinPanel()) ? stdinValue() : null,
+    };
+    log('切走再回来（同一 URL 仍带 algo）', { ...record.afterRoundTrip, away, back, urlStillHasAlgo: record.urlStillHasAlgo });
+    record.status =
+      record.imported.title !== config.projectName &&
+      record.imported.hasRestore &&
+      record.afterRestore.title === config.projectName &&
+      record.urlStillHasAlgo &&
+      record.afterRoundTrip.title === config.projectName &&
+      record.afterRoundTrip.hasRestore === false
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'vectorInput') {
+    const runAndRead = async () => {
+      const range = q('.playerbar__timeline input[type="range"]');
+      if (range) await seek(Number(range.max));
+      await wait(400);
+      return consoleText();
+    };
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    record.before = { output: await runAndRead(), stdin: (await openStdinPanel()) ? stdinValue() : null };
+    log('首次运行（vector 程序）', record.before);
+    setStdinValue('4\\n10 20 30 40\\n');
+    await wait(400);
+    if (!clickButton(/^运行$/)) {
+      log('找不到运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    await waitFor(() => Boolean(q('.playerbar__timeline input[type="range"]')), 15000);
+    await wait(900);
+    record.after = { output: await runAndRead(), stdin: stdinValue(), chips: chipTexts() };
+    log('改输入重跑', record.after);
+    record.status =
+      record.before.output === '6' && record.after.output === '100' && !record.after.chips.some((item) => /已修改/.test(item))
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'remount' || config.flow === 'importBackup') {
     const title = () => q('.editor-toolbar__title strong')?.textContent?.trim() ?? '';
     const navTo = async (label) => {
@@ -674,6 +782,8 @@ fs.writeFileSync(
       file: item.file,
       flow: item.record.flow,
       status: item.record.status,
+      /** 隔离 user-data-dir：证明本批证据没有使用真实用户数据 */
+      profile: profileDir,
       savedConfig: item.record.savedConfig ?? null,
       savedConfigHasIdentity: item.record.savedConfigHasIdentity ?? null,
       beforeSave: item.record.beforeSave ? { nodes: item.record.beforeSave.nodes, error: item.record.beforeSave.error } : null,

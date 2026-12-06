@@ -204,7 +204,7 @@ function createWindow(): void {
     const query = queryArg ? queryArg.slice('--smoke-query='.length) : '';
     // 带 --smoke-project 时首屏先停在 home：注入 localStorage 后再跳到目标深链，
     // 避免页面在注入前就执行深链副作用并把旧状态写回存储。
-    const hasProject = process.argv.some((a) => a.startsWith('--smoke-project='));
+    const hasProject = isSmoke && process.argv.some((a) => a.startsWith('--smoke-project='));
     void win.loadURL(`app://bundle/index.html${query && !hasProject ? `?${query}` : ''}`);
   }
 

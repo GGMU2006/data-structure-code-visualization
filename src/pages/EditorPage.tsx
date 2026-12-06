@@ -11,6 +11,7 @@ import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } fr
 import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
 import { resolveEditorBinding } from '@/editor/bindingResolve';
 import { firstInputNumber, inputChangedSinceRun } from '@/editor/runInput';
+import { createImportGate } from '@/editor/importGate';
 import { nativeExecutionEnabled } from '@/app/nativeFlag';
 import { VariableStrip } from '@/player/VariableStrip';
 import { TraceStatus } from '@/player/TraceStatus';
@@ -72,8 +73,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   projectRef.current = project;
   const importBackupStdinRef = useRef('');
   const [importBackup, setImportBackup] = useState<Project | null>(pendingImportBackup);
-  const consumedAlgoRef = useRef<string | null>(null);
-  const consumedTemplateRef = useRef<string | null>(null);
+  const consumedAlgoGate = useRef(createImportGate());
+  const consumedTemplateGate = useRef(createImportGate());
   const activeId = useProject((state) => state.activeId);
   const setActive = useProject((state) => state.setActive);
   const updateSource = useProject((state) => state.updateSource);
@@ -622,8 +623,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   useEffect(() => {
     if (!algo) return;
     const importKey = `${algo}:${variant ?? ''}`;
-    if (consumedAlgoRef.current === importKey) return;
-    consumedAlgoRef.current = importKey;
+    if (!consumedAlgoGate.current.consume(importKey)) return;
     const meta = getAlgorithm(algo);
     if (!meta) return;
     const activeVariant = variant ? meta.variants?.find((item) => item.id === variant) : undefined;
@@ -660,8 +660,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   }, [algo, variant, loadProject, replace]);
 
   useEffect(() => {
-    if (!template || consumedTemplateRef.current === template) return;
-    consumedTemplateRef.current = template;
+    if (!template || !consumedTemplateGate.current.consume(template)) return;
     const item = TEMPLATES.find((entry) => entry.id === template);
     if (!item) return;
     setImportBackup(projectRef.current);
