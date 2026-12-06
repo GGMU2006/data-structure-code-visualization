@@ -8,6 +8,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,8 +17,7 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s2-04-'));
-const profileDir = path.join(os.tmpdir(), `codeverse-s2-04-${process.pid}`);
+const { workDir, profileDir } = makeRunDirs('s2-04');
 
 
 /** 5000 次循环、每次一步写入 → 超过编辑器动画录制预算，但执行会正常结束。 */

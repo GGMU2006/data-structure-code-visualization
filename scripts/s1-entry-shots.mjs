@@ -14,6 +14,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,8 +25,7 @@ const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
 /** 可选前缀：生成当前构建的 S2-03 三入口回归证据时不覆盖 S1 tag 快照 */
 const prefix = process.env.S1_ENTRY_PREFIX ?? '';
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s1-entry-'));
-const profileDir = path.join(os.tmpdir(), `codeverse-s1-entry-${process.pid}`);
+const { workDir, profileDir } = makeRunDirs('s1-entry');
 
 const GRAPH_INPUT = '4 3\n0 1 1\n1 2 1\n0 2 1';
 const TREE_INPUT = '1 -1 2 3 -1 -1 -1';

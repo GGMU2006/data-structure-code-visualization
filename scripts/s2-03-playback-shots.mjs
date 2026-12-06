@@ -9,6 +9,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,8 +18,7 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s2-03-playback-'));
-const profileDir = path.join(os.tmpdir(), `codeverse-s2-03-playback-${process.pid}`);
+const { workDir, profileDir } = makeRunDirs('03-playback');
 
 const GRAPH_INPUT = '4 3\n0 1 1\n1 2 1\n0 2 1';
 const TREE_INPUT = '1 2 3\n1 2\n1 3';

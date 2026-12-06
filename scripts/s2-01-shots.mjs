@@ -13,6 +13,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,8 +22,7 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s2-01-'));
-const profileDir = path.join(os.tmpdir(), `codeverse-s2-01-${process.pid}`);
+const { workDir, profileDir } = makeRunDirs('s2-01');
 
 /** main 与 walk 各有一个 root：保存配置后必须靠身份才不歧义。 */
 const shadowRoot = `#include <iostream>

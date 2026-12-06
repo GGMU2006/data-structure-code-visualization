@@ -11,6 +11,7 @@
   Native 单独跑：`node node_modules/vitest/vitest.mjs run --config vitest.native.config.ts`，
   数字单独列，不并入稳定版分母。
 - 本机 PowerShell 可能禁止 `pnpm.ps1`/脚本执行策略；用 `pnpm.cmd` 或直接用 `node node_modules/...`。
+- **C: 盘长期紧张**：证据脚本的临时目录/Electron profile 默认写到仓库同级 `_codeverse-evidence-tmp/`（F:），进程退出自动清理；不要用 `%TEMP%`（C:）。可用 `CV_EVIDENCE_TMP` 改根目录。
 
 ## 硬约束
 
