@@ -1,0 +1,55 @@
+{
+  "case": "S2-03 旧配置无身份 + 同名多候选：打开表单不预选 · s2-03-old-config-ambiguous.png",
+  "flow": "oldConfigAmbiguous",
+  "operations": [
+    {
+      "op": "打开表单并定位到目标帧",
+      "candidateStep": 23,
+      "candidates": [
+        "",
+        "root#b1",
+        "l#b2",
+        "r#b3",
+        "other#b4",
+        "root#b5"
+      ]
+    },
+    {
+      "op": "旧配置无身份 + 同名多候选时的表单",
+      "value": "",
+      "options": [
+        "",
+        "root#b1",
+        "l#b2",
+        "r#b3",
+        "other#b4",
+        "root#b5"
+      ],
+      "applyDisabled": true,
+      "summary": "手动结构绑定 · 已保存 树「root」"
+    }
+  ],
+  "candidateStep": 23,
+  "candidates": [
+    "",
+    "root#b1",
+    "l#b2",
+    "r#b3",
+    "other#b4",
+    "root#b5"
+  ],
+  "form": {
+    "value": "",
+    "options": [
+      "",
+      "root#b1",
+      "l#b2",
+      "r#b3",
+      "other#b4",
+      "root#b5"
+    ],
+    "applyDisabled": true,
+    "summary": "手动结构绑定 · 已保存 树「root」"
+  },
+  "status": "ok"
+}

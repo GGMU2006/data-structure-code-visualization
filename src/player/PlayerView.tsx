@@ -242,7 +242,7 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
         <VizCards items={scenes} zoom={zoom} />
         {!visualOnly && (
           <div className="player__console">
-            <header>{showFinalOutput ? (trace.meta.outputTruncated ? 'OUTPUT · 已保留输出（截断）' : 'OUTPUT · 完整执行') : 'OUTPUT'}</header>
+        <header>{showFinalOutput ? (trace.meta.outputTruncated ? 'OUTPUT · 已保留输出（截断）' : trace.meta.completed === false ? 'OUTPUT · 已保留输出（未跑完）' : 'OUTPUT · 完整执行') : 'OUTPUT'}</header>
             <pre>{displayOutput || '// 程序还没有输出'}</pre>
           </div>
         )}

@@ -21,6 +21,7 @@ function registerCleanup() {
   if (cleanupRegistered) return;
   cleanupRegistered = true;
   process.on('exit', () => {
+    if (process.env.CV_KEEP_TMP === '1') return;
     for (const dir of created) {
       try {
         fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });

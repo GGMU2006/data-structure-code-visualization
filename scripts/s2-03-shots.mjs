@@ -89,6 +89,14 @@ const CASES = [
     flow: 'adjList',
     project: { name: 'S2-03 邻接表', source: adjListProgram },
   },
+  {
+    file: 's2-03-old-config-ambiguous.png',
+    label: 'S2-03 旧配置无身份 + 同名多候选：打开表单不预选',
+    query: 'route=editor&autorun=1',
+    flow: 'oldConfigAmbiguous',
+    project: { name: 'S2-03 旧配置同名', source: shadowRootProgram },
+    storage: { 'codeverse:binding:S2-03 旧配置同名:main.cpp': JSON.stringify({ kind: 'tree', variable: 'root' }) },
+  },
 ];
 
 const RENDERER_SCRIPT = (caseName, config) => `
@@ -145,8 +153,9 @@ const seekToCase = async () => {
     await seek(candidate);
     await wait(200);
     const options = Array.from(qa('select[aria-label="选择绑定变量"] option')).map((item) => item.value);
-    const wanted = config.flow === 'identity'
-      ? options.filter((value) => value.startsWith('root#')).length >= 2
+    const twoRoots = options.filter((value) => value.startsWith('root#')).length >= 2;
+    const wanted = config.flow === 'identity' || config.flow === 'oldConfigAmbiguous'
+      ? twoRoots
       : config.flow === 'adjList'
         ? options.some((value) => value.startsWith('adj#'))
         : options.some((value) => value.startsWith('edges#') || value === 'edges');
@@ -174,6 +183,32 @@ const run = async () => {
     record.status = 'missing';
     return record;
   }
+  if (config.flow === 'oldConfigAmbiguous') {
+    // 旧配置只存 variable=root、没有 bindingId，且当前步有两个同名候选：
+    // 表单必须留空让用户选，不能静默预选第一个。
+    const select = q('select[aria-label="选择绑定变量"]');
+    const applyButton = qa('button').find((item) => item.textContent.trim() === '应用并保存');
+    record.form = {
+      value: select?.value ?? null,
+      options: qa('select[aria-label="选择绑定变量"] option').map((item) => item.value),
+      applyDisabled: applyButton ? applyButton.disabled : null,
+      summary: q('.binding-form > summary')?.textContent?.trim() ?? '',
+    };
+    const card = q('.binding-form');
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+      await wait(400);
+    }
+    log('旧配置无身份 + 同名多候选时的表单', record.form);
+    record.status =
+      record.form.value === '' &&
+      record.form.options.filter((value) => value.startsWith('root#')).length >= 2 &&
+      record.form.applyDisabled === true
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   // 同名身份用例在 seek 之后单独处理，不走边表表单填写
   if (config.flow === 'identity') {
     const rootKeys = record.candidates.filter((value) => value.startsWith('root#'));
@@ -298,6 +333,7 @@ function storagePayload(testCase) {
       }),
       'codeverse:guide-seen': '1',
       'codeverse:editor-guide-v1': 'done',
+      ...(testCase.storage ?? {}),
     },
     query: testCase.query,
   };

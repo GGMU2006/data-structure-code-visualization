@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GraphRepresentation } from '@/editor/bindingConfig';
 import type { EditorBindingConfig } from '@/editor/bindingConfig';
 import { candidateKey, findCandidate, initialCandidateKey, type BindingCandidate } from '@/editor/bindingCandidates';
@@ -38,16 +38,21 @@ export function BindingForm({
   const [leftField, setLeftField] = useState(initial?.leftField ?? 'left');
   const [rightField, setRightField] = useState(initial?.rightField ?? 'right');
 
-  // 切换工程/重跑后候选变化时，选中项若已不在候选里，回落到第一个候选
+  // 用户手动选过变量后，后续候选变化不覆盖其选择；没选过则始终按“配置 + 候选”给出初始值。
+  const touchedRef = useRef(false);
   useEffect(() => {
     if (candidates.length === 0) return;
-    if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey(candidateKey(candidates[0]));
-  }, [candidates, variableKey]);
+    if (!touchedRef.current) {
+      // 旧配置无身份 + 同名多候选时 initialCandidateKey 返回空串：保持“未选择”，不静默预选第一个。
+      setVariableKey(initialCandidateKey(candidates, saved));
+      return;
+    }
+    if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey('');
+  }, [candidates, variableKey, saved]);
 
   // 保存/清除配置后（saved 变化）表单字段要跟着配置走，否则会显示上一次的草稿
   useEffect(() => {
     setKind(saved?.kind ?? 'graph');
-    setVariableKey(initialCandidateKey(candidates, saved));
     setRepresentation(saved?.representation ?? 'matrix');
     setN(saved?.n !== undefined ? String(saved.n) : defaultN !== undefined ? String(defaultN) : '');
     setDirected(saved?.directed ?? false);
@@ -56,7 +61,7 @@ export function BindingForm({
     setWField(saved?.wField ?? 'w');
     setLeftField(saved?.leftField ?? 'left');
     setRightField(saved?.rightField ?? 'right');
-    // 只在配置对象变化时同步；候选/默认 n 的变化由上面的回落逻辑处理
+    // 变量选择由上面的 effect 统一处理（含“未选择”语义）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
@@ -91,8 +96,12 @@ export function BindingForm({
       <div className="binding-form__grid">
         <label>
           变量
-          <select value={variableKey} onChange={(event) => setVariableKey(event.target.value)} aria-label="选择绑定变量">
-            {candidates.length === 0 && <option value="">当前步没有可绑定对象</option>}
+          <select value={variableKey} onChange={(event) => { touchedRef.current = true; setVariableKey(event.target.value); }} aria-label="选择绑定变量">
+            {(variableKey === '' || candidates.length === 0) && (
+              <option value="">
+                {candidates.length === 0 ? '当前步没有可绑定对象' : '请选择变量（同名候选按身份区分）'}
+              </option>
+            )}
             {candidates.map((item) => (
               <option key={candidateKey(item)} value={candidateKey(item)}>
                 {item.name} · {item.objKind} · {item.bindingId ? `身份 ${item.bindingId}` : '无身份'}

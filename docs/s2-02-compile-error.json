@@ -14,8 +14,8 @@
     {
       "op": "真实编译失败",
       "title": "REAL C++ / stdout + stderr",
-      "meta": "真实 g++ compile-mxbw5tvv-1xue · 无输入 · 无动画",
-      "runId": "compile-mxbw5tvv-1xue",
+      "meta": "真实 g++ compile-mxbzibqp-h0io · 无输入 · 无动画",
+      "runId": "compile-mxbzibqp-h0io",
       "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
       "chips": [
         "运行当前文件",
@@ -33,8 +33,8 @@
   ],
   "result": {
     "title": "REAL C++ / stdout + stderr",
-    "meta": "真实 g++ compile-mxbw5tvv-1xue · 无输入 · 无动画",
-    "runId": "compile-mxbw5tvv-1xue",
+    "meta": "真实 g++ compile-mxbzibqp-h0io · 无输入 · 无动画",
+    "runId": "compile-mxbzibqp-h0io",
     "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
     "chips": [
       "运行当前文件",
