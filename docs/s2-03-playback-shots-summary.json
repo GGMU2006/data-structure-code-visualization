@@ -1,0 +1,290 @@
+[
+  {
+    "file": "s2-03-play-course.png",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-playback-68440",
+    "start": {
+      "counter": "0097 / 0128",
+      "total": 128
+    },
+    "next": [
+      "0098 / 0128",
+      "0099 / 0128",
+      "0100 / 0128"
+    ],
+    "prev": "0099 / 0128",
+    "keyframe": {
+      "before": 99,
+      "after": 101,
+      "counter": "0101 / 0128"
+    },
+    "reset": "0001 / 0128",
+    "end": {
+      "counter": "0128 / 0128",
+      "total": 128
+    },
+    "panel": {
+      "options": [
+        {
+          "value": "all",
+          "label": "全部面板（2）"
+        },
+        {
+          "value": "G",
+          "label": "邻接矩阵"
+        },
+        {
+          "value": "frames",
+          "label": "调用栈"
+        }
+      ],
+      "switched": true,
+      "selected": "G"
+    },
+    "operations": [
+      {
+        "op": "起点",
+        "counter": "0097 / 0128",
+        "total": 128
+      },
+      {
+        "op": "连点三次下一步",
+        "counters": [
+          "0098 / 0128",
+          "0099 / 0128",
+          "0100 / 0128"
+        ]
+      },
+      {
+        "op": "点一次上一步",
+        "counter": "0099 / 0128"
+      },
+      {
+        "op": "跳到下一个关键帧",
+        "before": 99,
+        "after": 101,
+        "counter": "0101 / 0128"
+      },
+      {
+        "op": "回到开头",
+        "counter": "0001 / 0128"
+      },
+      {
+        "op": "拖到末步",
+        "counter": "0128 / 0128",
+        "total": 128
+      },
+      {
+        "op": "切换面板",
+        "options": [
+          {
+            "value": "all",
+            "label": "全部面板（2）"
+          },
+          {
+            "value": "G",
+            "label": "邻接矩阵"
+          },
+          {
+            "value": "frames",
+            "label": "调用栈"
+          }
+        ],
+        "switched": true,
+        "selected": "G"
+      }
+    ]
+  },
+  {
+    "file": "s2-03-play-problem.png",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-playback-68440",
+    "start": {
+      "counter": "0035 / 0098",
+      "total": 98
+    },
+    "next": [
+      "0036 / 0098",
+      "0037 / 0098",
+      "0038 / 0098"
+    ],
+    "prev": "0037 / 0098",
+    "keyframe": {
+      "before": 37,
+      "after": 39,
+      "counter": "0039 / 0098"
+    },
+    "reset": "0001 / 0098",
+    "end": {
+      "counter": "0098 / 0098",
+      "total": 98
+    },
+    "panel": {
+      "options": [
+        {
+          "value": "all",
+          "label": "全部面板（2）"
+        },
+        {
+          "value": "G",
+          "label": "无向图"
+        },
+        {
+          "value": "frames",
+          "label": "调用栈"
+        }
+      ],
+      "switched": true,
+      "selected": "G"
+    },
+    "operations": [
+      {
+        "op": "起点",
+        "counter": "0035 / 0098",
+        "total": 98
+      },
+      {
+        "op": "连点三次下一步",
+        "counters": [
+          "0036 / 0098",
+          "0037 / 0098",
+          "0038 / 0098"
+        ]
+      },
+      {
+        "op": "点一次上一步",
+        "counter": "0037 / 0098"
+      },
+      {
+        "op": "跳到下一个关键帧",
+        "before": 37,
+        "after": 39,
+        "counter": "0039 / 0098"
+      },
+      {
+        "op": "回到开头",
+        "counter": "0001 / 0098"
+      },
+      {
+        "op": "拖到末步",
+        "counter": "0098 / 0098",
+        "total": 98
+      },
+      {
+        "op": "切换面板",
+        "options": [
+          {
+            "value": "all",
+            "label": "全部面板（2）"
+          },
+          {
+            "value": "G",
+            "label": "无向图"
+          },
+          {
+            "value": "frames",
+            "label": "调用栈"
+          }
+        ],
+        "switched": true,
+        "selected": "G"
+      }
+    ]
+  },
+  {
+    "file": "s2-03-play-editor.png",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-playback-68440",
+    "start": {
+      "counter": "0049 / 0128",
+      "total": 128
+    },
+    "next": [
+      "0050 / 0128",
+      "0051 / 0128",
+      "0052 / 0128"
+    ],
+    "prev": "0051 / 0128",
+    "keyframe": {
+      "before": 51,
+      "after": 57,
+      "counter": "0057 / 0128"
+    },
+    "reset": "0001 / 0128",
+    "end": {
+      "counter": "0128 / 0128",
+      "total": 128
+    },
+    "panel": {
+      "options": [
+        {
+          "value": "all",
+          "label": "全部面板（2）"
+        },
+        {
+          "value": "G",
+          "label": "邻接矩阵"
+        },
+        {
+          "value": "frames",
+          "label": "调用栈"
+        }
+      ],
+      "switched": true,
+      "selected": "G"
+    },
+    "operations": [
+      {
+        "op": "起点",
+        "counter": "0049 / 0128",
+        "total": 128
+      },
+      {
+        "op": "连点三次下一步",
+        "counters": [
+          "0050 / 0128",
+          "0051 / 0128",
+          "0052 / 0128"
+        ]
+      },
+      {
+        "op": "点一次上一步",
+        "counter": "0051 / 0128"
+      },
+      {
+        "op": "跳到下一个关键帧",
+        "before": 51,
+        "after": 57,
+        "counter": "0057 / 0128"
+      },
+      {
+        "op": "回到开头",
+        "counter": "0001 / 0128"
+      },
+      {
+        "op": "拖到末步",
+        "counter": "0128 / 0128",
+        "total": 128
+      },
+      {
+        "op": "切换面板",
+        "options": [
+          {
+            "value": "all",
+            "label": "全部面板（2）"
+          },
+          {
+            "value": "G",
+            "label": "邻接矩阵"
+          },
+          {
+            "value": "frames",
+            "label": "调用栈"
+          }
+        ],
+        "switched": true,
+        "selected": "G"
+      }
+    ]
+  }
+]

@@ -4,8 +4,8 @@
   "operations": [
     {
       "op": "首次动画运行",
-      "meta": "动画 edit-mxbgtmhi-a2tr · 输入 4 字符 · 7 步",
-      "runId": "edit-mxbgtmhi-a2tr",
+      "meta": "动画 edit-mxbw59wv-ssqh · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbw59wv-ssqh",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -17,8 +17,8 @@
     },
     {
       "op": "再次运行",
-      "meta": "动画 edit-mxbgtoo5-6iqh · 输入 4 字符 · 7 步",
-      "runId": "edit-mxbgtoo5-6iqh",
+      "meta": "动画 edit-mxbw5c1d-ri39 · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbw5c1d-ri39",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -30,8 +30,8 @@
     }
   ],
   "first": {
-    "meta": "动画 edit-mxbgtmhi-a2tr · 输入 4 字符 · 7 步",
-    "runId": "edit-mxbgtmhi-a2tr",
+    "meta": "动画 edit-mxbw59wv-ssqh · 输入 4 字符 · 7 步",
+    "runId": "edit-mxbw59wv-ssqh",
     "chips": [
       "运行当前文件",
       "动画子集",
@@ -42,8 +42,8 @@
     "output": "7"
   },
   "second": {
-    "meta": "动画 edit-mxbgtoo5-6iqh · 输入 4 字符 · 7 步",
-    "runId": "edit-mxbgtoo5-6iqh",
+    "meta": "动画 edit-mxbw5c1d-ri39 · 输入 4 字符 · 7 步",
+    "runId": "edit-mxbw5c1d-ri39",
     "chips": [
       "运行当前文件",
       "动画子集",

@@ -1,7 +1,7 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GraphRepresentation } from '@/editor/bindingConfig';
 import type { EditorBindingConfig } from '@/editor/bindingConfig';
-import type { BindingCandidate } from '@/editor/bindingCandidates';
+import { candidateKey, findCandidate, type BindingCandidate } from '@/editor/bindingCandidates';
 import { NeonButton } from '@/components/ui';
 
 /**
@@ -24,7 +24,11 @@ export function BindingForm({
   const [open, setOpen] = useState(false);
   const initial = useMemo(() => saved, [saved]);
   const [kind, setKind] = useState<'graph' | 'tree'>(initial?.kind ?? 'graph');
-  const [variable, setVariable] = useState(initial?.variable ?? '');
+
+
+  const [variableKey, setVariableKey] = useState(
+    initial ? `${initial.variable}#${initial.variableBindingId ?? ''}` : '',
+  );
   const [representation, setRepresentation] = useState<GraphRepresentation>(initial?.representation ?? 'matrix');
   const [n, setN] = useState<string>(initial?.n !== undefined ? String(initial.n) : defaultN !== undefined ? String(defaultN) : '');
   const [directed, setDirected] = useState(initial?.directed ?? false);
@@ -34,17 +38,18 @@ export function BindingForm({
   const [leftField, setLeftField] = useState(initial?.leftField ?? 'left');
   const [rightField, setRightField] = useState(initial?.rightField ?? 'right');
 
-  // 切换工程/重跑后候选变化时，避免残留不在当前步的变量名
+  // 切换工程/重跑后候选变化时，选中项若已不在候选里，回落到第一个候选
   useEffect(() => {
-    if (!variable && candidates.length > 0) setVariable(candidates[0].name);
-  }, [candidates, variable]);
+    if (candidates.length === 0) return;
+    if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey(candidateKey(candidates[0]));
+  }, [candidates, variableKey]);
 
   const submit = () => {
-    const candidate = candidates.find((item) => item.name === variable);
+    const candidate = findCandidate(candidates, variableKey);
     if (!candidate) return;
     const base: EditorBindingConfig = {
       kind,
-      variable,
+      variable: candidate.name,
       variableBindingId: candidate.bindingId,
     };
     if (kind === 'graph') {
@@ -70,11 +75,11 @@ export function BindingForm({
       <div className="binding-form__grid">
         <label>
           变量
-          <select value={variable} onChange={(event) => setVariable(event.target.value)} aria-label="选择绑定变量">
+          <select value={variableKey} onChange={(event) => setVariableKey(event.target.value)} aria-label="选择绑定变量">
             {candidates.length === 0 && <option value="">当前步没有可绑定对象</option>}
             {candidates.map((item) => (
-              <option key={`${item.name}#${item.bindingId ?? ''}`} value={item.name}>
-                {item.name} · {item.objKind} · {item.type}
+              <option key={candidateKey(item)} value={candidateKey(item)}>
+                {item.name} · {item.objKind} · {item.bindingId ? `身份 ${item.bindingId}` : '无身份'}
               </option>
             ))}
           </select>
@@ -140,7 +145,7 @@ export function BindingForm({
         )}
       </div>
       <div className="binding-form__actions">
-        <NeonButton variant="quiet" onClick={submit} disabled={!variable}>
+        <NeonButton variant="quiet" onClick={submit} disabled={!variableKey}>
           应用并保存
         </NeonButton>
         <NeonButton variant="quiet" onClick={onClear} disabled={!saved}>

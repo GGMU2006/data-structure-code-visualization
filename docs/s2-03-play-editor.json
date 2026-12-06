@@ -1,0 +1,110 @@
+{
+  "case": "S2-03 编辑器入口播放交互 · s2-03-play-editor.png",
+  "operations": [
+    {
+      "op": "起点",
+      "counter": "0049 / 0128",
+      "total": 128
+    },
+    {
+      "op": "连点三次下一步",
+      "counters": [
+        "0050 / 0128",
+        "0051 / 0128",
+        "0052 / 0128"
+      ]
+    },
+    {
+      "op": "点一次上一步",
+      "counter": "0051 / 0128"
+    },
+    {
+      "op": "跳到下一个关键帧",
+      "before": 51,
+      "after": 57,
+      "counter": "0057 / 0128"
+    },
+    {
+      "op": "回到开头",
+      "counter": "0001 / 0128"
+    },
+    {
+      "op": "拖到末步",
+      "counter": "0128 / 0128",
+      "total": 128
+    },
+    {
+      "op": "切换面板",
+      "options": [
+        {
+          "value": "all",
+          "label": "全部面板（2）"
+        },
+        {
+          "value": "G",
+          "label": "邻接矩阵"
+        },
+        {
+          "value": "frames",
+          "label": "调用栈"
+        }
+      ],
+      "switched": true,
+      "selected": "G"
+    }
+  ],
+  "start": {
+    "counter": "0049 / 0128",
+    "total": 128
+  },
+  "next": [
+    "0050 / 0128",
+    "0051 / 0128",
+    "0052 / 0128"
+  ],
+  "prev": "0051 / 0128",
+  "keyframe": {
+    "before": 51,
+    "after": 57,
+    "counter": "0057 / 0128"
+  },
+  "reset": "0001 / 0128",
+  "end": {
+    "counter": "0128 / 0128",
+    "total": 128
+  },
+  "panelOptions": [
+    {
+      "value": "all",
+      "label": "全部面板（2）"
+    },
+    {
+      "value": "G",
+      "label": "邻接矩阵"
+    },
+    {
+      "value": "frames",
+      "label": "调用栈"
+    }
+  ],
+  "panel": {
+    "options": [
+      {
+        "value": "all",
+        "label": "全部面板（2）"
+      },
+      {
+        "value": "G",
+        "label": "邻接矩阵"
+      },
+      {
+        "value": "frames",
+        "label": "调用栈"
+      }
+    ],
+    "switched": true,
+    "selected": "G"
+  },
+  "pass": true,
+  "status": "ok"
+}

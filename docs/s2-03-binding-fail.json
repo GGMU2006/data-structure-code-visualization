@@ -3,15 +3,15 @@
   "flow": "bindingFail",
   "operations": [
     {
-      "op": "打开表单并定位到含 edges 的步",
+      "op": "打开表单并定位到目标帧",
       "candidateStep": 16,
       "candidates": [
-        "edges"
+        "edges#b1"
       ]
     },
     {
       "op": "表单填写完成",
-      "variable": "edges",
+      "variable": "edges#b1",
       "representation": "matrix",
       "u": null,
       "v": null,
@@ -33,10 +33,10 @@
   ],
   "candidateStep": 16,
   "candidates": [
-    "edges"
+    "edges#b1"
   ],
   "formBeforeSave": {
-    "variable": "edges",
+    "variable": "edges#b1",
     "representation": "matrix",
     "u": null,
     "v": null,

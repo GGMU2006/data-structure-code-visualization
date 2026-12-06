@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bindingCandidates } from '@/editor/bindingCandidates';
+import { bindingCandidates, candidateKey, findCandidate } from '@/editor/bindingCandidates';
 import type { Obj, Step } from '@shared/trace';
 
 const obj = (id: number, kind: Obj['kind'], type: string): Obj => ({ id, ver: 1, kind, type, alive: true });
@@ -78,5 +78,16 @@ describe('S2-03 手动绑定候选变量', () => {
 
   it('没有步/没有对象时返回空', () => {
     expect(bindingCandidates(null, new Map())).toEqual([]);
+  });
+  it('同名跨帧按身份取候选：选 b4 不会落回 b1', () => {
+    const candidates = [
+      { name: 'root', bindingId: 'b1', objKind: 'node', type: 'Node' },
+      { name: 'root', bindingId: 'b4', objKind: 'node', type: 'Node' },
+    ];
+    expect(candidateKey(candidates[0])).toBe('root#b1');
+    expect(candidateKey(candidates[1])).toBe('root#b4');
+    expect(findCandidate(candidates, 'root#b4')?.bindingId).toBe('b4');
+    expect(findCandidate(candidates, 'root#b1')?.bindingId).toBe('b1');
+    expect(findCandidate(candidates, 'root')).toBeUndefined();
   });
 });

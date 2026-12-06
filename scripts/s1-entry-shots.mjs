@@ -1,4 +1,4 @@
-﻿/**
+/**
  * S1 三入口（课程 / 题库 / 编辑器）与保存配置的同名重绑证据。
  *
  * 与 scripts/s1-shots.mjs 相同的隔离方式：独立临时 user-data-dir + 注入 localStorage/sessionStorage，

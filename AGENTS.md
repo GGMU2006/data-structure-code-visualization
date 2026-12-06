@@ -1,4 +1,4 @@
-﻿# AGENTS.md — CodeVerse 仓库工作约定
+# AGENTS.md — CodeVerse 仓库工作约定
 
 面向在本仓库工作的 AI/自动化代理。人类贡献者可参考，但不强制。
 

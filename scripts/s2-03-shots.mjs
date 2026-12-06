@@ -1,4 +1,4 @@
-﻿/**
+/**
  * S2-03 绑定配置与三入口的编辑器部分证据。
  *
  * 覆盖：
@@ -33,6 +33,20 @@ int main(){
   edges[3].u = 3; edges[3].v = 0; edges[3].w = 11;
   cout << edges[0].w + edges[3].w << endl;
 }`;
+/** main 与 pick 各有一个同名 root，指向不同对象：验证按候选身份保存（b 系列）。 */
+const shadowRootProgram = `#include <iostream>
+#include <cstdlib>
+using namespace std;
+struct Node { int val; Node *left; Node *right; };
+int pick(Node *root){ return root->val; }
+int main(){
+  Node *root = (Node*)malloc(sizeof(Node)); root->val = 1;
+  Node *l = (Node*)malloc(sizeof(Node)); l->val = 2; l->left = NULL; l->right = NULL;
+  Node *r = (Node*)malloc(sizeof(Node)); r->val = 3; r->left = NULL; r->right = NULL;
+  root->left = l; root->right = r;
+  Node *other = (Node*)malloc(sizeof(Node)); other->val = 9; other->left = NULL; other->right = NULL;
+  cout << pick(other) << endl;
+}`;
 
 const CASES = [
   {
@@ -48,6 +62,13 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'bindingFail',
     project: { name: 'S2-03 绑定失败', source: edgeProgram },
+  },
+  {
+    file: 's2-03-binding-identity.png',
+    label: 'S2-03 同名跨帧按身份绑定（选第二个 root）',
+    query: 'route=editor&autorun=1',
+    flow: 'identity',
+    project: { name: 'S2-03 同名身份', source: shadowRootProgram },
   },
 ];
 
@@ -96,8 +117,8 @@ const seek = async (index) => {
   return true;
 };
 
-/** 找到当前步里能选到 edges 的那一帧 */
-const seekToEdges = async () => {
+/** 找到满足当前流程的帧：边表用例要 edges；同名用例要两个 root 候选 */
+const seekToCase = async () => {
   const range = q('.playerbar__timeline input[type="range"]');
   if (!range) return -1;
   const max = Number(range.max);
@@ -105,7 +126,8 @@ const seekToEdges = async () => {
     await seek(candidate);
     await wait(200);
     const options = Array.from(qa('select[aria-label="选择绑定变量"] option')).map((item) => item.value);
-    if (options.includes('edges')) return candidate;
+    const wanted = config.flow === 'identity' ? options.filter((value) => value.startsWith('root#')).length >= 2 : options.some((value) => value.startsWith('edges#') || value === 'edges');
+    if (wanted) return candidate;
   }
   return -1;
 };
@@ -121,16 +143,57 @@ const run = async () => {
   }
   form.open = true;
   await wait(300);
-  const at = await seekToEdges();
+  const at = await seekToCase();
   record.candidateStep = at;
   record.candidates = Array.from(qa('select[aria-label="选择绑定变量"] option')).map((item) => item.value);
-  log('打开表单并定位到含 edges 的步', { candidateStep: at, candidates: record.candidates });
+  log('打开表单并定位到目标帧', { candidateStep: at, candidates: record.candidates });
   if (at < 0) {
     record.status = 'missing';
     return record;
   }
+  // 同名身份用例在 seek 之后单独处理，不走边表表单填写
+  if (config.flow === 'identity') {
+    const rootKeys = record.candidates.filter((value) => value.startsWith('root#'));
+    record.rootKeys = rootKeys;
+    if (rootKeys.length < 2) {
+      log('当前步没有两个同名 root 候选', { rootKeys });
+      record.status = 'missing';
+      return record;
+    }
+    setSelect('select[aria-label="绑定类型"]', 'tree');
+    setSelect('select[aria-label="选择绑定变量"]', rootKeys[1]);
+    await wait(400);
+    record.selected = q('select[aria-label="选择绑定变量"]')?.value ?? '';
+    log('选中第二个 root 候选', { selected: record.selected, rootKeys });
+    if (!clickButton(/应用并保存/)) {
+      log('找不到应用并保存按钮');
+      record.status = 'missing';
+      return record;
+    }
+    await wait(1500);
+    record.saved = savedConfig();
+    const card = q('.binding-evidence');
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+      await wait(400);
+    }
+    record.binding = bindings();
+    record.hasScene = Boolean(q('.binding-evidence__scene'));
+    log('保存后的绑定', { saved: record.saved, binding: record.binding.slice(0, 160) });
+    const selectedId = record.selected.split('#')[1] ?? '';
+    record.status =
+      selectedId !== '' &&
+      record.saved?.variableBindingId === selectedId &&
+      selectedId !== (rootKeys[0].split('#')[1] ?? '') &&
+      /1 节点 · 根 9/.test(record.binding) &&
+      record.hasScene
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
   setSelect('select[aria-label="绑定类型"]', 'graph');
-  setSelect('select[aria-label="选择绑定变量"]', 'edges');
+  const edgeKey = record.candidates.find((value) => value.startsWith('edges')) ?? 'edges';
+  setSelect('select[aria-label="选择绑定变量"]', edgeKey);
   setSelect('select[aria-label="图表示法"]', config.flow === 'bindingFail' ? 'matrix' : 'edgeList');
   await wait(300);
   record.formBeforeSave = {

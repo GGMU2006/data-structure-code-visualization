@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 手动结构绑定的候选变量（S2-03）。
  *
  * 编辑器里除了“面板自动识别”的图/树，还需要能手动选择：
@@ -18,6 +18,19 @@ export interface BindingCandidate {
 
 /** 与图/树绑定相关、值得作为候选的对象种类。 */
 const BINDABLE: ReadonlySet<string> = new Set(['matrix', 'array', 'vector', 'struct', 'node', 'heapobj', 'pyobj']);
+
+/**
+ * 候选的唯一 key：`变量名#bindingId`。
+ * 同名变量跨调用帧时只有 bindingId 能区分，表单的 option value 必须用它，
+ * 否则选 walk 帧的 root 会被当成 main 帧的 root（S2-03 复核 P2）。
+ */
+export function candidateKey(item: Pick<BindingCandidate, 'name' | 'bindingId'>): string {
+  return `${item.name}#${item.bindingId ?? ''}`;
+}
+
+export function findCandidate(candidates: BindingCandidate[], key: string): BindingCandidate | undefined {
+  return candidates.find((item) => candidateKey(item) === key);
+}
 
 export function bindingCandidates(step: Step | null, objects: ReadonlyMap<ObjId, Obj>): BindingCandidate[] {
   if (!step) return [];

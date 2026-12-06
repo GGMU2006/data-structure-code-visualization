@@ -3,10 +3,10 @@
     "file": "s2-03-edge-list.png",
     "flow": "edgeList",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-57880",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-68716",
     "candidateStep": 16,
     "form": {
-      "variable": "edges",
+      "variable": "edges#b1",
       "representation": "edgeList",
       "u": "u",
       "v": "v",
@@ -22,20 +22,20 @@
       "vField": "v",
       "wField": "w"
     },
-    "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbiqxf3-jbu0 · step edit-mxbiqxf3-jbu0:16",
+    "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbw49rh-uo9y · step edit-mxbw49rh-uo9y:16",
     "hasScene": true,
     "hasError": false,
     "operations": [
       {
-        "op": "打开表单并定位到含 edges 的步",
+        "op": "打开表单并定位到目标帧",
         "candidateStep": 16,
         "candidates": [
-          "edges"
+          "edges#b1"
         ]
       },
       {
         "op": "表单填写完成",
-        "variable": "edges",
+        "variable": "edges#b1",
         "representation": "edgeList",
         "u": "u",
         "v": "v",
@@ -53,7 +53,7 @@
           "vField": "v",
           "wField": "w"
         },
-        "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbiqxf3-jbu0 · step edit-mxbiqxf3-jbu0:16",
+        "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbw49rh-uo9y · step edit-mxbw49rh-uo9y:16",
         "hasScene": true,
         "hasError": false
       }
@@ -63,10 +63,10 @@
     "file": "s2-03-binding-fail.png",
     "flow": "bindingFail",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-57880",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-68716",
     "candidateStep": 16,
     "form": {
-      "variable": "edges",
+      "variable": "edges#b1",
       "representation": "matrix",
       "u": null,
       "v": null,
@@ -84,15 +84,15 @@
     "hasError": true,
     "operations": [
       {
-        "op": "打开表单并定位到含 edges 的步",
+        "op": "打开表单并定位到目标帧",
         "candidateStep": 16,
         "candidates": [
-          "edges"
+          "edges#b1"
         ]
       },
       {
         "op": "表单填写完成",
-        "variable": "edges",
+        "variable": "edges#b1",
         "representation": "matrix",
         "u": null,
         "v": null,
@@ -110,6 +110,56 @@
         "binding": "编辑器入口 · 工程结构绑定第 16 步 edges 不是矩阵",
         "hasScene": false,
         "hasError": true
+      }
+    ]
+  },
+  {
+    "file": "s2-03-binding-identity.png",
+    "flow": "identity",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-68716",
+    "candidateStep": 23,
+    "form": null,
+    "saved": {
+      "kind": "tree",
+      "variable": "root",
+      "variableBindingId": "b5",
+      "leftField": "left",
+      "rightField": "right"
+    },
+    "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxbw4m17-cq6m · step edit-mxbw4m17-cq6m:24",
+    "hasScene": true,
+    "hasError": null,
+    "operations": [
+      {
+        "op": "打开表单并定位到目标帧",
+        "candidateStep": 23,
+        "candidates": [
+          "root#b1",
+          "l#b2",
+          "r#b3",
+          "other#b4",
+          "root#b5"
+        ]
+      },
+      {
+        "op": "选中第二个 root 候选",
+        "selected": "root#b5",
+        "rootKeys": [
+          "root#b1",
+          "root#b5"
+        ]
+      },
+      {
+        "op": "保存后的绑定",
+        "saved": {
+          "kind": "tree",
+          "variable": "root",
+          "variableBindingId": "b5",
+          "leftField": "left",
+          "rightField": "right"
+        },
+        "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxbw4m17-cq6m · step edit-mxbw4m17-cq6m:24"
       }
     ]
   }
