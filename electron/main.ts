@@ -202,7 +202,10 @@ function createWindow(): void {
   } else {
     const queryArg = process.argv.find((a) => a.startsWith('--smoke-query='));
     const query = queryArg ? queryArg.slice('--smoke-query='.length) : '';
-    void win.loadURL(`app://bundle/index.html${query ? `?${query}` : ''}`);
+    // 带 --smoke-project 时首屏先停在 home：注入 localStorage 后再跳到目标深链，
+    // 避免页面在注入前就执行深链副作用并把旧状态写回存储。
+    const hasProject = process.argv.some((a) => a.startsWith('--smoke-project='));
+    void win.loadURL(`app://bundle/index.html${query && !hasProject ? `?${query}` : ''}`);
   }
 
   win.webContents.on('did-finish-load', () => {
@@ -230,6 +233,8 @@ async function startSmoke(win: BrowserWindow): Promise<void> {
       const payload = JSON.parse(fs.readFileSync(projectPath, 'utf8')) as {
         storage?: Record<string, string>;
         session?: Record<string, string>;
+        /** 注入完成后要打开的深链；不写则原地 reload */
+        query?: string;
       };
       const storage = Object.entries(payload.storage ?? {});
       const session = Object.entries(payload.session ?? {});
@@ -238,7 +243,11 @@ async function startSmoke(win: BrowserWindow): Promise<void> {
           ...storage.map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`),
           ...session.map(([key, value]) => `sessionStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`),
         ].join('');
-        await win.webContents.executeJavaScript(`${script} location.reload(); true`);
+        await win.webContents.executeJavaScript(`${script} true`);
+        // 注入后重新加载到目标深链。首屏（注入前）用无参数的 home，避免页面在注入前
+        // 就执行深链副作用（例如 ?algo= 触发导入，把旧工程写回 localStorage 覆盖注入值）。
+        const target = `app://bundle/index.html${payload.query ? `?${payload.query}` : ''}`;
+        void win.loadURL(target);
         return;
       }
     } catch (err) {

@@ -1,5 +1,90 @@
 [
   {
+    "file": "s2-01-editor-remount.png",
+    "flow": "remount",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "visibleIndex": null,
+    "operations": [
+      {
+        "op": "切离前",
+        "title": "S2-01 重挂载工程",
+        "stdin": "6 7\n",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "返回编辑器后",
+        "title": "S2-01 重挂载工程",
+        "stdin": "6 7\n",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ],
+        "toCatalog": true,
+        "backToEditor": true,
+        "catalogVisible": true
+      }
+    ]
+  },
+  {
+    "file": "s2-01-editor-import-backup.png",
+    "flow": "importBackup",
+    "status": "ok",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "visibleIndex": null,
+    "operations": [
+      {
+        "op": "深链导入算法后",
+        "title": "最长公共子序列",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 157 步轨迹",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ],
+        "hasRestoreButton": true
+      },
+      {
+        "op": "点击后立即观察",
+        "title": "S2-01 导入前工程",
+        "restoreStillVisible": false,
+        "persisted": {
+          "project": "S2-01 导入前工程",
+          "workspaces": {
+            "cpp": "S2-01 导入前工程"
+          }
+        }
+      },
+      {
+        "op": "点击恢复导入前工程后",
+        "title": "S2-01 导入前工程",
+        "stdin": "8 9\n",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      }
+    ]
+  },
+  {
     "file": "s2-01-graph-n-runtime.png",
     "flow": "graphN",
     "status": "ok",
@@ -215,7 +300,7 @@
     "afterRerun": null,
     "view": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
-      "footer": "2 节点 · 根 1 run edit-mxbce6hr-kqe4 · step edit-mxbce6hr-kqe4:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
+      "footer": "2 节点 · 根 1 run edit-mxbcw16y-brww · step edit-mxbcw16y-brww:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
       "error": "",
       "warnings": [
         "配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。"
@@ -345,7 +430,7 @@
     "afterRerun": null,
     "view": {
       "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
-      "footer": "3 点 · 3 边 · 无向 run req-mxbceuej-7ppcy8 · step req-mxbceuej-7ppcy8:85",
+      "footer": "3 点 · 3 边 · 无向 run req-mxbcwfd4-a2hwbf · step req-mxbcwfd4-a2hwbf:85",
       "error": "",
       "warnings": [],
       "nodes": 3,
@@ -373,10 +458,6 @@
     },
     "visibleIndex": 85,
     "operations": [
-      {
-        "op": "引擎未就绪，重新点击运行",
-        "clicked": true
-      },
       {
         "op": "定位到 3 点 3 边带权图",
         "visibleIndex": 85,

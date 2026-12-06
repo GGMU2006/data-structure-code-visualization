@@ -1,0 +1,70 @@
+{
+  "case": "S2-01 深链导入算法后可恢复导入前工程 · s2-01-editor-import-backup.png",
+  "flow": "importBackup",
+  "operations": [
+    {
+      "op": "深链导入算法后",
+      "title": "最长公共子序列",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 157 步轨迹",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "hasRestoreButton": true
+    },
+    {
+      "op": "点击后立即观察",
+      "title": "S2-01 导入前工程",
+      "restoreStillVisible": false,
+      "persisted": {
+        "project": "S2-01 导入前工程",
+        "workspaces": {
+          "cpp": "S2-01 导入前工程"
+        }
+      }
+    },
+    {
+      "op": "点击恢复导入前工程后",
+      "title": "S2-01 导入前工程",
+      "stdin": "8 9\n",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    }
+  ],
+  "imported": {
+    "title": "最长公共子序列",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 157 步轨迹",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "hasRestoreButton": true,
+  "afterClickTitle": "S2-01 导入前工程",
+  "afterClickRestore": false,
+  "persistedProject": {
+    "project": "S2-01 导入前工程",
+    "workspaces": {
+      "cpp": "S2-01 导入前工程"
+    }
+  },
+  "after": {
+    "title": "S2-01 导入前工程",
+    "stdin": "8 9\n",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "status": "ok"
+}

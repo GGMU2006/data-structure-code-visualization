@@ -415,7 +415,7 @@ function projectPayload(testCase) {
     storage[`codeverse:binding:${testCase.name}:main.cpp`] = JSON.stringify(testCase.binding);
   }
   const session = testCase.stdin ? { 'codeverse:editor:stdin': testCase.stdin } : {};
-  return { storage, session };
+  return { storage, session, query: "route=editor&autorun=1" };
 }
 
 let failures = 0;

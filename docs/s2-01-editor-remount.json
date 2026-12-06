@@ -1,0 +1,53 @@
+{
+  "case": "S2-01 切离编辑器再返回：工程与输入恢复 · s2-01-editor-remount.png",
+  "flow": "remount",
+  "operations": [
+    {
+      "op": "切离前",
+      "title": "S2-01 重挂载工程",
+      "stdin": "6 7\n",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "返回编辑器后",
+      "title": "S2-01 重挂载工程",
+      "stdin": "6 7\n",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "toCatalog": true,
+      "backToEditor": true,
+      "catalogVisible": true
+    }
+  ],
+  "before": {
+    "title": "S2-01 重挂载工程",
+    "stdin": "6 7\n",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "catalogVisible": true,
+  "after": {
+    "title": "S2-01 重挂载工程",
+    "stdin": "6 7\n",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "status": "ok"
+}

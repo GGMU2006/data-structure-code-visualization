@@ -78,6 +78,21 @@ int main(){
 
 const CASES = [
   {
+    file: 's2-01-editor-remount.png',
+    label: 'S2-01 切离编辑器再返回：工程与输入恢复',
+    query: 'route=editor',
+    flow: 'remount',
+    project: { name: 'S2-01 重挂载工程', source: sumProgram, stdin: '6 7\n' },
+  },
+  {
+    file: 's2-01-editor-import-backup.png',
+    label: 'S2-01 深链导入算法后可恢复导入前工程',
+    query: 'route=editor&algo=dp/lcs&autorun=1',
+    flow: 'importBackup',
+    projectName: 'S2-01 导入前工程',
+    project: { name: 'S2-01 导入前工程', source: sumProgram, stdin: '8 9\n' },
+  },
+  {
     file: 's2-01-graph-n-runtime.png',
     label: 'S2-01 图 n 以本次运行输入为准（保存的旧 n 不覆盖）',
     query: 'route=editor&autorun=1',
@@ -275,6 +290,81 @@ const persistedStdin = () => {
 
 const run = async () => {
   await wait(800);
+  if (config.flow === 'remount' || config.flow === 'importBackup') {
+    const title = () => q('.editor-toolbar__title strong')?.textContent?.trim() ?? '';
+    const navTo = async (label) => {
+      const item = qa('.navrail button').find((button) => button.textContent.trim() === label);
+      if (!item) return false;
+      item.click();
+      await wait(700);
+      return true;
+    };
+    if (config.flow === 'remount') {
+      await waitFor(() => Boolean(q('.editor-toolbar')), 12000);
+      if (!(await openStdinPanel())) await wait(300);
+      record.before = { title: title(), stdin: stdinValue(), chips: chipTexts() };
+      log('切离前', record.before);
+      const toCatalog = await navTo('算法库');
+      await wait(500);
+      record.catalogVisible = Boolean(q('.page--catalog-page, .catalog-page, [class*="catalog"]'));
+      const backToEditor = await navTo('编辑器');
+      await waitFor(() => Boolean(q('.editor-toolbar')), 12000);
+      await wait(400);
+      if (!(await openStdinPanel())) await wait(300);
+      record.after = { title: title(), stdin: stdinValue(), chips: chipTexts() };
+      log('返回编辑器后', { ...record.after, toCatalog, backToEditor, catalogVisible: record.catalogVisible });
+      record.status =
+        record.before.title === record.after.title &&
+        record.before.stdin === record.after.stdin &&
+        toCatalog &&
+        backToEditor
+          ? 'ok'
+          : 'missing';
+      return record;
+    }
+    // importBackup：深链导入算法后，用“恢复导入前工程”回到原工程（含 stdin）
+    await waitFor(() => title() && title() !== config.projectName, 15000);
+    await wait(600);
+    record.imported = { title: title(), chips: chipTexts() };
+    const restore = qa('button').find((button) => button.textContent.trim() === '恢复导入前工程');
+    record.hasRestoreButton = Boolean(restore);
+    log('深链导入算法后', { ...record.imported, hasRestoreButton: record.hasRestoreButton });
+    if (restore) {
+      restore.click();
+      await wait(900);
+      record.afterClickTitle = title();
+      record.afterClickRestore = qa('button').some((button) => button.textContent.trim() === '恢复导入前工程');
+      record.persistedProject = (() => {
+        try {
+          const state = JSON.parse(localStorage.getItem('codeverse:project') ?? '{}')?.state;
+          return {
+            project: state?.project?.name ?? null,
+            workspaces: Object.fromEntries(
+              Object.entries(state?.workspaces ?? {}).map(([key, value]) => [key, value?.project?.name ?? null]),
+            ),
+          };
+        } catch {
+          return null;
+        }
+      })();
+      log('点击后立即观察', {
+        title: record.afterClickTitle,
+        restoreStillVisible: record.afterClickRestore,
+        persisted: record.persistedProject,
+      });
+      await waitFor(() => title() === config.projectName, 8000);
+      await wait(300);
+      if (!(await openStdinPanel())) await wait(300);
+    }
+    record.after = { title: title(), stdin: stdinValue(), chips: chipTexts() };
+    log('点击恢复导入前工程后', record.after);
+    record.status =
+      record.imported.title !== config.projectName && record.hasRestoreButton && record.after.title === config.projectName
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'graphN') {
     // 停在“当前步”的绑定上（不是历史参考），避免截图里出现历史徽章。
     const seekCurrentGraph = async (wanted) => {
@@ -526,7 +616,7 @@ function storagePayload(testCase) {
       storage[`codeverse:binding:${testCase.project.name}:main.cpp`] = JSON.stringify(testCase.binding);
     }
   }
-  return { storage };
+  return { storage, query: testCase.query };
 }
 
 let failures = 0;
@@ -543,6 +633,7 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   fs.writeFileSync(scriptPath, RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, {
     flow: testCase.flow,
     need: testCase.need ?? null,
+    projectName: testCase.projectName ?? null,
   }));
   const args = [
     '.',

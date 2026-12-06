@@ -246,11 +246,16 @@ const run = async () => {
     return true;
   };
   if (config.click) {
-    if (!clickButton(config.click)) {
-      log('找不到入口按钮', { text: config.click });
-      return record;
+    // 注入后是从 home 跳到深链，页面可能还没渲染出按钮；课程页也可能已经自动跑完（按钮变“重新运行”）。
+    const clicked =
+      (await waitFor(() => qa('button').some((item) => item.textContent.trim() === config.click), 8000)) &&
+      clickButton(config.click);
+    if (!clicked) {
+      const rerunClicked = clickButton('重新运行');
+      log('未出现入口按钮，按已自动运行处理', { text: config.click, rerunClicked });
+    } else {
+      log('点击入口按钮', { text: config.click });
     }
-    log('点击入口按钮', { text: config.click });
     await waitFor(() => q('.playerbar__timeline input[type="range"]') || q('.binding-evidence'), config.waitAfterClick ?? 8000);
     await wait(700);
     // 引擎宿主首次请求可能尚未就绪（课程页在挂载时立刻运行）；再点一次运行重试。
@@ -388,7 +393,7 @@ function projectPayload(testCase) {
       version: 2,
     });
   }
-  return { storage, session };
+  return { storage, session, query: testCase.query };
 }
 
 let failures = 0;
