@@ -1,4 +1,4 @@
-﻿# S2 实施与自测状态
+# S2 实施与自测状态
 
 日期：2026-12-06  
 进入条件：S1 通过（`ce7a411` / tag `s1-pass-ce7a411`，含两条条件）  
@@ -245,3 +245,41 @@ S2-01 的全部子项（配置身份、输入归属/持久化、切离/重挂载
 S2-02 的“运行归属 + 三种运行分支（动画 / 真实编译成功 / 真实编译失败）+ 切换场景清空归属”
 已完成实现、单测与 UI 证据（P2 已修）；缺 g++ 的文案由单测锁定、无 UI 截图，
 课程/题库无徽章可比对 —— 两项都如实记录，S2-02 随 S2 一并验收。
+
+## 10. S2-03 绑定配置与三入口（进行中）
+
+### 10.1 本轮改动
+
+- **配置 schema**（`src/editor/bindingConfig.ts`）：图配置新增 `representation`（matrix/adjList/edgeList）、`uField`/`vField`/`wField`（权重字段）、`zeroIsEdge`/`noEdge`/`selfLoops`；读回时表示法按白名单校验（非法值丢弃、回退矩阵），字段名去空白后为空则丢弃。
+- **解析透传**（`src/editor/bindingResolve.ts`）：把上述字段传给 `graphBindingFromTrace`，边表按 u/v/w 取端点与权重。
+- **候选变量**（`src/editor/bindingCandidates.ts`，新）：从当前步的调用帧里列出“可绑定的引用对象”（matrix/array/vector/struct/node/heapobj/pyobj），带 `bindingId`、对象种类与类型；同名不同身份各列一条。
+- **手动绑定表单**（`src/editor/BindingForm.tsx`，新）：变量 / 类型（图·树）/ 表示法 / 节点数 n / 有向 / u·v·w 字段（边表）/ 左·右字段（树）/「应用并保存」「清除配置」；保存时写入 `variableBindingId`，并同步 `runConfigKey`，避免刚保存就显示“配置已修改”。
+
+### 10.2 测试
+
+- `tests/editor/binding-candidates.test.ts`（3 例）：只列可绑定引用对象、同名按身份分列去重、空步/空对象返回空。
+- `tests/editor/binding-config-representation.test.ts`（3 例）：边表配置读写回；非法表示法与空字段丢弃；旧配置无表示法可读。
+- `tests/editor/binding-resolve.test.ts` 增 2 例：边表按 u/v/w 绑定并带权重（0->1:5 / 1->2:7 / 2->0:9）；缺省字段回退 u/v 且无权重。
+
+命令行：`tsc 0`；全量 **122 files / 1411 passed / 3 skipped**。
+
+### 10.3 UI 证据（同一构建）
+
+| 证据 | 内容 |
+|---|---|
+| `docs/s2-03-edge-list.png` | 程序 `Edge edges[4]` → 打开「手动结构绑定」选变量 `edges`、表示法「边表」、字段 u/v/w → 应用并保存：配置 JSON 为 `{"kind":"graph","variable":"edges","variableBindingId":"b1","representation":"edgeList","uField":"u","vField":"v","wField":"w"}`，绑定卡片显示 **4 点 · 4 边 · 无向**，边权 5/7/9/11 |
+| `docs/s2-03-binding-fail.png` | 同样对象但配置成「邻接矩阵」：卡片显示 **第 16 步 edges 不是矩阵**，`hasScene=false`（没有拿上一次成功的图顶替） |
+
+`docs/s2-03-shots-summary.json` 记录 2 例（候选变量、表单值、保存的配置、绑定文本、场景/错误标志）+ 隔离 profile。
+
+### 10.4 未覆盖 / 限制
+
+- **三入口播放回归未在本轮重跑**：S2-03 要求“三入口实际播放图/树（前进/后退/拖动/末步/切换面板）”，S1 已用同一构建跑过 7 例；本轮只补编辑器侧的绑定配置，S2 验收前需用当前构建重跑一遍三入口。
+- **邻接表表示法**在表单里可选、binding 也支持，但本轮没有夹具未验证；课程/题库仍无 adjList 入口（S3 前决策）。
+- 树的左右字段表单已支持，本轮未单独出证据（S2-01 的树配置默认 left/right 已覆盖）。
+- 权重目前只支持“字段名”映射，字段是字符串时按文本展示；不支持一字段多义（如矩阵值兼作权重以外的含义）。
+
+### 10.5 结论
+
+S2-03 的编辑器侧（手动绑定变量/表示法/节点数/方向/权重字段、保存重载、绑定失败不沿用旧图）完成实现、单测与 UI 证据；
+三入口播放回归与邻接表未取证，S2-03 不单独标通过，随 S2 一并验收。

@@ -45,8 +45,14 @@ export function resolveEditorBinding(
         // 输入归属：n 取“本次运行输入”，只有输入里没有数字时才退回保存值，
         // 避免保存过的旧 n 盖掉改输入后的新图规模。
         n: options.n ?? config.n,
+        representation: config.representation ?? 'matrix',
         directed: config.directed ?? false,
-        noEdge: 0,
+        noEdge: config.noEdge ?? 0,
+        zeroIsEdge: config.zeroIsEdge ?? false,
+        selfLoops: config.selfLoops ?? false,
+        uField: config.uField,
+        vField: config.vField,
+        wField: config.wField,
       });
     }
     return treeBindingFromTrace(trace, index, {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import type { Obj, Step, Trace } from '@shared/trace';
 import { FALLBACK_NOTICE, resolveEditorBinding } from '@/editor/bindingResolve';
 import type { EditorBindingConfig } from '@/editor/bindingConfig';
@@ -230,6 +230,94 @@ describe('S2-01 保存配置的身份解析与降级', () => {
     expect(fallbackToSaved.error).toBeNull();
     if (fallbackToSaved.binding?.kind === 'graph') {
       expect(fallbackToSaved.binding.n).toBe(4);
+    }
+  });
+
+  it('边表配置：按 u/v/w 字段绑定并带权重（S2-03）', () => {
+    const edge = (id: number, u: number, v: number, w: number): Obj => ({
+      id,
+      ver: 1,
+      kind: 'struct',
+      type: 'Edge',
+      alive: true,
+      fields: { u: prim(String(u)), v: prim(String(v)), w: prim(String(w)) },
+    });
+    const edgesObj: Obj = {
+      id: 10,
+      ver: 1,
+      kind: 'array',
+      type: 'Edge[3]',
+      alive: true,
+      elems: [ref(11), ref(12), ref(13)],
+    };
+    const step: Step = {
+      i: 0,
+      file: 'main.cpp',
+      line: 1,
+      kind: 'line',
+      frames: [
+        {
+          depth: 0,
+          fn: 'main',
+          file: 'main.cpp',
+          line: 1,
+          vars: [{ name: 'edges', bindingId: 'e1', scope: 'local', val: ref(10) }],
+        },
+      ],
+      dirty: [edgesObj, edge(11, 0, 1, 5), edge(12, 1, 2, 7), edge(13, 2, 0, 9)],
+      removed: [],
+    };
+    const config: EditorBindingConfig = {
+      kind: 'graph',
+      variable: 'edges',
+      variableBindingId: 'e1',
+      representation: 'edgeList',
+      uField: 'u',
+      vField: 'v',
+      wField: 'w',
+      directed: true,
+    };
+    const resolution = resolveEditorBinding(trace([step]), 0, config, { entry: 'editor', runId: 'r' });
+    expect(resolution.error).toBeNull();
+    const binding = resolution.binding;
+    expect(binding?.kind).toBe('graph');
+    if (binding?.kind === 'graph') {
+      expect(binding.representation).toBe('edgeList');
+      expect(binding.directed).toBe(true);
+      expect(binding.snapshot.nodes).toHaveLength(3);
+      expect(binding.snapshot.edges.map((item) => `${item.source}->${item.target}:${item.weight?.text ?? ''}`)).toEqual([
+        '0->1:5',
+        '1->2:7',
+        '2->0:9',
+      ]);
+    }
+  });
+
+  it('边表配置缺省字段名时回退 u/v，且无权重字段不带权重', () => {
+    const edge = (id: number, u: number, v: number): Obj => ({
+      id,
+      ver: 1,
+      kind: 'struct',
+      type: 'Edge',
+      alive: true,
+      fields: { u: prim(String(u)), v: prim(String(v)) },
+    });
+    const edgesObj: Obj = { id: 20, ver: 1, kind: 'array', type: 'Edge[1]', alive: true, elems: [ref(21)] };
+    const step: Step = {
+      i: 0,
+      file: 'main.cpp',
+      line: 1,
+      kind: 'line',
+      frames: [{ depth: 0, fn: 'main', file: 'main.cpp', line: 1, vars: [{ name: 'es', bindingId: 'e2', scope: 'local', val: ref(20) }] }],
+      dirty: [edgesObj, edge(21, 0, 1)],
+      removed: [],
+    };
+    const config: EditorBindingConfig = { kind: 'graph', variable: 'es', variableBindingId: 'e2', representation: 'edgeList' };
+    const resolution = resolveEditorBinding(trace([step]), 0, config, { entry: 'editor', runId: 'r' });
+    expect(resolution.error).toBeNull();
+    if (resolution.binding?.kind === 'graph') {
+      expect(resolution.binding.snapshot.edges).toHaveLength(1);
+      expect(resolution.binding.snapshot.edges[0].weight?.text).toBeUndefined();
     }
   });
 });

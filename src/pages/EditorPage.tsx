@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PanelSpec } from '@shared/scene';
 import type { Trace } from '@shared/trace';
 import { createTraceView, outputAt } from '@shared/trace';
@@ -10,6 +10,8 @@ import { BindingEvidence } from '@/player/BindingEvidence';
 import { graphBindingFromTrace, treeBindingFromTrace, type StructureBinding } from '@shared/binding';
 import { loadEditorBinding, saveEditorBinding, type EditorBindingConfig } from '@/editor/bindingConfig';
 import { resolveEditorBinding } from '@/editor/bindingResolve';
+import { bindingCandidates } from '@/editor/bindingCandidates';
+import { BindingForm } from '@/editor/BindingForm';
 import { firstInputNumber, inputChangedSinceRun } from '@/editor/runInput';
 import { createImportGate } from '@/editor/importGate';
 import { nativeExecutionEnabled } from '@/app/nativeFlag';
@@ -309,6 +311,25 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     setSavedBinding(config);
   }, [bindingResult.binding, project.name, runFile]);
   useEffect(() => setShowFinalOutput(false), [trace]);
+  /** 手动绑定：保存配置（含表示法/字段名），清掉“结果属于旧配置”的签名并重算绑定 */
+  const applyManualBinding = useCallback(
+    (config: EditorBindingConfig) => {
+      if (!runFile) return;
+      saveEditorBinding(project.name, runFile.id, config);
+      setSavedBinding(config);
+      setRunConfigKey(JSON.stringify(config));
+    },
+    [project.name, runFile],
+  );
+  const clearManualBinding = useCallback(() => {
+    if (!runFile) return;
+    try {
+      localStorage.removeItem(`codeverse:binding:${project.name}:${runFile.id}`);
+    } catch {
+      // 隐私模式下清除失败不影响本次会话
+    }
+    setSavedBinding(null);
+  }, [project.name, runFile]);
   const displayOutput = showFinalOutput && trace?.output !== undefined ? trace.output : output;
   const keyframes = useMemo(() => (trace ? buildKeyframes(trace.steps) : []), [trace]);
 
@@ -1219,6 +1240,13 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             <button type="button" className="mini-btn" onClick={saveCurrentBinding} disabled={!bindingResult.binding}>
               {savedBinding ? '重新保存结构配置' : '保存结构配置'}
             </button>
+            <BindingForm
+              candidates={bindingCandidates(step ?? null, objects)}
+              saved={savedBinding}
+              defaultN={firstInputNumber(bindingInput)}
+              onSave={applyManualBinding}
+              onClear={clearManualBinding}
+            />
             </>
           ) : (
             <EmptyState

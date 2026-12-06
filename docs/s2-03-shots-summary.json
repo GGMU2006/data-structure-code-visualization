@@ -1,0 +1,116 @@
+[
+  {
+    "file": "s2-03-edge-list.png",
+    "flow": "edgeList",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-57880",
+    "candidateStep": 16,
+    "form": {
+      "variable": "edges",
+      "representation": "edgeList",
+      "u": "u",
+      "v": "v",
+      "w": "w"
+    },
+    "saved": {
+      "kind": "graph",
+      "variable": "edges",
+      "variableBindingId": "b1",
+      "representation": "edgeList",
+      "directed": false,
+      "uField": "u",
+      "vField": "v",
+      "wField": "w"
+    },
+    "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbiqxf3-jbu0 · step edit-mxbiqxf3-jbu0:16",
+    "hasScene": true,
+    "hasError": false,
+    "operations": [
+      {
+        "op": "打开表单并定位到含 edges 的步",
+        "candidateStep": 16,
+        "candidates": [
+          "edges"
+        ]
+      },
+      {
+        "op": "表单填写完成",
+        "variable": "edges",
+        "representation": "edgeList",
+        "u": "u",
+        "v": "v",
+        "w": "w"
+      },
+      {
+        "op": "保存配置后的绑定卡片",
+        "saved": {
+          "kind": "graph",
+          "variable": "edges",
+          "variableBindingId": "b1",
+          "representation": "edgeList",
+          "directed": false,
+          "uField": "u",
+          "vField": "v",
+          "wField": "w"
+        },
+        "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbiqxf3-jbu0 · step edit-mxbiqxf3-jbu0:16",
+        "hasScene": true,
+        "hasError": false
+      }
+    ]
+  },
+  {
+    "file": "s2-03-binding-fail.png",
+    "flow": "bindingFail",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-03-57880",
+    "candidateStep": 16,
+    "form": {
+      "variable": "edges",
+      "representation": "matrix",
+      "u": null,
+      "v": null,
+      "w": null
+    },
+    "saved": {
+      "kind": "graph",
+      "variable": "edges",
+      "variableBindingId": "b1",
+      "representation": "matrix",
+      "directed": false
+    },
+    "binding": "编辑器入口 · 工程结构绑定第 16 步 edges 不是矩阵",
+    "hasScene": false,
+    "hasError": true,
+    "operations": [
+      {
+        "op": "打开表单并定位到含 edges 的步",
+        "candidateStep": 16,
+        "candidates": [
+          "edges"
+        ]
+      },
+      {
+        "op": "表单填写完成",
+        "variable": "edges",
+        "representation": "matrix",
+        "u": null,
+        "v": null,
+        "w": null
+      },
+      {
+        "op": "保存配置后的绑定卡片",
+        "saved": {
+          "kind": "graph",
+          "variable": "edges",
+          "variableBindingId": "b1",
+          "representation": "matrix",
+          "directed": false
+        },
+        "binding": "编辑器入口 · 工程结构绑定第 16 步 edges 不是矩阵",
+        "hasScene": false,
+        "hasError": true
+      }
+    ]
+  }
+]

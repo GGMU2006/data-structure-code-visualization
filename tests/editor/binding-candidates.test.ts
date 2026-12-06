@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { bindingCandidates } from '@/editor/bindingCandidates';
+import type { Obj, Step } from '@shared/trace';
+
+const obj = (id: number, kind: Obj['kind'], type: string): Obj => ({ id, ver: 1, kind, type, alive: true });
+
+function stepWith(frames: Step['frames'], objects: Map<number, Obj>): Step {
+  return {
+    i: 0,
+    file: 'main.cpp',
+    line: 1,
+    kind: 'line',
+    frames,
+    dirty: [...objects.values()],
+    removed: [],
+  };
+}
+
+describe('S2-03 手动绑定候选变量', () => {
+  it('只列出当前步可绑定的引用对象，并带绑定身份', () => {
+    const objects = new Map<number, Obj>([
+      [1, obj(1, 'matrix', 'int[4][4]')],
+      [2, obj(2, 'array', 'Edge[4]')],
+      [3, obj(3, 'struct', 'Edge')],
+    ]);
+    const step = stepWith(
+      [
+        {
+          depth: 0,
+          fn: 'main',
+          file: 'main.cpp',
+          line: 1,
+          vars: [
+            { name: 'G', bindingId: 'b1', scope: 'local', val: { k: 'ref', id: 1 } },
+            { name: 'edges', bindingId: 'b2', scope: 'local', val: { k: 'ref', id: 2 } },
+            { name: 'n', bindingId: 'b3', scope: 'local', val: { k: 'prim', v: '4', t: 'int' } },
+            { name: 'gone', bindingId: 'b4', scope: 'local', val: { k: 'ref', id: 99 } },
+          ],
+        },
+      ],
+      objects,
+    );
+    expect(bindingCandidates(step, objects)).toEqual([
+      { name: 'G', bindingId: 'b1', objKind: 'matrix', type: 'int[4][4]' },
+      { name: 'edges', bindingId: 'b2', objKind: 'array', type: 'Edge[4]' },
+    ]);
+  });
+
+  it('同名变量按绑定身份各列一条，去掉重复', () => {
+    const objects = new Map<number, Obj>([
+      [1, obj(1, 'matrix', 'int[2][2]')],
+      [2, obj(2, 'matrix', 'int[2][2]')],
+    ]);
+    const step = stepWith(
+      [
+        {
+          depth: 0,
+          fn: 'main',
+          file: 'main.cpp',
+          line: 1,
+          vars: [
+            { name: 'g', bindingId: 'a', scope: 'local', val: { k: 'ref', id: 1 } },
+            { name: 'g', bindingId: 'a', scope: 'local', val: { k: 'ref', id: 1 } },
+          ],
+        },
+        {
+          depth: 1,
+          fn: 'walk',
+          file: 'main.cpp',
+          line: 1,
+          vars: [{ name: 'g', bindingId: 'b', scope: 'local', val: { k: 'ref', id: 2 } }],
+        },
+      ],
+      objects,
+    );
+    expect(bindingCandidates(step, objects).map((item) => `${item.name}:${item.bindingId}`)).toEqual(['g:a', 'g:b']);
+  });
+
+  it('没有步/没有对象时返回空', () => {
+    expect(bindingCandidates(null, new Map())).toEqual([]);
+  });
+});

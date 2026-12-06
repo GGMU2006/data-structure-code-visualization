@@ -1,0 +1,43 @@
+﻿/**
+ * 手动结构绑定的候选变量（S2-03）。
+ *
+ * 编辑器里除了“面板自动识别”的图/树，还需要能手动选择：
+ * 变量、图的表示法/节点数/方向/权重字段、树的左右字段。
+ * 这里只做“当前步有哪些可绑定对象”的提取，保持纯函数便于测试。
+ */
+import type { Obj, ObjId, Step } from '@shared/trace';
+
+export interface BindingCandidate {
+  name: string;
+  /** FrameVar.bindingId：保存配置时一起写入，重跑按身份重绑 */
+  bindingId?: string;
+  /** 对象种类，用于给用户提示“这个变量像矩阵/像结构体数组” */
+  objKind: string;
+  type: string;
+}
+
+/** 与图/树绑定相关、值得作为候选的对象种类。 */
+const BINDABLE: ReadonlySet<string> = new Set(['matrix', 'array', 'vector', 'struct', 'node', 'heapobj', 'pyobj']);
+
+export function bindingCandidates(step: Step | null, objects: ReadonlyMap<ObjId, Obj>): BindingCandidate[] {
+  if (!step) return [];
+  const seen = new Set<string>();
+  const result: BindingCandidate[] = [];
+  for (const frame of step.frames) {
+    for (const variable of frame.vars) {
+      if (variable.val.k !== 'ref') continue;
+      const obj = objects.get(variable.val.id);
+      if (!obj || !obj.alive || !BINDABLE.has(obj.kind)) continue;
+      const key = `${variable.name}#${variable.bindingId ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push({
+        name: variable.name,
+        bindingId: variable.bindingId,
+        objKind: obj.kind,
+        type: obj.type,
+      });
+    }
+  }
+  return result;
+}
