@@ -96,9 +96,16 @@ const CASES = [
     project: { name: 'S2-05 失败后重跑', source: brokenProgram },
   },
   {
+    file: 's2-05-cancel-compile-clean.png',
+    label: 'S2-05 干净会话单独取消编译',
+    query: 'route=editor',
+    flow: 'cancelCompileClean',
+    project: { name: 'S2-05 干净取消编译', source: loopProgram },
+  },
+  {
     file: 's2-05-cancel-then-compile.png',
     label: 'S2-05 取消编译后立即再编译（迟到结果不覆盖）',
-    query: 'route=editor&autorun=1',
+    query: 'route=editor',
     flow: 'cancelThenCompile',
     project: { name: 'S2-05 取消再编译', source: bigSource },
   },
@@ -183,6 +190,42 @@ const run = async () => {
         : 'missing';
     return record;
   }
+  if (config.flow === 'cancelCompileClean') {
+    // 干净会话（无 autorun 动画残留）：单独编译→停止，必须拿到取消文案而不是卡在“正在调用 g++”
+    if (!clickButton(/^编译运行$/)) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const compiling = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
+    await wait(600);
+    const cancelAt = Date.now();
+    const stopped = clickButton(/^停止$/);
+    const cancelledText = await waitFor(() => /已取消/.test(consoleText()), 8000);
+    await wait(400);
+    record.cancel = {
+      compiling,
+      stopped,
+      cancelledText,
+      console: consoleText().slice(0, 160),
+      meta: metaText(),
+      hasStopButton: qa('button').some((item) => item.textContent.trim() === '停止'),
+      elapsedMs: Date.now() - cancelAt,
+    };
+    log('干净会话取消编译', record.cancel);
+    record.status =
+      compiling &&
+      stopped &&
+      cancelledText &&
+      record.cancel.console.includes('已取消') &&
+      !record.cancel.console.includes('正在调用 g++') &&
+      record.cancel.meta.includes('真实 g++') &&
+      !record.cancel.hasStopButton
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'cancelThenCompile') {
     // 取消编译 A 后立刻发起编译 B：A 的迟到结果不能覆盖 B 的输出与归属
     if (!clickButton(/^编译运行$/)) {

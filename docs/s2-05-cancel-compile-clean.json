@@ -1,0 +1,26 @@
+{
+  "case": "S2-05 干净会话单独取消编译 · s2-05-cancel-compile-clean.png",
+  "flow": "cancelCompileClean",
+  "operations": [
+    {
+      "op": "干净会话取消编译",
+      "compiling": true,
+      "stopped": true,
+      "cancelledText": true,
+      "console": "已取消运行",
+      "meta": "真实 g++ compile-mxc6ltu4-6yl3 · 无输入 · 无动画",
+      "hasStopButton": false,
+      "elapsedMs": 776
+    }
+  ],
+  "cancel": {
+    "compiling": true,
+    "stopped": true,
+    "cancelledText": true,
+    "console": "已取消运行",
+    "meta": "真实 g++ compile-mxc6ltu4-6yl3 · 无输入 · 无动画",
+    "hasStopButton": false,
+    "elapsedMs": 776
+  },
+  "status": "ok"
+}

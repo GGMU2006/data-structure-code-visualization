@@ -421,9 +421,14 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         if (requestRef.current !== reqId) return;
         const message = caught instanceof Error ? caught.message : String(caught);
         setError(message);
-      clearResult();
+        clearResult();
       } finally {
-        if (requestRef.current === reqId) setRunning(false);
+        // 运行结束（成功/失败）统一在这里清 requestRef 并复位 running：
+        // 否则后续 stop()/hadAnimation 判断会命中上一条动画。
+        if (requestRef.current === reqId) {
+          requestRef.current = null;
+          setRunning(false);
+        }
       }
     },
     [project, runFile, stdin, breakpointSet, cxxReady],
@@ -487,9 +492,14 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       setMarkers([]);
       setDebugActive(false);
     } catch (caught) {
-      if (requestRef.current === reqId) setError(caught instanceof Error ? caught.message : String(caught));
+      if (requestRef.current === reqId) {
+        setError(caught instanceof Error ? caught.message : String(caught));
+      }
     } finally {
-      if (requestRef.current === reqId) setRunning(false);
+      if (requestRef.current === reqId) {
+        requestRef.current = null;
+        setRunning(false);
+      }
     }
   }, [project, runFile, stdin, running]);
 
@@ -512,8 +522,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         mode: 'run',
         reqId: compileRunId,
       });
-      // 迟到结果守卫：A 被取消/B 已经开始时，A 的返回不能覆盖 B 的输出与归属
-      if (compileReqRef.current !== compileRunId) return;
+      // 迟到结果守卫：允许“被停止（ref=null）”的本次结果写回取消文案，
+      // 只挡已被另一个编译（B）取代的情况，否则干净会话里取消永远没有结果。
+      const current = compileReqRef.current;
+      if (current !== null && current !== compileRunId) return;
       const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
       if (diagnostics.length > 0) {
         setMarkers(
@@ -534,13 +546,15 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       // 真实编译结果的归属：与动画结果分开标注，避免让人以为生成了轨迹。
       setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } catch (caught) {
-      if (compileReqRef.current !== compileRunId) return;
+      const current = compileReqRef.current;
+      if (current !== null && current !== compileRunId) return;
       setCompileOutput(caught instanceof Error ? caught.message : String(caught));
       setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } finally {
-      // 只有当前这次编译能收尾；A 被 B 取代时不能把 B 的 busy/reqId 清掉
-      if (compileReqRef.current === compileRunId) {
-        compileReqRef.current = null;
+      // 只有本次编译（或已被停止置空）能收尾；被 B 取代时不能动 B 的 busy/reqId
+      const current = compileReqRef.current;
+      if (current === null || current === compileRunId) {
+        if (current === compileRunId) compileReqRef.current = null;
         setCompileBusy(false);
       }
     }

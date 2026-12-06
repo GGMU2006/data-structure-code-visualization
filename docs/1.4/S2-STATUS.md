@@ -359,6 +359,7 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
   不再依赖成功路径。
 - **复核 P3 收口**：取消标记只对活跃编译 reqId 记录（`knownCompiles`），动画 runId 不再撑大 Set；
 - **迟到结果守卫（复核 P2）**：`realCompile` 在 `await` 之后先比较 `compileReqRef.current === compileRunId`，不一致直接返回；<br>  `finally` 只有仍是本次编译才清 `compileReqRef`/`setCompileBusy(false)`，A 被取代时不会污染 B 的按钮与输出。
+- **守卫允许“被停止”写回（复核 P1 回归）**：`compileReqRef` 为 `null`（用户点了停止）时，本次结果仍允许写取消文案；<br>  只有被另一个编译 id 取代才丢弃。动画 `run()`/`runNative` 改为在 `finally` 里“仍是本次 id”才清 `requestRef` 并复位 `running`，<br>  避免清理过早导致按钮卡在“停止”。
 - **预算覆盖加门禁**：`readEditorLimitsOverride()` 只有 `window.__CODEVERSE_EVIDENCE__ === true`（证据脚本设置）才生效，产品页面无法随手改预算。
   `compileCpp` 的 finally 清 `knownCompiles` / `cancelledBeforeSpawn`；编辑器编译结束清 `compileReqRef`；
   `killTree` 改为异步 `spawn('taskkill')`，取消不再同步阻塞主进程；超时与输出超限分支也改用 `killTree`，
@@ -377,6 +378,7 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
 | `docs/s2-05-cancel-animation.png` | 慢动画（300 万次写入，证据脚本临时把预算调到 2000 万步，本应约 8s）运行中点「停止」：<br>**584ms** 回到可运行态、控制台「已取消执行」、旧轨迹清空；`engineHostLog` 记录 `cancel → terminate → exit code=1 cancelled=true`；随后重跑 5000 步 |
 
 | `docs/s2-05-cancel-then-compile.png` | 取消编译 A 后**立即再编译 B**：B 完成「编译并运行成功」、归属 `compile-…`；等 A 的迟到结果 3s 后，B 的 runId/输出/归属**未被覆盖**（final 与 B 的 meta 完全一致，控制台无「已取消」） |
+| `docs/s2-05-cancel-compile-clean.png` | **干净会话**（`route=editor`，无 autorun 动画残留）单独编译→停止：776ms 拿到「已取消运行」（若取消落在编译阶段则为「已取消编译/运行」），<br>meta 为本次 `compile-…` 归属、停止按钮消失，**不再卡在「正在调用 g++…」** |
 
 `docs/s2-05-shots-summary.json` 记录七例的取消耗时、主进程 `[compile]` 日志、`engineHostLog`（cancel/terminate/exit cancelled）、进程计数与轨迹归属；`docs/s2-05-rounds-summary.json` 记录 10 轮压力观察（含 mode 与 engine-host 计数）。
 
@@ -389,6 +391,6 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
 
 ### 12.4 结论
 
-S2-05 第六增量：修掉“真实编译迟到结果覆盖新结果”的 P2（reqId 守卫 + finally 归属），新增 `s2-05-cancel-then-compile` 证据；
-动画取消 584ms 的三件套与 engine-host `cancelled=true` 日志都落进 summary；`S2-UNVERIFIED` U6 保持关闭。S2-05 剩余仅 U1（缺 g++ UI，环境受限）。
+S2-05 第七增量：修掉守卫引入的 P1 回归（干净会话单独取消编译会一直停在「正在调用 g++…」）；守卫改为允许 ref=null 写回取消结果，
+动画 run/runNative 在 finally 里复位 running 并清 ref；新增干净会话证据七例之外的第 8 例 `s2-05-cancel-compile-clean`（776ms、已取消运行、meta 归属本次）。
 

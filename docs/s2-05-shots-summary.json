@@ -1,10 +1,10 @@
 [
   {
-    "file": "s2-05-cancel-animation.png",
-    "flow": "cancelAnimation",
+    "file": "s2-05-cancel-compile-clean.png",
+    "flow": "cancelCompileClean",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-51360",
-    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-SloVQP",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-69528",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-5xGVOZ",
     "processes": {
       "before": {
         "program": 0,
@@ -15,72 +15,32 @@
         "cpp": 0
       }
     },
-    "compileLog": [],
-    "engineHostLog": [
-      "[engine:stderr] [engine-host] cancel reqId=edit-mxc67tbm-xq3q active=edit-mxc67tbm-xq3q",
-      "[engine-host] terminate reqId=edit-mxc67tbm-xq3q",
-      "[engine:stderr] [engine-host] exit reqId=edit-mxc67tbm-xq3q code=1 cancelled=true"
+    "compileLog": [
+      "[compile] taskkill pid=67656 status=0"
     ],
+    "engineHostLog": [],
     "startedCompiling": null,
     "cancel": {
-      "started": true,
-      "stopAppeared": true,
+      "compiling": true,
       "stopped": true,
-      "stoppedBack": true,
       "cancelledText": true,
-      "elapsedMs": 591,
-      "console": "已取消执行",
-      "chips": [
-        "运行当前文件",
-        "动画子集",
-        "语法检查通过",
-        "真实 C++ 编译器就绪"
-      ],
-      "hasError": true
+      "console": "已取消运行",
+      "meta": "真实 g++ compile-mxc6ltu4-6yl3 · 无输入 · 无动画",
+      "hasStopButton": false,
+      "elapsedMs": 776
     },
     "sequence": null,
-    "after": {
-      "rerun": true,
-      "chips": [
-        "运行当前文件",
-        "动画子集",
-        "已录制 5000 步 · 截断 · 无输入",
-        "语法检查通过",
-        "真实 C++ 编译器就绪"
-      ],
-      "meta": "动画 edit-mxc67ttb-iw3p · 无输入 · 5000 步",
-      "hasError": false
-    },
+    "after": null,
     "operations": [
       {
-        "op": "动画运行中点停止",
-        "started": true,
-        "stopAppeared": true,
+        "op": "干净会话取消编译",
+        "compiling": true,
         "stopped": true,
-        "stoppedBack": true,
         "cancelledText": true,
-        "elapsedMs": 591,
-        "console": "已取消执行",
-        "chips": [
-          "运行当前文件",
-          "动画子集",
-          "语法检查通过",
-          "真实 C++ 编译器就绪"
-        ],
-        "hasError": true
-      },
-      {
-        "op": "取消后立刻重跑",
-        "rerun": true,
-        "chips": [
-          "运行当前文件",
-          "动画子集",
-          "已录制 5000 步 · 截断 · 无输入",
-          "语法检查通过",
-          "真实 C++ 编译器就绪"
-        ],
-        "meta": "动画 edit-mxc67ttb-iw3p · 无输入 · 5000 步",
-        "hasError": false
+        "console": "已取消运行",
+        "meta": "真实 g++ compile-mxc6ltu4-6yl3 · 无输入 · 无动画",
+        "hasStopButton": false,
+        "elapsedMs": 776
       }
     ]
   }
