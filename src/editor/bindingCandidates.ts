@@ -59,3 +59,20 @@ export function bindingCandidates(step: Step | null, objects: ReadonlyMap<ObjId,
   }
   return result;
 }
+
+/**
+ * 旧配置可能只存了变量名、没有 bindingId：候选里同名唯一时按名字回退匹配，
+ * 同名多个时返回空串（交给调用方回落），避免静默选中第一个同名候选。
+ */
+export function initialCandidateKey(
+  candidates: BindingCandidate[],
+  saved: { variable: string; variableBindingId?: string } | null,
+): string {
+  if (!saved) return candidates.length === 1 ? candidateKey(candidates[0]) : '';
+  if (saved.variableBindingId) {
+    const exact = candidates.find((item) => item.name === saved.variable && item.bindingId === saved.variableBindingId);
+    if (exact) return candidateKey(exact);
+  }
+  const sameName = candidates.filter((item) => item.name === saved.variable);
+  return sameName.length === 1 ? candidateKey(sameName[0]) : '';
+}

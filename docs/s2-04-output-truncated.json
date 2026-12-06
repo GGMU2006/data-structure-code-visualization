@@ -1,0 +1,34 @@
+{
+  "case": "S2-04 stdout 超过输出字节预算 · s2-04-output-truncated.png",
+  "flow": "outputTruncated",
+  "operations": [
+    {
+      "op": "stdout 截断后的状态条",
+      "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
+      "hasStatus": true,
+      "title": "OUTPUT",
+      "outputLength": 0
+    },
+    {
+      "op": "查看保留输出后",
+      "clicked": true,
+      "title": "OUTPUT · 已保留输出（截断）",
+      "outputLength": 1000000,
+      "backButton": true
+    }
+  ],
+  "before": {
+    "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
+    "hasStatus": true,
+    "title": "OUTPUT",
+    "outputLength": 0
+  },
+  "after": {
+    "clicked": true,
+    "title": "OUTPUT · 已保留输出（截断）",
+    "outputLength": 1000000,
+    "backButton": true
+  },
+  "pass": true,
+  "status": "ok"
+}

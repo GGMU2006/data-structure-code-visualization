@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bindingCandidates, candidateKey, findCandidate } from '@/editor/bindingCandidates';
+import { bindingCandidates, candidateKey, findCandidate, initialCandidateKey } from '@/editor/bindingCandidates';
 import type { Obj, Step } from '@shared/trace';
 
 const obj = (id: number, kind: Obj['kind'], type: string): Obj => ({ id, ver: 1, kind, type, alive: true });
@@ -105,5 +105,21 @@ describe('S2-03 手动绑定候选变量', () => {
     const candidates = bindingCandidates(step, objects);
     expect(candidates.map((item) => candidateKey(item))).toEqual(['g#obj:7', 'g#obj:8']);
     expect(findCandidate(candidates, 'g#obj:8')?.objId).toBe(8);
+  });
+  it('旧配置只存变量名：同名唯一时按名回退，同名多个不猜', () => {
+    const candidates = [
+      { name: 'root', bindingId: 'b1', objId: 1, objKind: 'node', type: 'Node' },
+      { name: 'root', bindingId: 'b5', objId: 2, objKind: 'node', type: 'Node' },
+      { name: 'G', bindingId: 'b2', objId: 3, objKind: 'matrix', type: 'int[4][4]' },
+    ];
+    // 有身份：精确匹配
+    expect(initialCandidateKey(candidates, { variable: 'root', variableBindingId: 'b5' })).toBe('root#b5');
+    // 无身份、同名唯一：按名字回退
+    expect(initialCandidateKey(candidates, { variable: 'G' })).toBe('G#b2');
+    // 无身份、同名多个：不猜，返回空串交给上层回落
+    expect(initialCandidateKey(candidates, { variable: 'root' })).toBe('');
+    // 没有配置：只有一个候选才预选
+    expect(initialCandidateKey([candidates[2]], null)).toBe('G#b2');
+    expect(initialCandidateKey(candidates, null)).toBe('');
   });
 });

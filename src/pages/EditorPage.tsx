@@ -1148,7 +1148,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
           </div>
           <div className={`editor-console${compileOutput ? ' editor-console--compile' : ''}`}>
             <header>
-              <span>{compileOutput ? 'REAL C++ / stdout + stderr' : showFinalOutput ? 'OUTPUT · 完整执行' : 'OUTPUT'}</span>
+              <span>{compileOutput ? 'REAL C++ / stdout + stderr' : showFinalOutput ? (trace?.meta.outputTruncated ? 'OUTPUT · 已保留输出（截断）' : 'OUTPUT · 完整执行') : 'OUTPUT'}</span>
               <div className="editor-console__actions">
                 {(compileOutput || displayOutput) && (
                   <button type="button" className="mini-btn" onClick={() => void copyOutput()}>

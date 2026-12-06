@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { GraphRepresentation } from '@/editor/bindingConfig';
 import type { EditorBindingConfig } from '@/editor/bindingConfig';
-import { candidateKey, findCandidate, type BindingCandidate } from '@/editor/bindingCandidates';
+import { candidateKey, findCandidate, initialCandidateKey, type BindingCandidate } from '@/editor/bindingCandidates';
 import { NeonButton } from '@/components/ui';
 
 /**
@@ -47,7 +47,7 @@ export function BindingForm({
   // 保存/清除配置后（saved 变化）表单字段要跟着配置走，否则会显示上一次的草稿
   useEffect(() => {
     setKind(saved?.kind ?? 'graph');
-    setVariableKey(saved ? `${saved.variable}#${saved.variableBindingId ?? ''}` : '');
+    setVariableKey(initialCandidateKey(candidates, saved));
     setRepresentation(saved?.representation ?? 'matrix');
     setN(saved?.n !== undefined ? String(saved.n) : defaultN !== undefined ? String(defaultN) : '');
     setDirected(saved?.directed ?? false);

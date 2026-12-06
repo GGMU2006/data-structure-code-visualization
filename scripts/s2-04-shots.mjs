@@ -19,13 +19,21 @@ const outDir = path.join(root, 'docs');
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s2-04-'));
 const profileDir = path.join(os.tmpdir(), `codeverse-s2-04-${process.pid}`);
 
-/** 5000 次循环、每次一步写入 → 超过编辑器 6000 步录制预算，但执行会正常结束。 */
+
+/** 5000 次循环、每次一步写入 → 超过编辑器动画录制预算，但执行会正常结束。 */
 const longProgram = `#include <iostream>
 using namespace std;
 int main(){
   int sum = 0;
   for (int i = 1; i <= 5000; i++) { sum += i; }
   cout << sum << endl;
+}`;
+
+/** 每次循环输出 2000 字节、1000 次 = 2MB：只有 stdout 超预算，录制步数远低于 5000。 */
+const noisyProgram = `#include <stdio.h>
+int main(){
+  for (int i = 0; i < 1000; i++) printf("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+  return 0;
 }`;
 
 const CASES = [
@@ -35,6 +43,13 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'truncated',
     project: { name: 'S2-04 录制预算', source: longProgram },
+  },
+  {
+    file: 's2-04-output-truncated.png',
+    label: 'S2-04 stdout 超过输出字节预算',
+    query: 'route=editor&autorun=1',
+    flow: 'outputTruncated',
+    project: { name: 'S2-04 输出预算', source: noisyProgram },
   },
 ];
 
@@ -65,6 +80,37 @@ const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\\s+/g
 
 const run = async () => {
   await wait(800);
+  if (config.flow === 'outputTruncated') {
+    await waitFor(() => /输出截断/.test(statusText()), 30000);
+    await wait(600);
+    record.before = {
+      text: statusText(),
+      hasStatus: Boolean(q('.trace-status')),
+      title: consoleTitle(),
+      outputLength: consoleText().length,
+    };
+    log('stdout 截断后的状态条', record.before);
+    const clicked = clickButton(/查看保留输出/);
+    await wait(800);
+    record.after = {
+      clicked,
+      title: consoleTitle(),
+      outputLength: consoleText().length,
+      backButton: qa('button').some((item) => item.textContent.trim() === '返回逐步输出'),
+    };
+    log('查看保留输出后', record.after);
+    record.pass =
+      /轨迹截断/.test(record.before.text) &&
+      /输出字节预算/.test(record.before.text) &&
+      /stdout 也已截断/.test(record.before.text) &&
+      clicked &&
+      record.after.title.includes('已保留输出（截断）') &&
+      record.after.outputLength === 1000000 &&
+      record.after.backButton;
+    record.status = record.pass ? 'ok' : 'missing';
+    return record;
+  }
+
   await waitFor(() => Boolean(q('.trace-status')) || Boolean(q('.playerbar__timeline input[type="range"]')), 25000);
   await wait(1200);
   record.before = {

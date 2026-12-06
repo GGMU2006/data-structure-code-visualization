@@ -3,7 +3,7 @@
     "file": "s2-04-truncated.png",
     "flow": "truncated",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-04-68176",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-04-69592",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
       "hasStatus": true,
@@ -31,6 +31,34 @@
         "toggled": true,
         "title": "OUTPUT · 完整执行",
         "output": "12502500",
+        "backButton": true
+      }
+    ]
+  },
+  {
+    "file": "s2-04-output-truncated.png",
+    "flow": "outputTruncated",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-04-69592",
+    "statusLine": {
+      "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
+      "hasStatus": true,
+      "title": "OUTPUT",
+      "outputLength": 0
+    },
+    "operations": [
+      {
+        "op": "stdout 截断后的状态条",
+        "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
+        "hasStatus": true,
+        "title": "OUTPUT",
+        "outputLength": 0
+      },
+      {
+        "op": "查看保留输出后",
+        "clicked": true,
+        "title": "OUTPUT · 已保留输出（截断）",
+        "outputLength": 1000000,
         "backButton": true
       }
     ]
