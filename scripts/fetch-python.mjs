@@ -184,7 +184,8 @@ async function main() {
   }
 
   fs.mkdirSync(baseDir, { recursive: true });
-  const zipPath = path.join(os.tmpdir(), `${ZIP_NAME}.${process.pid}.download`);
+  const zipPath = path.join(path.resolve(import.meta.dirname, '..', '..', '_codeverse-deps'), `${ZIP_NAME}.${process.pid}.download`);
+fs.mkdirSync(path.dirname(zipPath), { recursive: true });
   try {
     log(`下载 ${ZIP_URL}`);
     const { size, sha256 } = await download(ZIP_URL, zipPath);

@@ -52,6 +52,8 @@ export function BindingForm({
 
   // 保存/清除配置后（saved 变化）表单字段要跟着配置走，否则会显示上一次的草稿
   useEffect(() => {
+    // 换工程/换配置后重置“手选”状态：新配置的候选由 initialCandidateKey 重新决定
+    touchedRef.current = false;
     setKind(saved?.kind ?? 'graph');
     setRepresentation(saved?.representation ?? 'matrix');
     setN(saved?.n !== undefined ? String(saved.n) : defaultN !== undefined ? String(defaultN) : '');

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +9,7 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const electron = require('electron');
 const port = 9531;
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'codeverse-variant-e2e-'));
+const { profileDir: profile } = makeRunDirs('variant-e2e');
 const env = { ...process.env, NODE_ENV: 'production' };
 delete env.ELECTRON_RUN_AS_NODE;
 const child = spawn(electron, ['.', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`], {

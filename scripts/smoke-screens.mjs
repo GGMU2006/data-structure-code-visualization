@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,8 +10,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs', 'screenshots');
 fs.mkdirSync(outDir, { recursive: true });
-const smokeProfile = path.join(os.tmpdir(), `codeverse-smoke-${process.pid}`);
-fs.mkdirSync(smokeProfile, { recursive: true });
+const { profileDir: smokeProfile } = makeRunDirs('smoke-screens');
 
 /** 截图清单：query 通过 ?route=… 深链；wait 为渲染后的等待毫秒（引擎运行需要时间） */
 const SHOTS = [

@@ -3,7 +3,7 @@
     "file": "s2-04-truncated.png",
     "flow": "truncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-70276",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-57636",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
       "hasStatus": true,
@@ -39,7 +39,7 @@
     "file": "s2-04-output-truncated.png",
     "flow": "outputTruncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-70276",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-57636",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
       "hasStatus": true,

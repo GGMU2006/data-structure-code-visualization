@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { makeRunDirs } from './_evidenceTmp.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +10,7 @@ const root = path.resolve(import.meta.dirname, '..');
 process.chdir(root);
 
 const label = process.env.CODEVERSE_TEST_LABEL?.trim() || '1.1.01-test';
-const profile = process.env.CODEVERSE_USER_DATA_DIR?.trim() || path.join(os.tmpdir(), 'codeverse-test-preview');
+const profile = process.env.CODEVERSE_USER_DATA_DIR?.trim() || makeRunDirs('test-preview').profileDir;
 fs.mkdirSync(profile, { recursive: true });
 
 console.log(`[test-preview] 构建 ${label} ...`);
