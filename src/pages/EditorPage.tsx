@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PanelSpec } from '@shared/scene';
 import type { Trace } from '@shared/trace';
 import { createTraceView, outputAt } from '@shared/trace';
@@ -871,8 +871,11 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const capability = project.language === 'cpp' ? analyzeCppProject(project.files, runFile?.id) : { mode: 'animate' as const, features: [] };
   const usesRealCompiler = capability.mode === 'real';
   const modeChip = describeModeChip(capability, cxxReady, project.language);
-  /** 输出区当前显示的是哪一份结果：编译输出优先，否则是动画轨迹的归属 */
-  const resultMeta = compileOutput ? compileMeta : traceMeta;
+  /**
+   * 输出区当前显示的是哪一份结果：编译输出优先，否则是动画轨迹的归属。
+   * 编译进行中不显示（此时 compileOutput 只是“正在调用 g++…”占位，取上一次 compileMeta 会误标）。
+   */
+  const resultMeta = compileOutput ? (compileBusy ? null : compileMeta) : traceMeta;
   const dismissEditorGuide = () => {
     setShowEditorGuide(false);
     try {
@@ -908,8 +911,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             </Chip>
             {stale && <Chip tone="amber">{staleReason ?? '结果已过期'} · 请重新运行</Chip>}
             {!stale && trace && (
-              <Chip tone="green">
-                已生成 {trace.steps.length} 步轨迹
+              <Chip tone={trace.meta.truncated ? 'amber' : 'green'}>
+                {trace.meta.truncated ? '已录制' : '已生成'} {trace.steps.length} 步{trace.meta.truncated ? ' · 截断' : '轨迹'}
                 {lastRunInput !== null && lastRunInput === '' ? ' · 无输入' : ''}
               </Chip>
             )}

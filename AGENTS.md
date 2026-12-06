@@ -1,4 +1,4 @@
-# AGENTS.md — CodeVerse 仓库工作约定
+﻿# AGENTS.md — CodeVerse 仓库工作约定
 
 面向在本仓库工作的 AI/自动化代理。人类贡献者可参考，但不强制。
 
@@ -31,7 +31,7 @@
 
 ## 文档地图
 
-- 阶段状态：`docs/1.4/S1-STATUS.md`、`docs/1.4/S2-STATUS.md`。
+- 阶段状态：`docs/1.4/S1-STATUS.md`、`docs/1.4/S2-STATUS.md`、`docs/1.4/S2-UNVERIFIED.md`（S2 未取证登记表，总验收逐条关闭或豁免）。
 - 清单/矩阵：`docs/1.4/S1-CHECKLIST.md`、`docs/1.4/SUPPORT-MATRIX-1.4.md`。
 - 验收框架与发布说明：`docs/1.4/ACCEPTANCE-S1-S3.md`、`docs/1.4/RELEASE-NOTES-1.4.0.md`。
 - 修复/补证记录：`docs/1.4/S1-RECHECK-FIXES-2026-12-05.md`、`docs/1.4/S1-EVIDENCE-SUPPLEMENT-2026-12-06.md`。

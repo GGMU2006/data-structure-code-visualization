@@ -1,0 +1,38 @@
+[
+  {
+    "file": "s2-04-truncated.png",
+    "flow": "truncated",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-04-67052",
+    "statusLine": {
+      "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
+      "hasStatus": true,
+      "recorded": "已录制 5000 步 · 最后录制步 #4999",
+      "title": "OUTPUT",
+      "output": ""
+    },
+    "afterToggle": {
+      "toggled": true,
+      "title": "OUTPUT · 完整执行",
+      "output": "12502500",
+      "backButton": true
+    },
+    "operations": [
+      {
+        "op": "截断后的状态条与输出标题",
+        "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
+        "hasStatus": true,
+        "recorded": "已录制 5000 步 · 最后录制步 #4999",
+        "title": "OUTPUT",
+        "output": ""
+      },
+      {
+        "op": "查看完整输出后",
+        "toggled": true,
+        "title": "OUTPUT · 完整执行",
+        "output": "12502500",
+        "backButton": true
+      }
+    ]
+  }
+]

@@ -28,6 +28,10 @@ export function TraceStatus({
           ? `动画只录制了部分步骤（${reason}），${completed ? '完整执行已结束' : '执行未结束'}。`
           : `程序执行没有走到结束（${reason}）。`}
       </span>
+      <span className="trace-status__recorded mono">
+        已录制 {trace.steps.length} 步
+        {trace.steps.length > 0 ? ` · 最后录制步 #${trace.steps.length - 1}` : ''}
+      </span>
       {trace.output !== undefined && (
         <button type="button" className="mini-btn" onClick={onToggleFinal}>
           {showFinal ? '返回逐步输出' : '查看完整输出'}

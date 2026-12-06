@@ -3185,6 +3185,13 @@ body.is-resizing {
   letter-spacing: 0.08em;
 }
 
+/* S2-04：截断状态里的“已录制 N 步 · 最后录制步 #k” */
+.trace-status__recorded {
+  flex: none;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
 .trace-status--incomplete {
   border-bottom-color: color-mix(in srgb, var(--danger) 35%, var(--line));
   background: color-mix(in srgb, var(--danger) 7%, var(--bg-2));
