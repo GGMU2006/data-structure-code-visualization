@@ -32,6 +32,13 @@ int main(){
   return 0;
 }`;
 
+/** 慢动画程序：约 19 万次写入，运行窗口足够点“停止”。 */
+const slowProgram = `int a[100];
+int main(){
+  for (int i = 0; i < 190000; i++) { a[i % 100] = i; }
+  return 0;
+}`;
+
 /** 编译必然失败的源码：用于“失败后再跑” */
 const brokenProgram = `#include <iostream>
 using namespace std;
@@ -87,6 +94,13 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'failThenRerun',
     project: { name: 'S2-05 失败后重跑', source: brokenProgram },
+  },
+  {
+    file: 's2-05-cancel-animation.png',
+    label: 'S2-05 动画运行中取消后重跑',
+    query: 'route=editor&autorun=1',
+    flow: 'cancelAnimation',
+    project: { name: 'S2-05 动画取消', source: slowProgram },
   },
 ];
 
@@ -162,6 +176,41 @@ const run = async () => {
         : 'missing';
     return record;
   }
+  if (config.flow === 'cancelAnimation') {
+    // 慢动画：点运行后等“停止”按钮出现，再取消；随后立刻重跑，旧结果不能覆盖新结果
+    const started = clickButton(/^运行$/);
+    const stopAppeared = await waitFor(
+      () => qa('button').some((item) => item.textContent.trim() === '停止'),
+      8000,
+      60,
+    );
+    const cancelAt = Date.now();
+    const stopped = stopAppeared && clickButton(/^停止$/);
+    const stoppedBack = await waitFor(() => !qa('button').some((item) => item.textContent.trim() === '停止'), 12000, 100);
+    await wait(500);
+    record.cancel = {
+      started,
+      stopAppeared,
+      stopped,
+      stoppedBack,
+      elapsedMs: Date.now() - cancelAt,
+      console: consoleText().slice(0, 160),
+      chips: chips(),
+      hasError: Boolean(q('.editor-console__errorline')),
+    };
+    log('动画运行中点停止', record.cancel);
+    const rerun = clickButton(/^运行$/);
+    await waitFor(() => runCountChips().length > 0, 25000);
+    await wait(1200);
+    record.after = { rerun, chips: chips(), meta: metaText(), hasError: Boolean(q('.editor-console__errorline')) };
+    log('取消后立刻重跑', record.after);
+    record.status =
+      started && stopAppeared && stopped && stoppedBack && rerun && runCountChips().length > 0 && /步/.test(record.after.meta)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'cancelThenTemplate') {
     // 取消编译后立刻换模板工程再运行：旧任务不能污染新结果
     if (!clickButton(/^编译运行$/)) {

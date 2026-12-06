@@ -1,5 +1,6 @@
 {
   "round": 9,
+  "mode": "compilePhase",
   "operations": [
     {
       "op": "本轮结果",
@@ -7,8 +8,8 @@
       "started": true,
       "stopped": true,
       "finished": true,
-      "elapsedMs": 916,
-      "console": "已取消运行"
+      "elapsedMs": 923,
+      "console": "已取消编译/运行"
     }
   ],
   "roundResult": {
@@ -16,8 +17,8 @@
     "started": true,
     "stopped": true,
     "finished": true,
-    "elapsedMs": 916,
-    "console": "已取消运行"
+    "elapsedMs": 923,
+    "console": "已取消编译/运行"
   },
   "status": "ok"
 }

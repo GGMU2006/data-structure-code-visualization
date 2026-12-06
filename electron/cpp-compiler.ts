@@ -203,22 +203,22 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
       error: `无法创建编译临时目录（${caught instanceof Error ? caught.message : String(caught)}）`,
     };
   }
-  // 注册活跃编译 reqId：放在临时目录创建成功之后，保证任何提前返回都不会漏清
-  if (reqId) knownCompiles.add(reqId);
   const root = path.join(tmp, 'src');
-  fs.mkdirSync(root, { recursive: true });
-  for (const file of files) {
-    const target = path.join(root, file.path.replace(/^[\\/]+/, ''));
-    if (!target.startsWith(root)) continue;
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, file.source, 'utf8');
-  }
   const entryFile = files.find((file) => file.id === entry) ?? files[0];
   const entryPath = path.join(root, entryFile.path);
   const exePath = path.join(tmp, process.platform === 'win32' ? 'program.exe' : 'program');
   const compiler = candidateCompilers()[0];
 
   try {
+    // 注册活跃编译 reqId 与写源文件都放进 try：任何 FS 异常都会走 finally 清理，不会漏 knownCompiles
+    if (reqId) knownCompiles.add(reqId);
+    fs.mkdirSync(root, { recursive: true });
+    for (const file of files) {
+      const target = path.join(root, file.path.replace(/^[\\/]+/, ''));
+      if (!target.startsWith(root)) continue;
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, file.source, 'utf8');
+    }
     const commonArgs = ['-std=c++17', '-O0', '-pipe', '-fdiagnostics-color=never', '-fno-diagnostics-show-caret'];
     const compileArgs =
       request.mode === 'check'

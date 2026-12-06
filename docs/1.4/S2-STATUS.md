@@ -371,20 +371,21 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
 | `docs/s2-05-double-run.png` | 连续两次点「运行」（每次等按钮恢复后立刻再点）：最终只有一份轨迹（`metas=1`）、11 步、无错误；进程表无残留 |
 | `docs/s2-05-cancel-then-run.png` | 编译运行中取消（`已取消运行`）→ 立刻载入模板工程「C++：iostream 冒泡排序」并运行：138 步轨迹、无错误、进程 0/0 —— 旧任务没污染新结果 |
 | `docs/s2-05-fail-then-rerun.png` | 先让真实编译失败（`main.cpp:5:11 error: expected primary-expression before ';' token`）→ 载入模板并运行：138 步、无错误 |
-| `docs/s2-05-rounds-summary.json` + `s2-05-rounds.png` | **10 轮**独立进程的“编译运行→取消”：每轮 `taskkill status=0`、取消耗时 807–927ms、进程表 before/after 均 0/0，10/10 通过 |
+| `docs/s2-05-rounds-summary.json` + `s2-05-rounds.png` | **10 轮**独立进程：前 7 轮程序阶段取消、后 3 轮编译阶段取消；每轮 `taskkill status=0`、耗时 811–923ms、程序/g++/engine-host 进程 before/after 全 0，10/10 通过 |
+| `docs/s2-05-cancel-animation.png` | 慢动画程序（19 万次写入）运行中点「停止」：停止按钮出现→点击→609ms 后回到可运行态，随后重跑得到 5000 步轨迹；<br>**说明**：首次运行太快，取消生效前已录制完（未捕获取消文案），此例只证明“运行中可点停止且重跑正常” |
 
 
-`docs/s2-05-shots-summary.json` 记录五例的取消耗时、主进程 `[compile]` 日志（含 taskkill 结果）、进程计数与轨迹归属；`docs/s2-05-rounds-summary.json` 记录 10 轮压力观察的逐轮明细。
+`docs/s2-05-shots-summary.json` 记录六例的取消耗时、主进程 `[compile]` 日志（含 taskkill 结果）、进程计数与轨迹归属；`docs/s2-05-rounds-summary.json` 记录 10 轮压力观察的逐轮明细（含 mode 与 engine-host 计数）。
 
 ### 12.3 未覆盖 / 限制
 
 - 五类场景已覆盖：程序阶段取消、编译阶段取消、取消后换工程运行、连续两次运行、失败后再跑；
-  10 轮压力观察已完成（10/10，逐轮 taskkill 与进程核对）。
+- 动画（解释器）任务太快（5000 步 <1s），`s2-05-cancel-animation` 只覆盖“运行中点停止 + 重跑正常”，没有捕获取消文案；<br>  已登记 `S2-UNVERIFIED.md` U6（需更慢夹具或可配执行预算后补图，或书面豁免）。
 - 动画（解释器）任务本身很快（11 步 < 1s），未做“动画运行中取消”的 UI 证据，改用连续两次运行验证旧结果不覆盖。
 - 默认编译临时目录仍可能是 C:（`os.tmpdir()`），可用 `CODEVERSE_COMPILE_TMP` 改到其它盘；每轮 finally 清理。
 
 ### 12.4 结论
 
-S2-05 第三增量：program/编译两阶段取消耗时 970–980ms（10 轮 807–927ms），取消后换工程、失败后再跑、连续两次运行均健康；
+S2-05 第四增量：六例 UI 证据（含动画点停止）+ 10 轮混合模式压力观察（7 程序阶段 / 3 编译阶段）全部通过；
 复核 P3（marker 泄漏、异步 taskkill 兜底、超时杀树、knownCompiles 早返回、输出超限重复 kill）已修。
 剩余：动画运行中取消的 UI 证据（受程序太快限制），S2-05 随 S2 一并验收。

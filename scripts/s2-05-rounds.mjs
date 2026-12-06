@@ -29,6 +29,15 @@ int main(){
   return 0;
 }`;
 
+/** 编译阶段取消用的大源码：g++ 解析需要 1s 以上 */
+const bigSource = [
+  ...Array.from({ length: 6000 }, (_, index) => `int f${index}(int x){ return x + ${index}; }`),
+  'int main(){ int s = 0;',
+  ...Array.from({ length: 60 }, (_, index) => `  s += f${index * 100}(1);`),
+  '  return s;',
+  '}',
+].join('\n');
+
 const countProcess = (name) => {
   const result = spawnSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/NH'], { encoding: 'utf8', windowsHide: true });
   const text = `${result.stdout ?? ''}${result.stderr ?? ''}`;
@@ -37,11 +46,25 @@ const countProcess = (name) => {
   return (text.match(new RegExp(escaped, 'gi')) ?? []).length;
 };
 
-const RENDERER_SCRIPT = (round) => `
+/** 统计 Electron utility 进程里的 engine-host 数量（提示词要求观察 worker 是否退出） */
+const countEngineHost = () => {
+  const result = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      "Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -match 'engine-host' } | Measure-Object | Select-Object -ExpandProperty Count",
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  return Number(String(result.stdout ?? '').trim()) || 0;
+};
+
+const RENDERER_SCRIPT = (round, mode) => `
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const q = (selector) => document.querySelector(selector);
 const qa = (selector) => Array.from(document.querySelectorAll(selector));
-const record = { round: ${round}, operations: [] };
+const record = { round: ${round}, mode: "${mode}", operations: [] };
 const log = (text, extra) => record.operations.push(extra === undefined ? text : { op: text, ...extra });
 const waitFor = async (predicate, timeout = 20000, interval = 100) => {
   const started = Date.now();
@@ -63,7 +86,7 @@ const run = async () => {
   await wait(900);
   const clicked = clickButton(/^编译运行$/);
   const started = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
-  await wait(700);
+  await wait(${mode === 'compilePhase' ? 400 : 700});
   const cancelAt = Date.now();
   const stopped = clickButton(/^停止$/);
   const finished = await waitFor(() => !/正在调用 g\\+\\+/.test(consoleText()), 15000);
@@ -84,12 +107,12 @@ const run = async () => {
 return run();
 `;
 
-const storagePayload = () => {
+const storagePayload = (mode) => {
   const project = {
     name: 'S2-05 十轮观察',
     language: 'cpp',
     entryId: 'main.cpp',
-    files: [{ id: 'main.cpp', path: 'main.cpp', source: loopProgram }],
+    files: [{ id: 'main.cpp', path: 'main.cpp', source: mode === 'compilePhase' ? bigSource : loopProgram }],
     stdin: '',
   };
   return {
@@ -108,14 +131,15 @@ const storagePayload = () => {
 const rounds = [];
 let failures = 0;
 for (let round = 1; round <= ROUNDS; round += 1) {
+  const mode = round > ROUNDS - 3 ? 'compilePhase' : 'programPhase';
   const out = path.join(outDir, round === ROUNDS ? 's2-05-rounds.png' : `s2-05-round-${round}.png`);
   const recordPath = out.replace(/\.png$/i, '.json');
   fs.rmSync(recordPath, { force: true });
   const payloadPath = path.join(workDir, 'round.storage.json');
-  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(), null, 2));
+  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(mode), null, 2));
   const scriptPath = path.join(workDir, `round-${round}.script.js`);
-  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(round));
-  const before = { program: countProcess('program.exe'), cpp: countProcess('g++.exe') };
+  fs.writeFileSync(scriptPath, RENDERER_SCRIPT(round, mode));
+  const before = { program: countProcess('program.exe'), cpp: countProcess('g++.exe'), engineHost: countEngineHost() };
   const env = { ...process.env, NODE_ENV: 'production', CODEVERSE_COMPILE_TMP: workDir };
   delete env.ELECTRON_RUN_AS_NODE;
   const result = spawnSync(
@@ -134,8 +158,9 @@ for (let round = 1; round <= ROUNDS; round += 1) {
   );
   const mainOut = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   const compileLog = mainOut.split(/\r?\n/).filter((line) => line.includes('[compile]'));
+  if (process.env.S2_05_DEBUG === '1') console.log(mainOut.slice(-3000));
   await new Promise((resolve) => setTimeout(resolve, 800));
-  const after = { program: countProcess('program.exe'), cpp: countProcess('g++.exe') };
+  const after = { program: countProcess('program.exe'), cpp: countProcess('g++.exe'), engineHost: countEngineHost() };
   const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
   const ok =
     result.status === 0 &&
@@ -143,18 +168,20 @@ for (let round = 1; round <= ROUNDS; round += 1) {
     compileLog.some((line) => /taskkill pid=\d+ status=0/.test(line)) &&
     after.program === 0;
   if (!ok) failures += 1;
-  console.log(
-    `[s2-05-rounds] 第 ${round}/${ROUNDS} 轮 ${ok ? 'ok' : 'FAIL'} elapsed=${record?.roundResult?.elapsedMs ?? '-'}ms ` +
-      `before=${before.program}/${before.cpp} after=${after.program}/${after.cpp} log=${compileLog.join('|') || '(none)'}`,
-  );
   rounds.push({
     round,
+    mode,
     ok,
     exit: result.status,
     record: record?.roundResult ?? null,
     compileLog,
     processes: { before, after },
   });
+  console.log(
+    `[s2-05-rounds] 第 ${round}/${ROUNDS} 轮(${mode}) ${ok ? 'ok' : 'FAIL'} elapsed=${record?.roundResult?.elapsedMs ?? '-'}ms ` +
+      `before=${before.program}/${before.cpp}/engine:${before.engineHost} after=${after.program}/${after.cpp}/engine:${after.engineHost} ` +
+      `log=${compileLog.join('|') || '(none)'}`,
+  );
 }
 
 const summaryPath = path.join(outDir, 's2-05-rounds-summary.json');
@@ -177,4 +204,3 @@ if (failures > 0) {
   console.error(`[s2-05-rounds] ${failures} 轮未达到预期`);
   process.exit(1);
 }
-console.log(`[s2-05-rounds] 全部 ${ROUNDS} 轮通过`);

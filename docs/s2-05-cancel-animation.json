@@ -1,0 +1,65 @@
+{
+  "case": "S2-05 动画运行中取消后重跑 · s2-05-cancel-animation.png",
+  "flow": "cancelAnimation",
+  "operations": [
+    {
+      "op": "动画运行中点停止",
+      "started": true,
+      "stopAppeared": true,
+      "stopped": true,
+      "stoppedBack": true,
+      "elapsedMs": 601,
+      "console": "",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已录制 5000 步 · 截断 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "hasError": false
+    },
+    {
+      "op": "取消后立刻重跑",
+      "rerun": true,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已录制 5000 步 · 截断 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "meta": "动画 edit-mxc5bsr2-3z5z · 无输入 · 5000 步",
+      "hasError": false
+    }
+  ],
+  "cancel": {
+    "started": true,
+    "stopAppeared": true,
+    "stopped": true,
+    "stoppedBack": true,
+    "elapsedMs": 601,
+    "console": "",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已录制 5000 步 · 截断 · 无输入",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "hasError": false
+  },
+  "after": {
+    "rerun": true,
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已录制 5000 步 · 截断 · 无输入",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "meta": "动画 edit-mxc5bsr2-3z5z · 无输入 · 5000 步",
+    "hasError": false
+  },
+  "status": "ok"
+}

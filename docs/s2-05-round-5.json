@@ -1,5 +1,6 @@
 {
   "round": 5,
+  "mode": "programPhase",
   "operations": [
     {
       "op": "本轮结果",
@@ -7,7 +8,7 @@
       "started": true,
       "stopped": true,
       "finished": true,
-      "elapsedMs": 919,
+      "elapsedMs": 911,
       "console": "已取消运行"
     }
   ],
@@ -16,7 +17,7 @@
     "started": true,
     "stopped": true,
     "finished": true,
-    "elapsedMs": 919,
+    "elapsedMs": 911,
     "console": "已取消运行"
   },
   "status": "ok"
