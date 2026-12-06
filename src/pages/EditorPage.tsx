@@ -32,6 +32,7 @@ import { PlayerBar } from '@/player/PlayerBar';
 import { buildKeyframes } from '@/player/keyframes';
 import { usePlayer } from '@/player/usePlayer';
 import { describeRunResult, describeStaleReason, type RunResultMeta } from '@/editor/runResult';
+import { describeModeChip, noToolchainMessage } from '@/editor/runMode';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
@@ -330,7 +331,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         setSourceStale(false);
         setLastRunInput(null);
         if (!cxxReady) {
-          setError(`${entryCapability.reason ?? '这段代码需要真实编译器'}；请安装 g++ 后用「编译运行」。`);
+          setError(noToolchainMessage(entryCapability.reason));
           return;
         }
         setError(`${entryCapability.reason ?? '这段代码需要真实编译器'} 已改用真实 g++ 编译运行。`);
@@ -848,6 +849,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const note = debugNote ?? step?.explain?.note;
   const capability = project.language === 'cpp' ? analyzeCppProject(project.files, runFile?.id) : { mode: 'animate' as const, features: [] };
   const usesRealCompiler = capability.mode === 'real';
+  const modeChip = describeModeChip(capability, cxxReady, project.language);
   /** 输出区当前显示的是哪一份结果：编译输出优先，否则是动画轨迹的归属 */
   const resultMeta = compileOutput ? compileMeta : traceMeta;
   const dismissEditorGuide = () => {
@@ -880,17 +882,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             >
               {runTarget.fallbackReason ? '当前文件无 main · 运行入口' : runIsCurrent ? '运行当前文件' : '运行入口文件'}
             </Chip>
-            <Chip
-              tone={usesRealCompiler ? (cxxReady ? 'amber' : 'rose') : 'cyan'}
-              title={
-                usesRealCompiler
-                  ? capability.reason ?? '这段代码需要真实 g++ 编译。'
-                  : capability.limitations?.length
-                    ? `当前按保守静态分类走动画子集：${capability.limitations.join('；')}`
-                    : '当前代码在动画子集内，运行时生成逐行轨迹。'
-              }
-            >
-              {project.language === 'python' ? 'Python 跟踪' : usesRealCompiler ? (cxxReady ? '真实 g++ · 无动画' : '需要 g++') : '动画子集'}
+            <Chip tone={modeChip.tone} title={modeChip.title}>
+              {modeChip.label}
             </Chip>
             {stale && <Chip tone="amber">{staleReason ?? '结果已过期'} · 请重新运行</Chip>}
             {!stale && trace && (
