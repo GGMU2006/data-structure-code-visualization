@@ -1,0 +1,39 @@
+{
+  "case": "S2-05 取消后换工程并运行 · s2-05-cancel-then-run.png",
+  "flow": "cancelThenTemplate",
+  "operations": [
+    {
+      "op": "取消后换工程并运行",
+      "ran": true,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 138 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "meta": "动画 edit-mxc4t7iw-1i76 · 无输入 · 138 步",
+      "console": "",
+      "hasError": false
+    }
+  ],
+  "cancelled": {
+    "compiling": true,
+    "stopped": true,
+    "console": "已取消运行"
+  },
+  "after": {
+    "ran": true,
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 138 步轨迹 · 无输入",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "meta": "动画 edit-mxc4t7iw-1i76 · 无输入 · 138 步",
+    "console": "",
+    "hasError": false
+  },
+  "status": "ok"
+}

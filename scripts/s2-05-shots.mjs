@@ -32,6 +32,15 @@ int main(){
   return 0;
 }`;
 
+/** 编译必然失败的源码：用于“失败后再跑” */
+const brokenProgram = `#include <iostream>
+using namespace std;
+class Broken { public: int v; };
+int main(){
+  int a = ;
+  cout << a << endl;
+}`;
+
 /** 6000 个函数的大源码：g++ -O0 解析需要 1s 以上，便于在“编译阶段”点取消。 */
 const bigSource = [
   ...Array.from({ length: 6000 }, (_, index) => `int f${index}(int x){ return x + ${index}; }`),
@@ -41,7 +50,8 @@ const bigSource = [
   '}',
 ].join('\n');
 
-const CASES = [  {
+const CASES = [
+  {
     file: 's2-05-cancel-compile.png',
     label: 'S2-05 编译运行中取消（子进程终止）',
     query: 'route=editor&autorun=1',
@@ -63,6 +73,20 @@ const CASES = [  {
     flow: 'cancelCompilePhase',
     click: '编译运行',
     project: { name: 'S2-05 取消 g++', source: bigSource },
+  },
+  {
+    file: 's2-05-cancel-then-run.png',
+    label: 'S2-05 取消后换工程并运行',
+    query: 'route=editor&autorun=1',
+    flow: 'cancelThenTemplate',
+    project: { name: 'S2-05 取消换工程', source: loopProgram },
+  },
+  {
+    file: 's2-05-fail-then-rerun.png',
+    label: 'S2-05 编译失败后再运行',
+    query: 'route=editor&autorun=1',
+    flow: 'failThenRerun',
+    project: { name: 'S2-05 失败后重跑', source: brokenProgram },
   },
 ];
 
@@ -94,6 +118,15 @@ const clickButton = (pattern) => {
   button.click();
   return true;
 };
+const setSelect = (selector, value) => {
+  const el = q(selector);
+  if (!el) return false;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+  setter.call(el, value);
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+};
+
 const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '';
 const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
 const metaText = () => q('.editor-console__meta')?.textContent?.trim() ?? '';
@@ -129,6 +162,69 @@ const run = async () => {
         : 'missing';
     return record;
   }
+  if (config.flow === 'cancelThenTemplate') {
+    // 取消编译后立刻换模板工程再运行：旧任务不能污染新结果
+    if (!clickButton(/^编译运行$/)) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const compiling = await waitFor(() => /正在调用 g\\+\\+/.test(consoleText()), 20000);
+    await wait(1200);
+    const stopped = clickButton(/^停止$/);
+    await waitFor(() => !/正在调用 g\\+\\+/.test(consoleText()), 15000);
+    await wait(400);
+    record.cancelled = { compiling, stopped, console: consoleText().slice(0, 120) };
+    // 换到模板工程（cpp-sort）并运行
+    setSelect('select[aria-label="载入示例模板"]', 'cpp-sort');
+    await wait(1200);
+    const ran = clickButton(/^运行$/);
+    await waitFor(() => runCountChips().length > 0, 25000);
+    await wait(1500);
+    record.after = {
+      ran,
+      chips: chips(),
+      meta: metaText(),
+      console: consoleText().slice(0, 120),
+      hasError: Boolean(q('.editor-console__errorline')),
+    };
+    log('取消后换工程并运行', record.after);
+    record.status =
+      compiling && stopped && ran && runCountChips().length > 0 && /步/.test(record.after.meta) && !record.after.hasError
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'failThenRerun') {
+    // 先让真实编译失败，再换模板运行，确认失败不会一直卡住结果
+    if (!clickButton(/^编译运行$/)) {
+      log('找不到编译运行按钮');
+      record.status = 'missing';
+      return record;
+    }
+    const failed = await waitFor(() => /编译失败/.test(consoleText()), 25000);
+    await wait(600);
+    record.failure = { failed, console: consoleText().slice(0, 160) };
+    setSelect('select[aria-label="载入示例模板"]', 'cpp-sort');
+    await wait(1200);
+    const ran = clickButton(/^运行$/);
+    await waitFor(() => runCountChips().length > 0, 25000);
+    await wait(1500);
+    record.after = {
+      ran,
+      chips: chips(),
+      meta: metaText(),
+      hasError: Boolean(q('.editor-console__errorline')),
+    };
+    log('失败后再运行', { failure: record.failure, after: record.after });
+    record.status =
+      failed && ran && runCountChips().length > 0 && /步/.test(record.after.meta) && !record.after.hasError
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
 
   if (config.flow === 'cancelCompile') {
     if (!clickButton(new RegExp('^' + config.click + '$'))) {

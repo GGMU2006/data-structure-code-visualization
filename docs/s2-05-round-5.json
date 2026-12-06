@@ -1,0 +1,23 @@
+{
+  "round": 5,
+  "operations": [
+    {
+      "op": "本轮结果",
+      "clicked": true,
+      "started": true,
+      "stopped": true,
+      "finished": true,
+      "elapsedMs": 919,
+      "console": "已取消运行"
+    }
+  ],
+  "roundResult": {
+    "clicked": true,
+    "started": true,
+    "stopped": true,
+    "finished": true,
+    "elapsedMs": 919,
+    "console": "已取消运行"
+  },
+  "status": "ok"
+}

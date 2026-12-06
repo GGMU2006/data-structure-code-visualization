@@ -369,18 +369,22 @@ UI 覆盖步数预算与 stdout 预算两种截断，其余（轨迹字节预算
 | `docs/s2-05-cancel-compile.png` | 死循环程序（先输出一行再 `while(1)`）编译运行中，脚本等 1.5s 后点「停止」：<br>主进程日志 `[compile] taskkill pid=… status=0`，取消耗时 **985ms**（未等 8s 超时），输出区显示「已取消运行」；<br>退出后 `tasklist` 查 `program.exe` / `g++.exe` 均为 **0** |
 | `docs/s2-05-cancel-gxx.png` | 6000 个函数的大源码，编译阶段（开始后 400ms）点「停止」：取消耗时 **1103ms**，输出「已取消编译/运行」，<br>`[compile] taskkill pid=… status=0` —— 证明被杀的是 **g++** 而不是等超时 |
 | `docs/s2-05-double-run.png` | 连续两次点「运行」（每次等按钮恢复后立刻再点）：最终只有一份轨迹（`metas=1`）、11 步、无错误；进程表无残留 |
+| `docs/s2-05-cancel-then-run.png` | 编译运行中取消（`已取消运行`）→ 立刻载入模板工程「C++：iostream 冒泡排序」并运行：138 步轨迹、无错误、进程 0/0 —— 旧任务没污染新结果 |
+| `docs/s2-05-fail-then-rerun.png` | 先让真实编译失败（`main.cpp:5:11 error: expected primary-expression before ';' token`）→ 载入模板并运行：138 步、无错误 |
+| `docs/s2-05-rounds-summary.json` + `s2-05-rounds.png` | **10 轮**独立进程的“编译运行→取消”：每轮 `taskkill status=0`、取消耗时 807–927ms、进程表 before/after 均 0/0，10/10 通过 |
 
-`docs/s2-05-shots-summary.json` 记录三例的取消耗时、主进程 `[compile]` 日志（含 taskkill 结果）、taskkill 前后进程计数、轨迹归属与隔离 profile。
+
+`docs/s2-05-shots-summary.json` 记录五例的取消耗时、主进程 `[compile]` 日志（含 taskkill 结果）、进程计数与轨迹归属；`docs/s2-05-rounds-summary.json` 记录 10 轮压力观察的逐轮明细。
 
 ### 12.3 未覆盖 / 限制
 
-- 还有三类场景未取证：取消→立即运行**另一个程序**、取消后**切工程**、**失败后再跑**。
-- “至少 10 轮运行/取消/重跑并观察任务、worker、子进程”尚未做；目前只有 3 轮（程序阶段取消 / 编译阶段取消 / 连续两次运行）。
+- 五类场景已覆盖：程序阶段取消、编译阶段取消、取消后换工程运行、连续两次运行、失败后再跑；
+  10 轮压力观察已完成（10/10，逐轮 taskkill 与进程核对）。
 - 动画（解释器）任务本身很快（11 步 < 1s），未做“动画运行中取消”的 UI 证据，改用连续两次运行验证旧结果不覆盖。
 - 默认编译临时目录仍可能是 C:（`os.tmpdir()`），可用 `CODEVERSE_COMPILE_TMP` 改到其它盘；每轮 finally 清理。
 
 ### 12.4 结论
 
-S2-05 第二增量：编译阶段与程序阶段的取消都有 UI + 进程表 + taskkill 日志证据，复核提出的 marker 泄漏、
-同步 taskkill、超时子进程、`compileReqRef` 清理均已修。
-其余三类场景与 ≥10 轮观察未做，S2-05 不关闭。
+S2-05 第三增量：program/编译两阶段取消耗时 970–980ms（10 轮 807–927ms），取消后换工程、失败后再跑、连续两次运行均健康；
+复核 P3（marker 泄漏、异步 taskkill 兜底、超时杀树、knownCompiles 早返回、输出超限重复 kill）已修。
+剩余：动画运行中取消的 UI 证据（受程序太快限制），S2-05 随 S2 一并验收。

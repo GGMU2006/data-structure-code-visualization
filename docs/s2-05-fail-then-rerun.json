@@ -1,0 +1,42 @@
+{
+  "case": "S2-05 编译失败后再运行 · s2-05-fail-then-rerun.png",
+  "flow": "failThenRerun",
+  "operations": [
+    {
+      "op": "失败后再运行",
+      "failure": {
+        "failed": true,
+        "console": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)"
+      },
+      "after": {
+        "ran": true,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 138 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ],
+        "meta": "动画 edit-mxc4tfhe-ryxk · 无输入 · 138 步",
+        "hasError": false
+      }
+    }
+  ],
+  "failure": {
+    "failed": true,
+    "console": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)"
+  },
+  "after": {
+    "ran": true,
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 138 步轨迹 · 无输入",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "meta": "动画 edit-mxc4tfhe-ryxk · 无输入 · 138 步",
+    "hasError": false
+  },
+  "status": "ok"
+}

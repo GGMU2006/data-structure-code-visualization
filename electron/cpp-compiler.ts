@@ -25,21 +25,31 @@ const cancelledBeforeSpawn = new Set<string>();
 /** 当前活跃的编译 reqId：只有这些 id 才允许写取消标记，避免动画 runId 在 Set 里泄漏 */
 const knownCompiles = new Set<string>();
 
-function killTree(pid: number | undefined): void {
+type ChildProcessLike = ReturnType<typeof spawn>;
+
+/** 结束一个子进程（含子进程树）。taskkill 不可用/失败时退回 child.kill()。 */
+function killTree(child: ChildProcessLike): void {
+  const pid = child.pid;
   if (!pid) return;
   if (process.platform === 'win32') {
     // 异步执行 taskkill，避免取消时阻塞主进程/UI；日志交给 close 事件
     const killer = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true });
     killer.on('close', (status) => {
       console.log(`[compile] taskkill pid=${pid} status=${status}`);
+      if (status !== 0) killTreeFallback(child);
     });
     killer.on('error', () => {
       console.log(`[compile] taskkill pid=${pid} spawn-error`);
+      killTreeFallback(child);
     });
     return;
   }
+  killTreeFallback(child);
+}
+
+function killTreeFallback(child: ChildProcessLike): void {
   try {
-    process.kill(pid, 'SIGKILL');
+    child.kill();
   } catch {
     // 进程已退出
   }
@@ -52,7 +62,7 @@ export function cancelCompile(reqId: string): boolean {
   const entry = running.get(reqId);
   if (!entry) return false;
   entry.cancelled = true;
-  killTree(entry.child.pid);
+  killTree(entry.child);
   return true;
 }
 
@@ -66,6 +76,7 @@ function runCommand(
     let stdout = '';
     let stderr = '';
     let settled = false;
+    let killed = false;
     const reqId = options.reqId;
     if (reqId) running.set(reqId, { child, cancelled: false });
     const cleanup = () => {
@@ -75,16 +86,27 @@ function runCommand(
     };
     const timer = setTimeout(() => {
       if (!settled) {
-        // 超时也要连子进程树一起结束，避免被测程序自己 fork 的子进程残留
-        killTree(child.pid);
-        settled = true;
-        cleanup();
-        resolve({ status: null, stdout, stderr: `${stderr}\n[超时] 编译/运行超过 ${options.timeout / 1000} 秒` });
+        // 超时也要连子进程树一起结束，避免被测程序自己 fork 的子进程残留；
+        // 不立刻 resolve：等 close（最多 800ms 兜底），避免“取消后立即重跑”时新旧进程竞争
+        if (!killed) {
+          killed = true;
+          killTree(child);
+        }
+        setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve({ status: null, stdout, stderr: `${stderr}\n[超时] 编译/运行超过 ${options.timeout / 1000} 秒` });
+        }, 800);
       }
     }, options.timeout);
     child.stdout.on('data', (chunk) => {
       stdout += String(chunk);
-      if (stdout.length > 200_000) killTree(child.pid);
+      // 只杀一次：每个 chunk 都 kill 会重复 spawn taskkill
+      if (stdout.length > 200_000 && !killed) {
+        killed = true;
+        killTree(child);
+      }
     });
     child.stderr.on('data', (chunk) => {
       stderr += String(chunk);
@@ -106,7 +128,10 @@ function runCommand(
       // 标记留给 compileCpp 在启动被测程序前再检查一次并消费。
       resolve({ status, stdout, stderr, cancelled: wasCancelled });
     });
-    if (reqId && cancelledBeforeSpawn.has(reqId)) killTree(child.pid);
+    if (reqId && cancelledBeforeSpawn.has(reqId) && !killed) {
+      killed = true;
+      killTree(child);
+    }
     if (options.input !== undefined) child.stdin.end(options.input);
     else child.stdin.end();
   });
@@ -159,7 +184,6 @@ function mapFile(raw: string, root: string, entry: string, files: Array<{ id: st
 
 export async function compileCpp(request: CompileRequest): Promise<CompileResult> {
   const reqId = request.reqId;
-  if (reqId) knownCompiles.add(reqId);
   const files = Array.isArray(request?.files) ? request.files.filter((file) => file && typeof file.source === 'string') : [];
   if (files.length === 0) {
     return { ok: false, compiler: '', diagnostics: [], output: '', error: '没有可编译的源文件' };
@@ -167,7 +191,20 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
   const entry = files.some((file) => file.id === request.entry) ? request.entry : files[0].id;
   // 编译临时目录：优先 CODEVERSE_COMPILE_TMP（证据脚本指到 F:，避免占用紧张的 C:）
   const baseTmp = process.env.CODEVERSE_COMPILE_TMP?.trim() || os.tmpdir();
-  const tmp = fs.mkdtempSync(path.join(baseTmp, 'codeverse-cpp-'));
+  let tmp = '';
+  try {
+    tmp = fs.mkdtempSync(path.join(baseTmp, 'codeverse-cpp-'));
+  } catch (caught) {
+    return {
+      ok: false,
+      compiler: '',
+      diagnostics: [],
+      output: '',
+      error: `无法创建编译临时目录（${caught instanceof Error ? caught.message : String(caught)}）`,
+    };
+  }
+  // 注册活跃编译 reqId：放在临时目录创建成功之后，保证任何提前返回都不会漏清
+  if (reqId) knownCompiles.add(reqId);
   const root = path.join(tmp, 'src');
   fs.mkdirSync(root, { recursive: true });
   for (const file of files) {

@@ -9,7 +9,7 @@
     {
       "op": "点击停止后",
       "stopped": true,
-      "elapsedMs": 985,
+      "elapsedMs": 970,
       "console": "已取消运行",
       "chips": [
         "运行当前文件",
@@ -24,7 +24,7 @@
   "startedCompiling": true,
   "cancel": {
     "stopped": true,
-    "elapsedMs": 985,
+    "elapsedMs": 970,
     "console": "已取消运行",
     "chips": [
       "运行当前文件",

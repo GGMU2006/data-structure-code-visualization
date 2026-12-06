@@ -1,0 +1,268 @@
+{
+  "rounds": 10,
+  "okRounds": 10,
+  "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-rounds-68692",
+  "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-rounds-QnmlLb",
+  "details": [
+    {
+      "round": 1,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 918,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=65116 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 2,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 825,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=40764 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 3,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 926,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=75568 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 4,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 901,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=47984 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 5,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 919,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=75000 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 6,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 918,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=73920 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 7,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 917,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=62288 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 8,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 918,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=63848 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 9,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 916,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=70276 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    },
+    {
+      "round": 10,
+      "ok": true,
+      "exit": 0,
+      "record": {
+        "clicked": true,
+        "started": true,
+        "stopped": true,
+        "finished": true,
+        "elapsedMs": 903,
+        "console": "已取消运行"
+      },
+      "compileLog": [
+        "[compile] taskkill pid=62420 status=0"
+      ],
+      "processes": {
+        "before": {
+          "program": 0,
+          "cpp": 0
+        },
+        "after": {
+          "program": 0,
+          "cpp": 0
+        }
+      }
+    }
+  ]
+}

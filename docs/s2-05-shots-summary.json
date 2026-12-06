@@ -3,8 +3,8 @@
     "file": "s2-05-cancel-compile.png",
     "flow": "cancelCompile",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-58916",
-    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-sYWy4p",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-67460",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-NWO91G",
     "processes": {
       "before": {
         "program": 0,
@@ -16,12 +16,12 @@
       }
     },
     "compileLog": [
-      "[compile] taskkill pid=76436 status=0"
+      "[compile] taskkill pid=72952 status=0"
     ],
     "startedCompiling": true,
     "cancel": {
       "stopped": true,
-      "elapsedMs": 985,
+      "elapsedMs": 970,
       "console": "已取消运行",
       "chips": [
         "运行当前文件",
@@ -42,7 +42,7 @@
       {
         "op": "点击停止后",
         "stopped": true,
-        "elapsedMs": 985,
+        "elapsedMs": 970,
         "console": "已取消运行",
         "chips": [
           "运行当前文件",
@@ -59,8 +59,8 @@
     "file": "s2-05-double-run.png",
     "flow": "doubleRun",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-58916",
-    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-sYWy4p",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-67460",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-NWO91G",
     "processes": {
       "before": {
         "program": 0,
@@ -85,7 +85,7 @@
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ],
-      "meta": "动画 edit-mxc4b4ar-h3lm · 无输入 · 11 步",
+      "meta": "动画 edit-mxc4srvc-9hok · 无输入 · 11 步",
       "console": "",
       "hasError": false,
       "metas": 1
@@ -100,7 +100,7 @@
           "语法检查通过",
           "真实 C++ 编译器就绪"
         ],
-        "meta": "动画 edit-mxc4b4ar-h3lm · 无输入 · 11 步",
+        "meta": "动画 edit-mxc4srvc-9hok · 无输入 · 11 步",
         "console": "",
         "hasError": false,
         "metas": 1
@@ -111,8 +111,8 @@
     "file": "s2-05-cancel-gxx.png",
     "flow": "cancelCompilePhase",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-58916",
-    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-sYWy4p",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-67460",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-NWO91G",
     "processes": {
       "before": {
         "program": 0,
@@ -124,12 +124,12 @@
       }
     },
     "compileLog": [
-      "[compile] taskkill pid=69180 status=0"
+      "[compile] taskkill pid=74036 status=0"
     ],
     "startedCompiling": true,
     "cancel": {
       "stopped": true,
-      "elapsedMs": 1103,
+      "elapsedMs": 980,
       "console": "已取消编译/运行",
       "chips": [
         "运行当前文件",
@@ -146,7 +146,7 @@
       {
         "op": "编译阶段点停止",
         "stopped": true,
-        "elapsedMs": 1103,
+        "elapsedMs": 980,
         "console": "已取消编译/运行",
         "chips": [
           "运行当前文件",
@@ -156,6 +156,112 @@
           "语法检查通过",
           "真实 C++ 编译器就绪"
         ]
+      }
+    ]
+  },
+  {
+    "file": "s2-05-cancel-then-run.png",
+    "flow": "cancelThenTemplate",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-67460",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-NWO91G",
+    "processes": {
+      "before": {
+        "program": 0,
+        "cpp": 0
+      },
+      "after": {
+        "program": 0,
+        "cpp": 0
+      }
+    },
+    "compileLog": [
+      "[compile] taskkill pid=74112 status=0"
+    ],
+    "startedCompiling": null,
+    "cancel": null,
+    "sequence": null,
+    "after": {
+      "ran": true,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 138 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "meta": "动画 edit-mxc4t7iw-1i76 · 无输入 · 138 步",
+      "console": "",
+      "hasError": false
+    },
+    "operations": [
+      {
+        "op": "取消后换工程并运行",
+        "ran": true,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 138 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ],
+        "meta": "动画 edit-mxc4t7iw-1i76 · 无输入 · 138 步",
+        "console": "",
+        "hasError": false
+      }
+    ]
+  },
+  {
+    "file": "s2-05-fail-then-rerun.png",
+    "flow": "failThenRerun",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-05-67460",
+    "compileTemp": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s2-05-NWO91G",
+    "processes": {
+      "before": {
+        "program": 0,
+        "cpp": 0
+      },
+      "after": {
+        "program": 0,
+        "cpp": 0
+      }
+    },
+    "compileLog": [],
+    "startedCompiling": null,
+    "cancel": null,
+    "sequence": null,
+    "after": {
+      "ran": true,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 138 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "meta": "动画 edit-mxc4tfhe-ryxk · 无输入 · 138 步",
+      "hasError": false
+    },
+    "operations": [
+      {
+        "op": "失败后再运行",
+        "failure": {
+          "failed": true,
+          "console": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)"
+        },
+        "after": {
+          "ran": true,
+          "chips": [
+            "运行当前文件",
+            "动画子集",
+            "已生成 138 步轨迹 · 无输入",
+            "语法检查通过",
+            "真实 C++ 编译器就绪"
+          ],
+          "meta": "动画 edit-mxc4tfhe-ryxk · 无输入 · 138 步",
+          "hasError": false
+        }
       }
     ]
   }
