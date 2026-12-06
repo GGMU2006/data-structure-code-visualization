@@ -44,6 +44,22 @@ export function BindingForm({
     if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey(candidateKey(candidates[0]));
   }, [candidates, variableKey]);
 
+  // 保存/清除配置后（saved 变化）表单字段要跟着配置走，否则会显示上一次的草稿
+  useEffect(() => {
+    setKind(saved?.kind ?? 'graph');
+    setVariableKey(saved ? `${saved.variable}#${saved.variableBindingId ?? ''}` : '');
+    setRepresentation(saved?.representation ?? 'matrix');
+    setN(saved?.n !== undefined ? String(saved.n) : defaultN !== undefined ? String(defaultN) : '');
+    setDirected(saved?.directed ?? false);
+    setUField(saved?.uField ?? 'u');
+    setVField(saved?.vField ?? 'v');
+    setWField(saved?.wField ?? 'w');
+    setLeftField(saved?.leftField ?? 'left');
+    setRightField(saved?.rightField ?? 'right');
+    // 只在配置对象变化时同步；候选/默认 n 的变化由上面的回落逻辑处理
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved]);
+
   const submit = () => {
     const candidate = findCandidate(candidates, variableKey);
     if (!candidate) return;

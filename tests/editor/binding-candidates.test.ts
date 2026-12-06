@@ -41,8 +41,8 @@ describe('S2-03 手动绑定候选变量', () => {
       objects,
     );
     expect(bindingCandidates(step, objects)).toEqual([
-      { name: 'G', bindingId: 'b1', objKind: 'matrix', type: 'int[4][4]' },
-      { name: 'edges', bindingId: 'b2', objKind: 'array', type: 'Edge[4]' },
+      { name: 'G', bindingId: 'b1', objId: 1, objKind: 'matrix', type: 'int[4][4]' },
+      { name: 'edges', bindingId: 'b2', objId: 2, objKind: 'array', type: 'Edge[4]' },
     ]);
   });
 
@@ -81,13 +81,29 @@ describe('S2-03 手动绑定候选变量', () => {
   });
   it('同名跨帧按身份取候选：选 b4 不会落回 b1', () => {
     const candidates = [
-      { name: 'root', bindingId: 'b1', objKind: 'node', type: 'Node' },
-      { name: 'root', bindingId: 'b4', objKind: 'node', type: 'Node' },
+      { name: 'root', bindingId: 'b1', objId: 1, objKind: 'node', type: 'Node' },
+      { name: 'root', bindingId: 'b4', objId: 4, objKind: 'node', type: 'Node' },
     ];
     expect(candidateKey(candidates[0])).toBe('root#b1');
     expect(candidateKey(candidates[1])).toBe('root#b4');
     expect(findCandidate(candidates, 'root#b4')?.bindingId).toBe('b4');
     expect(findCandidate(candidates, 'root#b1')?.bindingId).toBe('b1');
     expect(findCandidate(candidates, 'root')).toBeUndefined();
+  });
+  it('没有 bindingId 的旧轨迹：同名不同对象用 objId 区分，不会撞 key 被去重', () => {
+    const objects = new Map<number, Obj>([
+      [7, obj(7, 'matrix', 'int[2][2]')],
+      [8, obj(8, 'matrix', 'int[2][2]')],
+    ]);
+    const step = stepWith(
+      [
+        { depth: 0, fn: 'main', file: 'main.cpp', line: 1, vars: [{ name: 'g', scope: 'local', val: { k: 'ref', id: 7 } }] },
+        { depth: 1, fn: 'walk', file: 'main.cpp', line: 1, vars: [{ name: 'g', scope: 'local', val: { k: 'ref', id: 8 } }] },
+      ],
+      objects,
+    );
+    const candidates = bindingCandidates(step, objects);
+    expect(candidates.map((item) => candidateKey(item))).toEqual(['g#obj:7', 'g#obj:8']);
+    expect(findCandidate(candidates, 'g#obj:8')?.objId).toBe(8);
   });
 });

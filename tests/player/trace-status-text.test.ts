@@ -13,7 +13,7 @@ describe('S2-04 状态条文案', () => {
     expect(describeTraceStatus(meta({ completed: true }), 10)).toBeNull();
   });
 
-  it('轨迹截断：说明原因与是否执行完成，按钮是“查看完整输出”', () => {
+  it('轨迹截断但 stdout 完整：按钮是“查看完整输出”', () => {
     const text = describeTraceStatus(meta({ completed: true, truncated: true, limitsHit: 'traceSteps' }), 40);
     expect(text?.label).toBe('轨迹截断');
     expect(text?.message).toBe('动画只录制了部分步骤（步骤录制预算），完整执行已结束。');
@@ -21,7 +21,7 @@ describe('S2-04 状态条文案', () => {
     expect(text?.tone).toBe('partial');
   });
 
-  it('只有 stdout 被截断：显示“输出截断”，按钮不能写“查看完整输出”', () => {
+  it('只有 stdout 被截断：显示“输出截断”，按钮是“查看保留输出”', () => {
     const text = describeTraceStatus(meta({ completed: true, outputTruncated: true }), 1000);
     expect(text?.label).toBe('输出截断');
     expect(text?.message).toContain('只保留了前 1000 字节');
@@ -29,24 +29,30 @@ describe('S2-04 状态条文案', () => {
     expect(text?.tone).toBe('partial');
   });
 
-  it('轨迹与 stdout 同时截断：message 里点明 stdout 也已截断', () => {
-    const text = describeTraceStatus(meta({ completed: true, truncated: true, outputTruncated: true, limitsHit: 'traceBytes' }), 1000);
+  it('轨迹与 stdout 同时截断：message 点明 stdout 也已截断，按钮是“查看保留输出”', () => {
+    const text = describeTraceStatus(
+      meta({ completed: true, truncated: true, outputTruncated: true, limitsHit: 'traceBytes' }),
+      1000,
+    );
     expect(text?.label).toBe('轨迹截断');
     expect(text?.message).toContain('轨迹字节预算');
     expect(text?.message).toContain('stdout 也已截断');
+    expect(text?.finalLabel).toBe('查看保留输出');
   });
 
-  it('超时未完成：tone=incomplete，仍可看完整输出（已录制部分之外无输出）', () => {
+  it('超时未完成：tone=incomplete，按钮是“查看保留输出”（没有走完就没有完整输出）', () => {
     const text = describeTraceStatus(meta({ truncated: true, limitsHit: 'time' }), 0);
     expect(text?.label).toBe('轨迹截断');
     expect(text?.message).toBe('动画只录制了部分步骤（运行时间预算），执行未结束。');
     expect(text?.tone).toBe('incomplete');
+    expect(text?.finalLabel).toBe('查看保留输出');
   });
 
-  it('运行错误未完成：显示“执行未完成”并给出原因', () => {
+  it('运行错误未完成：显示“执行未完成”，按钮是“查看保留输出”', () => {
     const text = describeTraceStatus(meta({ limitsHit: 'depth' }), 0);
     expect(text?.label).toBe('执行未完成');
     expect(text?.message).toContain('调用深度预算');
     expect(text?.tone).toBe('incomplete');
+    expect(text?.finalLabel).toBe('查看保留输出');
   });
 });

@@ -11,6 +11,8 @@ export interface BindingCandidate {
   name: string;
   /** FrameVar.bindingId：保存配置时一起写入，重跑按身份重绑 */
   bindingId?: string;
+  /** 对象 id：没有 bindingId 的旧轨迹用它兜底区分同名候选 */
+  objId: number;
   /** 对象种类，用于给用户提示“这个变量像矩阵/像结构体数组” */
   objKind: string;
   type: string;
@@ -23,9 +25,10 @@ const BINDABLE: ReadonlySet<string> = new Set(['matrix', 'array', 'vector', 'str
  * 候选的唯一 key：`变量名#bindingId`。
  * 同名变量跨调用帧时只有 bindingId 能区分，表单的 option value 必须用它，
  * 否则选 walk 帧的 root 会被当成 main 帧的 root（S2-03 复核 P2）。
+ * 旧轨迹可能没有 bindingId：退回 `#obj:<对象 id>`，避免两个同名无身份候选撞 key 被去重。
  */
-export function candidateKey(item: Pick<BindingCandidate, 'name' | 'bindingId'>): string {
-  return `${item.name}#${item.bindingId ?? ''}`;
+export function candidateKey(item: Pick<BindingCandidate, 'name' | 'bindingId' | 'objId'>): string {
+  return `${item.name}#${item.bindingId ?? `obj:${item.objId}`}`;
 }
 
 export function findCandidate(candidates: BindingCandidate[], key: string): BindingCandidate | undefined {
@@ -41,15 +44,17 @@ export function bindingCandidates(step: Step | null, objects: ReadonlyMap<ObjId,
       if (variable.val.k !== 'ref') continue;
       const obj = objects.get(variable.val.id);
       if (!obj || !obj.alive || !BINDABLE.has(obj.kind)) continue;
-      const key = `${variable.name}#${variable.bindingId ?? ''}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      result.push({
+      const candidate: BindingCandidate = {
         name: variable.name,
         bindingId: variable.bindingId,
+        objId: variable.val.id,
         objKind: obj.kind,
         type: obj.type,
-      });
+      };
+      const key = candidateKey(candidate);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(candidate);
     }
   }
   return result;

@@ -56,7 +56,9 @@ export function describeTraceStatus(meta: TraceMeta, outputBytes: number): Trace
   return {
     label: truncated ? '轨迹截断' : '执行未完成',
     message: outputTruncated ? `${base}；stdout 也已截断。` : `${base}。`,
-    finalLabel: '查看完整输出',
+    // 只有“轨迹截断但 stdout 完整”才是完整输出；stdout 截断或执行未完成时，
+    // trace.output 只是停止前的部分输出，按钮不能写“查看完整输出”。
+    finalLabel: outputTruncated || !completed ? '查看保留输出' : '查看完整输出',
     tone,
   };
 }

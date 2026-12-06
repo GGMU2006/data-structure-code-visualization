@@ -47,6 +47,18 @@ int main(){
   Node *other = (Node*)malloc(sizeof(Node)); other->val = 9; other->left = NULL; other->right = NULL;
   cout << pick(other) << endl;
 }`;
+/** 5 点环的邻居表：每行恰好两个邻居，无填充位，用于邻接表绑定证据。 */
+const adjListProgram = `#include <iostream>
+using namespace std;
+int main(){
+  int adj[5][2];
+  adj[0][0] = 1; adj[0][1] = 4;
+  adj[1][0] = 0; adj[1][1] = 2;
+  adj[2][0] = 1; adj[2][1] = 3;
+  adj[3][0] = 2; adj[3][1] = 4;
+  adj[4][0] = 3; adj[4][1] = 0;
+  cout << adj[0][0] << endl;
+}`;
 
 const CASES = [
   {
@@ -69,6 +81,13 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'identity',
     project: { name: 'S2-03 同名身份', source: shadowRootProgram },
+  },
+  {
+    file: 's2-03-adj-list.png',
+    label: 'S2-03 手动绑定：邻接表邻居行',
+    query: 'route=editor&autorun=1',
+    flow: 'adjList',
+    project: { name: 'S2-03 邻接表', source: adjListProgram },
   },
 ];
 
@@ -126,7 +145,11 @@ const seekToCase = async () => {
     await seek(candidate);
     await wait(200);
     const options = Array.from(qa('select[aria-label="选择绑定变量"] option')).map((item) => item.value);
-    const wanted = config.flow === 'identity' ? options.filter((value) => value.startsWith('root#')).length >= 2 : options.some((value) => value.startsWith('edges#') || value === 'edges');
+    const wanted = config.flow === 'identity'
+      ? options.filter((value) => value.startsWith('root#')).length >= 2
+      : config.flow === 'adjList'
+        ? options.some((value) => value.startsWith('adj#'))
+        : options.some((value) => value.startsWith('edges#') || value === 'edges');
     if (wanted) return candidate;
   }
   return -1;
@@ -191,10 +214,11 @@ const run = async () => {
         : 'missing';
     return record;
   }
+  const wantVariable = config.flow === 'adjList' ? 'adj' : 'edges';
   setSelect('select[aria-label="绑定类型"]', 'graph');
-  const edgeKey = record.candidates.find((value) => value.startsWith('edges')) ?? 'edges';
+  const edgeKey = record.candidates.find((value) => value.startsWith(wantVariable)) ?? wantVariable;
   setSelect('select[aria-label="选择绑定变量"]', edgeKey);
-  setSelect('select[aria-label="图表示法"]', config.flow === 'bindingFail' ? 'matrix' : 'edgeList');
+  setSelect('select[aria-label="图表示法"]', config.flow === 'bindingFail' ? 'matrix' : config.flow === 'adjList' ? 'adjList' : 'edgeList');
   await wait(300);
   record.formBeforeSave = {
     variable: q('select[aria-label="选择绑定变量"]')?.value,
@@ -226,7 +250,15 @@ const run = async () => {
     hasError: record.hasError,
   });
 
-  if (config.flow === 'edgeList') {
+  if (config.flow === 'adjList') {
+    record.status =
+      record.saved?.representation === 'adjList' &&
+      /5 点 · 5 边/.test(record.binding) &&
+      record.hasScene &&
+      !record.hasError
+        ? 'ok'
+        : 'missing';
+  } else if (config.flow === 'edgeList') {
     record.status =
       record.saved?.representation === 'edgeList' &&
       record.saved?.wField === 'w' &&

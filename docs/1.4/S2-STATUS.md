@@ -270,8 +270,9 @@ S2-02 的“运行归属 + 三种运行分支（动画 / 真实编译成功 / �
 | `docs/s2-03-binding-fail.png` | 同样对象但配置成「邻接矩阵」：卡片显示 **第 16 步 edges 不是矩阵**，`hasScene=false`（没有拿上一次成功的图顶替） |
 | `docs/s2-03-s1-entry-*.png`（7 张，当前构建） | 三入口图/树播放回归：课程/题库/编辑器各 4 点图与 3 节点树，`nodeCount`/`edgeCount` 与 S1 一致（图 4/3、树 3/2），`historical=false`、`overlaps=0`、标签无裁剪；另含 `s2-03-s1-saved-binding-samename.png`（保存配置后同名变量按身份绑定） |
 
-`docs/s2-03-shots-summary.json` 与 `docs/s2-03-playback-shots-summary.json` 分别记录绑定用例（3 例）与三入口播放交互（3 例），均带隔离 profile。
+`docs/s2-03-shots-summary.json` 与 `docs/s2-03-playback-shots-summary.json` 分别记录绑定用例（4 例）与三入口播放交互（3 例），均带隔离 profile。
 | `docs/s2-03-binding-identity.png` | 同名 `root` 跨帧（main#b1 / pick#b5）：选第二个候选保存后配置 `variableBindingId=b5`，绑定卡片为 **1 节点 · 根 9**（不是 main 的 3 节点树） |
+| `docs/s2-03-adj-list.png` | 邻接表邻居行：`int adj[5][2]` 手动绑定「邻接表」→ 配置 `representation=adjList`，卡片 **5 点 · 5 边 · 无向**（U2 关闭） |
 | `docs/s2-03-play-course.png` / `-problem.png` / `-editor.png` | 三入口播放交互：下一步 ×3（+1/+2/+3）、上一步（-1）、下一个关键帧、回到开头 0001、拖到末步 = total、面板切到 `G`；课程 128 步、题库 98 步、编辑器 128 步 |
 
 ### 10.4 未覆盖 / 限制
@@ -280,7 +281,7 @@ S2-02 的“运行归属 + 三种运行分支（动画 / 真实编译成功 / �
 - **播放交互已逐步点击取证**：`s2-03-play-course/problem/editor.png` —— 连点三次“下一步”（计数 +1/+2/+3）、一次“上一步”、一次“下一个关键帧”、回到开头（0001）、拖到末步（=total）、切换面板（`G`），三入口均通过；U3 已在 `S2-UNVERIFIED.md` 关闭。
 - **同名跨帧身份**（复核 P2）：候选 option 的 value 改为 `name#bindingId`、提交按 key 取候选，`s2-03-binding-identity.png` 证明选第二个 root（b5）保存后 bindingId=b5、绑定到 1 节点·根 9；`candidateKey/findCandidate` 有单测。
 - 树的左右字段表单已支持，本轮未单独出证据（S2-01 的树配置默认 left/right 已覆盖）。
-- **邻接表表示法**在表单里可选、binding 也支持，但本轮没有夹具未验证；课程/题库仍无 adjList 入口（S3 前决策，见 U2）。
+- **邻接表表示法已验证**（U2 关闭）：`s2-03-adj-list.png` 用 `int adj[5][2]` 邻居行绑定为邻接表，5 点 5 边；课程/题库仍无 adjList 入口（S3 决策）。
 - **zeroIsEdge / noEdge / selfLoops** 只在 schema 与解析层支持，表单没有暴露（S2-03 提示词只要求表示法/节点数/方向/权重字段，故不计必验）。
 - 权重目前只支持“字段名”映射，字段是字符串时按文本展示；不支持一字段多义（如矩阵值兼作权重以外的含义）。
 
@@ -288,10 +289,11 @@ S2-02 的“运行归属 + 三种运行分支（动画 / 真实编译成功 / �
 
 S2-03 的编辑器侧（手动绑定变量/表示法/节点数/方向/权重字段、保存重载、绑定失败不沿用旧图）；
 同名跨帧按身份绑定（复核 P2 已修）；三入口播放回归与逐步交互（7 + 3 例，当前构建）均已完成实现与证据。
-邻接表表示法无夹具未验证（U2），S2-03 随 S2 一并验收。
+邻接表表示法（U2 已关闭，5 点 5 边）与同名身份 P2 均已修；S2-03 随 S2 一并验收。
+
 ## 11. S2-04 预算与完成状态（进行中）
 
-> 未取证的条目统一登记在 [`S2-UNVERIFIED.md`](S2-UNVERIFIED.md)：U1 缺 g++ UI（环境受限）、U2 adjList 绑定、U4 课程/题库徽章、U5 深链刷新语义；U3（三入口逐步交互）已于本轮关闭。S2 总验收逐条关闭或豁免。
+> 未取证条目统一登记在 [`S2-UNVERIFIED.md`](S2-UNVERIFIED.md)：U1 缺 g++ UI（环境受限）、U4 课程/题库徽章、U5 深链刷新语义；U2（adjList）与 U3（三入口逐步交互）已关闭。S2 总验收逐条关闭或豁免。
 
 ### 11.1 本轮改动
 
@@ -299,9 +301,10 @@ S2-03 的编辑器侧（手动绑定变量/表示法/节点数/方向/权重字�
 - **截断不再显示成“已生成轨迹”**（`EditorPage`）：`meta.truncated` 时 chip 改琥珀色「已录制 N 步 · 截断」，完整录制才是绿色「已生成 N 步轨迹」。
 - **编译进行中隐藏归属**（S2-02 复核 P3）：`compileBusy` 期间不显示 `compileMeta`，避免“正在调用 g++…”时挂着上一次编译 runId。
 - **运行失败清编译输出**：保持“运行失败即清结果”的行为（`clearResult()`），代码注释与本文写明是有意为之，不是漏保留。
-- **输出截断文案修正**（复核 P3）：`describeTraceStatus` 抽成纯函数——只有 stdout 被 `maxOutputBytes` 截断时显示「输出截断」并把按钮改成「查看保留输出」（不再写“查看完整输出”）；轨迹与 stdout 同时截断时 message 点明“stdout 也已截断”。
+- **输出截断文案修正**（复核 P3）：`describeTraceStatus` 抽成纯函数——只有 stdout 被 `maxOutputBytes` 截断时显示「输出截断」；按钮文案按“是否存在完整输出”判定：`outputTruncated` 或 `!completed` 时为「查看保留输出」，只有“轨迹截断但 stdout 完整”才是「查看完整输出」；两者同时截断时 message 点明“stdout 也已截断”。
+
 ### 11.2 测试
-`tests/player/trace-status-text.test.ts`（6 例）：完整执行不显示；轨迹截断；仅 stdout 截断（按钮“查看保留输出”）；两者同时截断；超时未完成；运行错误未完成。
+`tests/player/trace-status-text.test.ts`（6 例）：完整执行不显示；轨迹截断但 stdout 完整 →「查看完整输出」；仅 stdout 截断 →「查看保留输出」；轨迹与 stdout 同时截断 →「查看保留输出」；超时未完成 →「查看保留输出」；运行错误未完成 →「查看保留输出」。
 
 
 `tests/engine/s2-04-budgets.test.ts`（7 例）：
