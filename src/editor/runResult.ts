@@ -32,7 +32,7 @@ export function describeRunResult(meta: RunResultMeta): string {
 }
 
 /**
- * 结果过期的原因文案：把“代码/输入/结构配置”按固定顺序拼起来，例如「代码与输入已修改」。
+ * 结果过期的原因文案：把“代码/输入/结构配置”按固定顺序拼起来，例如「代码、输入与结构配置已修改」。
  * 没有任何一项变化时返回 null。
  */
 export function describeStaleReason(flags: StaleFlags): string | null {
@@ -41,5 +41,6 @@ export function describeStaleReason(flags: StaleFlags): string | null {
   if (flags.input) parts.push('输入');
   if (flags.config) parts.push('结构配置');
   if (parts.length === 0) return null;
-  return `${parts.join('与')}已修改`;
+  if (parts.length === 1) return `${parts[0]}已修改`;
+  return `${parts.slice(0, -1).join('、')}与${parts[parts.length - 1]}已修改`;
 }

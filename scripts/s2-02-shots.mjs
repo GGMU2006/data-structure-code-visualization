@@ -78,6 +78,13 @@ const CASES = [
     project: { name: 'S2-02 配置过期', source: treeProgram, stdin: '' },
   },
   {
+    file: 's2-02-clear-on-switch.png',
+    label: 'S2-02 运行后切换语言：结果归属一起清空',
+    query: 'route=editor&autorun=1',
+    flow: 'clearOnSwitch',
+    project: { name: 'S2-02 清空归属', source: sumProgram, stdin: '4 3\n' },
+  },
+  {
     file: 's2-02-mode-real.png',
     label: 'S2-02 真实 g++ 分支：无动画、结果归属',
     query: 'route=editor&autorun=1',
@@ -186,6 +193,35 @@ const run = async () => {
     record.after = { chips: chips(), meta: consoleMeta() };
     log('运行后保存结构配置', { before: record.before.chips, after: record.after.chips, bindingIndex: target });
     record.status = record.after.chips.some((item) => /结构配置已修改/.test(item)) ? 'ok' : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'clearOnSwitch') {
+    // 运行后切换语言/载入模板：旧结果（轨迹 + 归属行）必须一起消失，不能残留
+    await waitFor(() => Boolean(q('.editor-console__meta')), 15000);
+    record.before = { meta: consoleMeta(), chips: chips(), hasTrace: Boolean(q('.playerbar__timeline input[type="range"]')) };
+    log('运行后（切走前）', record.before);
+    const languageButton = qa('button').find((item) => item.textContent.trim() === 'C');
+    if (!languageButton) {
+      log('找不到 C 语言按钮');
+      record.status = 'missing';
+      return record;
+    }
+    languageButton.click();
+    await wait(1200);
+    record.after = {
+      meta: consoleMeta(),
+      hasMeta: Boolean(q('.editor-console__meta')),
+      chips: chips(),
+      output: consoleText(),
+      rangeMax: Number(q('.playerbar__timeline input[type="range"]')?.max ?? '0'),
+    };
+    log('切到 C 语言后', record.after);
+    record.status =
+      record.before.meta !== '' && record.after.hasMeta === false && record.after.rangeMax === 0 &&
+      !record.after.chips.some((item) => /已生成|已修改/.test(item))
+        ? 'ok'
+        : 'missing';
     return record;
   }
 

@@ -1,0 +1,53 @@
+{
+  "case": "S2-02 运行后切换语言：结果归属一起清空 · s2-02-clear-on-switch.png",
+  "flow": "clearOnSwitch",
+  "operations": [
+    {
+      "op": "运行后（切走前）",
+      "meta": "动画 edit-mxbgq2un-jo6a · 输入 4 字符 · 7 步",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 7 步轨迹",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "hasTrace": true
+    },
+    {
+      "op": "切到 C 语言后",
+      "meta": "",
+      "hasMeta": false,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "语法检查通过"
+      ],
+      "output": "",
+      "rangeMax": 0
+    }
+  ],
+  "before": {
+    "meta": "动画 edit-mxbgq2un-jo6a · 输入 4 字符 · 7 步",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 7 步轨迹",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "hasTrace": true
+  },
+  "after": {
+    "meta": "",
+    "hasMeta": false,
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "语法检查通过"
+    ],
+    "output": "",
+    "rangeMax": 0
+  },
+  "status": "ok"
+}

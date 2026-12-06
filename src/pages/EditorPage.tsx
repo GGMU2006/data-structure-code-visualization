@@ -103,8 +103,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [sourceStale, setSourceStale] = useState(false);
   /** 本次 trace 实际使用的 stdin；null 表示还没成功运行过 */
   const [lastRunInput, setLastRunInput] = useState<string | null>(null);
-  /** 最近一次结果的归属：动画/真实编译、runId、输入长度、步数（S2-02） */
-  const [resultMeta, setResultMeta] = useState<RunResultMeta | null>(null);
+  /** 最近一次动画结果的归属：runId、输入长度、步数（S2-02） */
+  const [traceMeta, setTraceMeta] = useState<RunResultMeta | null>(null);
+  /** 最近一次真实编译结果的归属；与动画分开存，切换显示时不会互相冒充 */
+  const [compileMeta, setCompileMeta] = useState<RunResultMeta | null>(null);
   /** 运行时保存的结构配置签名；用来判断“结构配置改过、旧结果不再对应当前配置” */
   const [runConfigKey, setRunConfigKey] = useState<string | null>(null);
   const [pythonReady, setPythonReady] = useState(false);
@@ -112,6 +114,19 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [compileBusy, setCompileBusy] = useState(false);
   const [compileOutput, setCompileOutput] = useState<string | null>(null);
   const [outputCopied, setOutputCopied] = useState(false);
+  /**
+   * 清掉“结果”本身（轨迹 + 归属 + 运行输入快照 + 配置签名 + 编译输出）。
+   * 切换语言/模板、导入算法、恢复导入前工程、运行失败都必须走这里，
+   * 否则旧结果的归属行会残留在新工程上（S2-02 P2）。
+   */
+  const clearResult = useCallback(() => {
+    setTrace(null);
+    setTraceMeta(null);
+    setCompileMeta(null);
+    setCompileOutput(null);
+    setRunConfigKey(null);
+    setLastRunInput(null);
+  }, []);
   const [showEditorGuide, setShowEditorGuide] = useState(() => {
     try {
       return localStorage.getItem('codeverse:editor-guide-v1') !== 'done';
@@ -350,7 +365,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         setSourceStale(false);
         setLastRunInput(runStdin);
         setRunConfigKey(savedBinding ? JSON.stringify(savedBinding) : 'auto');
-        setResultMeta({
+        setTraceMeta({
           runId: reqId,
           mode: 'animate',
           inputLength: runStdin.length,
@@ -381,7 +396,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         if (requestRef.current !== reqId) return;
         const message = caught instanceof Error ? caught.message : String(caught);
         setError(message);
-        setTrace(null);
+      clearResult();
       } finally {
         if (requestRef.current === reqId) setRunning(false);
       }
@@ -473,10 +488,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             .join('\n')}\n\n${result.output || '(程序没有输出)'}`.trim(),
       );
       // 真实编译结果的归属：与动画结果分开标注，避免让人以为生成了轨迹。
-      setResultMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
+      setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } catch (caught) {
       setCompileOutput(caught instanceof Error ? caught.message : String(caught));
-      setResultMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
+      setCompileMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } finally {
       setCompileBusy(false);
     }
@@ -493,7 +508,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       }
       // 每种语言有独立工作区：切换只会加载该语言上次的工程，不会覆盖当前文件
       switchLanguage(language);
-      setTrace(null);
+      clearResult();
       setPanels([]);
       setDebugActive(false);
       setDebugNote(null);
@@ -512,7 +527,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       if (!template) return;
       loadProject(projectFromTemplate(template));
       setStdin(template.stdin ?? '');
-      setTrace(null);
+      clearResult();
       setPanels([]);
       setDebugActive(false);
       setDebugNote(null);
@@ -663,7 +678,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     });
     const presetIndex = sourceMeta.input?.defaultIndex ?? 0;
     setStdin(sampleInput ?? savedAlgorithmInput(sourceMeta.id, sourceMeta.input?.presets[presetIndex]?.text ?? ''));
-    setTrace(null);
+      clearResult();
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
@@ -684,7 +699,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     importBackupStdinRef.current = stdinRef.current;
     loadProject(projectFromTemplate(item));
     setStdin(item.stdin ?? '');
-    setTrace(null);
+      clearResult();
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
@@ -702,7 +717,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
     setStdin(importBackupStdinRef.current);
     setImportBackup(null);
     pendingImportBackup = null;
-    setTrace(null);
+      clearResult();
     setPanels([]);
     setDebugActive(false);
     setDebugNote(null);
@@ -833,6 +848,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const note = debugNote ?? step?.explain?.note;
   const capability = project.language === 'cpp' ? analyzeCppProject(project.files, runFile?.id) : { mode: 'animate' as const, features: [] };
   const usesRealCompiler = capability.mode === 'real';
+  /** 输出区当前显示的是哪一份结果：编译输出优先，否则是动画轨迹的归属 */
+  const resultMeta = compileOutput ? compileMeta : traceMeta;
   const dismissEditorGuide = () => {
     setShowEditorGuide(false);
     try {
@@ -882,7 +899,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
                 {lastRunInput !== null && lastRunInput === '' ? ' · 无输入' : ''}
               </Chip>
             )}
-            {compileOutput && trace && <Chip tone="slate">动画面板仍属于上次运行</Chip>}
+            {compileOutput && trace && !compileBusy && <Chip tone="slate">动画面板仍属于上次运行</Chip>}
             {debugActive && <Chip tone="cyan">调试模式</Chip>}
             {breakpoints.length > 0 && <Chip tone="slate">{breakpoints.length} 个断点</Chip>}
             {markers.length > 0 ? (

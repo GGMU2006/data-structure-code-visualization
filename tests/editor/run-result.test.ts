@@ -28,7 +28,7 @@ describe('S2-02 结果过期原因', () => {
 
   it('多项同时变化按固定顺序合并', () => {
     expect(describeStaleReason({ source: true, input: true, config: false })).toBe('代码与输入已修改');
-    expect(describeStaleReason({ source: true, input: true, config: true })).toBe('代码与输入与结构配置已修改');
+    expect(describeStaleReason({ source: true, input: true, config: true })).toBe('代码、输入与结构配置已修改');
     expect(describeStaleReason({ source: false, input: true, config: true })).toBe('输入与结构配置已修改');
   });
 
