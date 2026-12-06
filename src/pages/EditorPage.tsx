@@ -40,6 +40,7 @@ import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
 import { buildStepChanges, EMPTY_CHANGES } from '@/viz/changes';
 import { inferPanels } from '@/viz/inferPanels';
+import { readEditorLimitsOverride, resolveEditorLimits } from '@/editor/limits';
 
 const LANGUAGES = [
   { id: 'c', label: 'C', enabled: true },
@@ -381,7 +382,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
           files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
           entry: runFile.id,
           stdin: runStdin,
-          limits: { maxTraceSteps: 5000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 200000, timeMs: 6000 },
+          limits: resolveEditorLimits(readEditorLimitsOverride()),
         });
         if (requestRef.current !== reqId) return;
         setTrace(result);
@@ -429,15 +430,26 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   );
 
   const stop = useCallback(() => {
-    if (requestRef.current) void window.codeverse?.cancelEngine(requestRef.current);
-    if (compileReqRef.current) void window.codeverse?.cancelEngine(compileReqRef.current);
+    const hadAnimation = Boolean(requestRef.current);
+    const hadCompile = Boolean(compileReqRef.current);
+    const animationId = requestRef.current;
+    const compileId = compileReqRef.current;
+    if (animationId) void window.codeverse?.cancelEngine(animationId);
+    if (compileId) void window.codeverse?.cancelEngine(compileId);
     requestRef.current = null;
     compileReqRef.current = null;
     setRunning(false);
     setCompileBusy(false);
     setDebugActive(false);
     setDebugNote(null);
-  }, []);
+    if (hadAnimation) {
+      // 取消后旧轨迹不再代表当前运行：清掉结果并明确告知“已取消执行”，
+      // 而不是把上一次（或刚开始那次）的轨迹继续挂在界面上。
+      clearResult();
+      setSourceStale(false);
+      setError('已取消执行');
+    }
+  }, [clearResult]);
 
   const onChange = useCallback(
     (value: string) => {

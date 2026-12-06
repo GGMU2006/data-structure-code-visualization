@@ -32,10 +32,10 @@ int main(){
   return 0;
 }`;
 
-/** 慢动画程序：约 19 万次写入，运行窗口足够点“停止”。 */
+/** 慢动画程序：300 万次写入；配合证据脚本调大的执行预算，单次运行可持续数秒。 */
 const slowProgram = `int a[100];
 int main(){
-  for (int i = 0; i < 190000; i++) { a[i % 100] = i; }
+  for (int i = 0; i < 3000000; i++) { a[i % 100] = i; }
   return 0;
 }`;
 
@@ -141,7 +141,7 @@ const setSelect = (selector, value) => {
   return true;
 };
 
-const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '';
+const consoleText = () => [q('.editor-console pre')?.textContent ?? '', q('.editor-console__errorline')?.textContent ?? ''].join(' ').replace(/\\s+/g, ' ').trim();
 const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
 const metaText = () => q('.editor-console__meta')?.textContent?.trim() ?? '';
 const runCountChips = () => chips().filter((item) => /步轨迹|已录制/.test(item));
@@ -177,15 +177,19 @@ const run = async () => {
     return record;
   }
   if (config.flow === 'cancelAnimation') {
-    // 慢动画：点运行后等“停止”按钮出现，再取消；随后立刻重跑，旧结果不能覆盖新结果
+    // 慢动画：先调大执行预算，让一次运行持续数秒，再在运行中点停止；
+    // 取消生效应表现为 UI 及时回到可运行态 + 控制台出现“已取消执行”，而不是跑完后再重跑。
+    window.__CODEVERSE_EDITOR_LIMITS__ = { maxTraceSteps: 5000, maxTraceBytes: 16 * 1024 * 1024, maxExecSteps: 20000000, timeMs: 30000 };
     const started = clickButton(/^运行$/);
     const stopAppeared = await waitFor(
       () => qa('button').some((item) => item.textContent.trim() === '停止'),
       8000,
-      60,
+      40,
     );
     const cancelAt = Date.now();
     const stopped = stopAppeared && clickButton(/^停止$/);
+    // 取消后：若执行真被打断，运行态会很快结束且控制台出现“已取消执行”
+    const cancelledText = await waitFor(() => /已取消/.test(consoleText()), 8000, 80);
     const stoppedBack = await waitFor(() => !qa('button').some((item) => item.textContent.trim() === '停止'), 12000, 100);
     await wait(500);
     record.cancel = {
@@ -193,21 +197,30 @@ const run = async () => {
       stopAppeared,
       stopped,
       stoppedBack,
+      cancelledText,
       elapsedMs: Date.now() - cancelAt,
-      console: consoleText().slice(0, 160),
+      console: consoleText().slice(0, 200),
       chips: chips(),
       hasError: Boolean(q('.editor-console__errorline')),
     };
     log('动画运行中点停止', record.cancel);
+    // 恢复默认预算后重跑，确认取消不会卡住后续运行
+    window.__CODEVERSE_EDITOR_LIMITS__ = null;
     const rerun = clickButton(/^运行$/);
     await waitFor(() => runCountChips().length > 0, 25000);
     await wait(1200);
     record.after = { rerun, chips: chips(), meta: metaText(), hasError: Boolean(q('.editor-console__errorline')) };
     log('取消后立刻重跑', record.after);
-    record.status =
-      started && stopAppeared && stopped && stoppedBack && rerun && runCountChips().length > 0 && /步/.test(record.after.meta)
-        ? 'ok'
-        : 'missing';
+    const rerunOk = rerun && runCountChips().length > 0 && /步/.test(record.after.meta);
+    if (stopped && cancelledText && stoppedBack && rerunOk) {
+      record.status = 'ok';
+    } else if (stopped && stoppedBack && rerunOk) {
+      // 停止点了、UI 回到可运行、重跑正常，但没看到“已取消执行”：执行是否被中断仍未证明
+      record.status = 'partial';
+      record.note = '未捕获取消文案：首次运行可能在取消生效前已完成或取消未生效，不能据此证明执行被中断';
+    } else {
+      record.status = 'missing';
+    }
     return record;
   }
 
@@ -417,7 +430,9 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
     if ((testCase.flow === 'cancelCompile' || testCase.flow === 'cancelCompilePhase') && !killedOk) record.status = 'missing';
     if (testCase.flow === 'cancelCompile' && programAfter > 0) record.status = 'missing';
   }
-  if (!record || record.status !== 'ok') {
+  if (record?.status === 'partial') {
+    console.log(`[s2-05] 部分通过（如实记录）: ${testCase.file} — ${record.note ?? '未捕获取消文案'}`);
+  } else if (!record || record.status !== 'ok') {
     console.error(`[s2-05] 未达到预期: ${testCase.file} (${JSON.stringify(record?.cancel ?? record?.after ?? null)})`);
     failures += 1;
   }

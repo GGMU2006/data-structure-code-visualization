@@ -12,7 +12,7 @@
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ],
-      "meta": "动画 edit-mxc5bdds-58e5 · 无输入 · 138 步",
+      "meta": "动画 edit-mxc5x32o-5qkm · 无输入 · 138 步",
       "console": "",
       "hasError": false
     }
@@ -20,7 +20,7 @@
   "cancelled": {
     "compiling": true,
     "stopped": true,
-    "console": "已取消运行"
+    "console": "已取消运行 已取消执行"
   },
   "after": {
     "ran": true,
@@ -31,7 +31,7 @@
       "语法检查通过",
       "真实 C++ 编译器就绪"
     ],
-    "meta": "动画 edit-mxc5bdds-58e5 · 无输入 · 138 步",
+    "meta": "动画 edit-mxc5x32o-5qkm · 无输入 · 138 步",
     "console": "",
     "hasError": false
   },
