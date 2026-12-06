@@ -31,6 +31,7 @@ import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
 import { buildKeyframes } from '@/player/keyframes';
 import { usePlayer } from '@/player/usePlayer';
+import { describeRunResult, describeStaleReason, type RunResultMeta } from '@/editor/runResult';
 import { buildPanel } from '@/viz/buildPanel';
 import { buildFocus } from '@/viz/focus';
 import { findFirstMeaningfulStep } from '@/viz/startIndex';
@@ -102,6 +103,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const [sourceStale, setSourceStale] = useState(false);
   /** 本次 trace 实际使用的 stdin；null 表示还没成功运行过 */
   const [lastRunInput, setLastRunInput] = useState<string | null>(null);
+  /** 最近一次结果的归属：动画/真实编译、runId、输入长度、步数（S2-02） */
+  const [resultMeta, setResultMeta] = useState<RunResultMeta | null>(null);
+  /** 运行时保存的结构配置签名；用来判断“结构配置改过、旧结果不再对应当前配置” */
+  const [runConfigKey, setRunConfigKey] = useState<string | null>(null);
   const [pythonReady, setPythonReady] = useState(false);
   const [cxxReady, setCxxReady] = useState(false);
   const [compileBusy, setCompileBusy] = useState(false);
@@ -174,14 +179,10 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const step = player.step;
   // 结果是否过期：源码改过，或当前输入已不是本次运行用的输入（S2-01 输入归属）。
   const inputChanged = inputChangedSinceRun(stdin, lastRunInput);
-  const stale = sourceStale || (trace !== null && inputChanged);
-  const staleReason = sourceStale
-    ? inputChanged
-      ? '代码与输入已修改'
-      : '代码已修改'
-    : inputChanged
-      ? '输入已修改'
-      : null;
+  const currentConfigKey = savedBinding ? JSON.stringify(savedBinding) : 'auto';
+  const configChanged = trace !== null && runConfigKey !== null && runConfigKey !== currentConfigKey;
+  const stale = sourceStale || (trace !== null && inputChanged) || configChanged;
+  const staleReason = describeStaleReason({ source: sourceStale, input: inputChanged, config: configChanged });
   /** 图/树绑定用的输入：优先用本次运行的快照，避免改输入后按新 n 解释旧轨迹。 */
   const bindingInput = lastRunInput ?? stdin;
   const objects = useMemo(() => (view ? view.objectAt(player.index) : new Map()), [view, player.index]);
@@ -345,8 +346,16 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
         });
         if (requestRef.current !== reqId) return;
         setTrace(result);
+        setCompileOutput(null);
         setSourceStale(false);
         setLastRunInput(runStdin);
+        setRunConfigKey(savedBinding ? JSON.stringify(savedBinding) : 'auto');
+        setResultMeta({
+          runId: reqId,
+          mode: 'animate',
+          inputLength: runStdin.length,
+          steps: result.steps.length,
+        });
         setRunId(reqId);
         const declared = collectPanels(parseDirectives(runFile.source));
         setPanels(declared.length > 0 ? declared : inferPanels(result));
@@ -433,13 +442,17 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
   const realCompile = useCallback(async () => {
     const target = runFile;
     if (!target || project.language !== 'cpp' || !window.codeverse?.compileCpp) return;
+    const compileInput = stdin;
+    const compileRunId = `compile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     setCompileBusy(true);
     setCompileOutput('正在调用 g++（真实 C++17，不生成动画）…');
+    // 真实编译会给出自己的诊断；先清掉“已改用真实编译”的提示，避免两行重复占用输出区。
+    setError(null);
     try {
       const result = await window.codeverse.compileCpp({
         files: project.files.map((file) => ({ id: file.id, path: file.path, source: file.source })),
         entry: runFile.id,
-        stdin,
+        stdin: compileInput,
         mode: 'run',
       });
       const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
@@ -459,8 +472,11 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
             .map((item) => `${item.file}:${item.line}:${item.column} ${item.severity}: ${item.message}`)
             .join('\n')}\n\n${result.output || '(程序没有输出)'}`.trim(),
       );
+      // 真实编译结果的归属：与动画结果分开标注，避免让人以为生成了轨迹。
+      setResultMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } catch (caught) {
       setCompileOutput(caught instanceof Error ? caught.message : String(caught));
+      setResultMeta({ runId: compileRunId, mode: 'real', inputLength: compileInput.length });
     } finally {
       setCompileBusy(false);
     }
@@ -866,6 +882,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
                 {lastRunInput !== null && lastRunInput === '' ? ' · 无输入' : ''}
               </Chip>
             )}
+            {compileOutput && trace && <Chip tone="slate">动画面板仍属于上次运行</Chip>}
             {debugActive && <Chip tone="cyan">调试模式</Chip>}
             {breakpoints.length > 0 && <Chip tone="slate">{breakpoints.length} 个断点</Chip>}
             {markers.length > 0 ? (
@@ -1110,8 +1127,17 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
                   </button>
                 )}
               </div>
-              {error && <span className="editor-console__error">{error}</span>}
             </header>
+            {resultMeta && (
+              <div className="editor-console__meta" title="这条结果属于哪一次运行：运行方式、runId、输入字符数、轨迹步数">
+                {describeRunResult(resultMeta)}
+              </div>
+            )}
+            {error && (
+              <div className="editor-console__errorline">
+                <span className="editor-console__error">{error}</span>
+              </div>
+            )}
             <pre>{compileOutput ?? displayOutput ?? (running ? '运行中…' : '// 运行后在这里查看程序输出')}</pre>
           </div>
         </section>

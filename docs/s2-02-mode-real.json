@@ -1,0 +1,47 @@
+{
+  "case": "S2-02 真实 g++ 分支：无动画、结果归属 · s2-02-mode-real.png",
+  "flow": "realMode",
+  "operations": [
+    {
+      "op": "编辑器的运行方式徽章",
+      "chips": [
+        "运行当前文件",
+        "真实 g++ · 无动画",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "真实编译运行成功",
+      "title": "REAL C++ / stdout + stderr",
+      "meta": "真实 g++ compile-mxbgde5g-114z · 输入 3 字符 · 无动画",
+      "runId": "compile-mxbgde5g-114z",
+      "output": "编译并运行成功 42",
+      "chips": [
+        "运行当前文件",
+        "真实 g++ · 无动画",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    }
+  ],
+  "modeChips": [
+    "运行当前文件",
+    "真实 g++ · 无动画",
+    "语法检查通过",
+    "真实 C++ 编译器就绪"
+  ],
+  "result": {
+    "title": "REAL C++ / stdout + stderr",
+    "meta": "真实 g++ compile-mxbgde5g-114z · 输入 3 字符 · 无动画",
+    "runId": "compile-mxbgde5g-114z",
+    "output": "编译并运行成功 42",
+    "chips": [
+      "运行当前文件",
+      "真实 g++ · 无动画",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "status": "ok"
+}

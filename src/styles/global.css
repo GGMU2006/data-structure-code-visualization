@@ -4339,6 +4339,18 @@ body.is-resizing {
   letter-spacing: 0;
 }
 
+/* S2-02：结果归属（运行方式 · runId · 输入字符数 · 步数），单独一行保证完整可见 */
+.editor-console__meta {
+  padding: 3px 10px 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-3);
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rename-input {
   width: 100%;
   padding: 4px 7px;
@@ -4513,8 +4525,9 @@ body.is-resizing {
 .editor-console header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 26px;
   padding: 5px 10px;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
@@ -4523,13 +4536,39 @@ body.is-resizing {
   color: var(--text-3);
 }
 
+.editor-console header > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
 .editor-console__error {
+  display: block;
   color: var(--danger);
   letter-spacing: 0;
   font-family: var(--font-body);
-  max-width: 70%;
+  font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 错误单独一行，避免和“结果归属”“复制输出”挤在同一行 */
+.editor-console__errorline {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 92, 122, 0.06);
+}
+
+.editor-console__actions {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+  letter-spacing: 0;
+}
+
+.editor-console__actions .mini-btn {
+  flex: none;
   white-space: nowrap;
 }
 

@@ -1,0 +1,47 @@
+{
+  "case": "S2-02 真实编译错误定位 · s2-02-compile-error.png",
+  "flow": "compileError",
+  "operations": [
+    {
+      "op": "编辑器的运行方式徽章",
+      "chips": [
+        "运行当前文件",
+        "真实 g++ · 无动画",
+        "语法问题 1",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "真实编译失败",
+      "title": "REAL C++ / stdout + stderr",
+      "meta": "真实 g++ compile-mxbgdix2-ur6q · 无输入 · 无动画",
+      "runId": "compile-mxbgdix2-ur6q",
+      "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
+      "chips": [
+        "运行当前文件",
+        "真实 g++ · 无动画",
+        "语法问题 1",
+        "真实 C++ 编译器就绪"
+      ]
+    }
+  ],
+  "modeChips": [
+    "运行当前文件",
+    "真实 g++ · 无动画",
+    "语法问题 1",
+    "真实 C++ 编译器就绪"
+  ],
+  "result": {
+    "title": "REAL C++ / stdout + stderr",
+    "meta": "真实 g++ compile-mxbgdix2-ur6q · 无输入 · 无动画",
+    "runId": "compile-mxbgdix2-ur6q",
+    "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
+    "chips": [
+      "运行当前文件",
+      "真实 g++ · 无动画",
+      "语法问题 1",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "status": "ok"
+}

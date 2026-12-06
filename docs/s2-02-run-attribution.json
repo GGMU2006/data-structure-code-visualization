@@ -1,0 +1,57 @@
+{
+  "case": "S2-02 动画运行的结果归属 · s2-02-run-attribution.png",
+  "flow": "animateAttribution",
+  "operations": [
+    {
+      "op": "首次动画运行",
+      "meta": "动画 edit-mxbgd3cr-bvmw · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbgd3cr-bvmw",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 7 步轨迹",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "output": "7"
+    },
+    {
+      "op": "再次运行",
+      "meta": "动画 edit-mxbgd5j7-8z43 · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbgd5j7-8z43",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 7 步轨迹",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ],
+      "output": "7"
+    }
+  ],
+  "first": {
+    "meta": "动画 edit-mxbgd3cr-bvmw · 输入 4 字符 · 7 步",
+    "runId": "edit-mxbgd3cr-bvmw",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 7 步轨迹",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "output": "7"
+  },
+  "second": {
+    "meta": "动画 edit-mxbgd5j7-8z43 · 输入 4 字符 · 7 步",
+    "runId": "edit-mxbgd5j7-8z43",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 7 步轨迹",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "output": "7"
+  },
+  "status": "ok"
+}
