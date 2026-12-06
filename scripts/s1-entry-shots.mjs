@@ -1,4 +1,4 @@
-/**
+﻿/**
  * S1 三入口（课程 / 题库 / 编辑器）与保存配置的同名重绑证据。
  *
  * 与 scripts/s1-shots.mjs 相同的隔离方式：独立临时 user-data-dir + 注入 localStorage/sessionStorage，
@@ -22,6 +22,8 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const electronBinary = require('electron');
 const outDir = path.join(root, 'docs');
+/** 可选前缀：生成当前构建的 S2-03 三入口回归证据时不覆盖 S1 tag 快照 */
+const prefix = process.env.S1_ENTRY_PREFIX ?? '';
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-s1-entry-'));
 const profileDir = path.join(os.tmpdir(), `codeverse-s1-entry-${process.pid}`);
 
@@ -400,7 +402,7 @@ let failures = 0;
 const results = [];
 const only = process.env.S1_ENTRY_ONLY;
 for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) : true))) {
-  const out = path.join(outDir, testCase.file);
+const out = path.join(outDir, `${prefix}${testCase.file}`);
   const recordPath = out.replace(/\.png$/i, '.json');
   fs.rmSync(out, { force: true });
   fs.rmSync(recordPath, { force: true });
@@ -443,10 +445,10 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
     );
     failures += 1;
   }
-  results.push({ file: testCase.file, record });
+results.push({ file: `${prefix}${testCase.file}`, record });
 }
 
-const summaryPath = path.join(outDir, 's1-entry-shots-summary.json');
+const summaryPath = path.join(outDir, `${prefix}s1-entry-shots-summary.json`);
 fs.writeFileSync(
   summaryPath,
   JSON.stringify(

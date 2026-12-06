@@ -1,0 +1,326 @@
+{
+  "case": "编辑器 · 同名树保存配置后重跑 · s1-saved-binding-samename.png",
+  "operations": [
+    {
+      "op": "拖动进度条到目标结构步",
+      "visibleIndex": 26,
+      "totalVisible": 28,
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 2,
+      "edges": 1
+    },
+    {
+      "op": "记录结构绑定",
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "2 节点 · 根 1 run edit-mxbivvl5-5dl4 · step edit-mxbivvl5-5dl4:26",
+      "nodes": 2,
+      "edges": 1,
+      "labels": [
+        "1",
+        "2"
+      ],
+      "labelWithSub": [
+        "1/1",
+        "2/2"
+      ]
+    },
+    {
+      "op": "定位到两帧同名变量共存的步",
+      "visibleIndex": 15,
+      "framesWithRoot": 2,
+      "framesText": [
+        "main()行 16root = →child = →",
+        "walk()行 6p = →root = →"
+      ],
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 2,
+      "error": ""
+    },
+    {
+      "op": "点击保存结构配置",
+      "text": "重新保存结构配置"
+    },
+    {
+      "op": "保存配置后的绑定结果（未重跑）",
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 2,
+      "error": ""
+    },
+    {
+      "op": "点击运行（保存配置后重跑）",
+      "clicked": true
+    },
+    {
+      "op": "保存配置重跑后的同名绑定结果",
+      "visibleIndex": 15,
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 2,
+      "error": ""
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 69,
+      "top": 262,
+      "bottom": 658,
+      "inView": true
+    }
+  ],
+  "binding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxbivvl5-5dl4 · step edit-mxbivvl5-5dl4:26",
+    "error": "",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "labelWithSub": [
+      "1/1",
+      "2/2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "beforeSave": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxbivvl5-5dl4 · step edit-mxbivvl5-5dl4:15",
+    "error": "",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "labelWithSub": [
+      "1/1",
+      "2/2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "beforeSaveFrames": 2,
+  "framesText": [
+    "main()行 16root = →child = →",
+    "walk()行 6p = →root = →"
+  ],
+  "savedConfig": "{\"kind\":\"tree\",\"variable\":\"root\",\"variableBindingId\":\"b1\",\"leftField\":\"left\",\"rightField\":\"right\"}",
+  "afterSave": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxbivvl5-5dl4 · step edit-mxbivvl5-5dl4:15",
+    "error": "",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "labelWithSub": [
+      "1/1",
+      "2/2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "afterSaveError": "",
+  "afterRerun": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxbiw00m-czsj · step edit-mxbiw00m-czsj:15",
+    "error": "",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "labelWithSub": [
+      "1/1",
+      "2/2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "afterRerunHeader": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+  "afterRerunFooter": "2 节点 · 根 1 run edit-mxbiw00m-czsj · step edit-mxbiw00m-czsj:15",
+  "afterRerunError": "",
+  "finalBinding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "2 节点 · 根 1 run edit-mxbiw00m-czsj · step edit-mxbiw00m-czsj:15",
+    "error": "",
+    "historical": false,
+    "nodeCount": 2,
+    "edgeCount": 1,
+    "edgeLabels": [
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2"
+    ],
+    "labelWithSub": [
+      "1/1",
+      "2/2"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "panels": [
+    {
+      "title": "root",
+      "caption": "root · 2 个结点",
+      "cells": 0,
+      "boxes": 2
+    },
+    {
+      "title": "child",
+      "caption": "child · 1 个结点",
+      "cells": 0,
+      "boxes": 1
+    },
+    {
+      "title": "p",
+      "caption": "p · 2 个结点",
+      "cells": 0,
+      "boxes": 2
+    },
+    {
+      "title": "root",
+      "caption": "root · 2 个结点",
+      "cells": 0,
+      "boxes": 2
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 2",
+      "cells": 0,
+      "boxes": 0
+    }
+  ],
+  "status": "ok"
+}

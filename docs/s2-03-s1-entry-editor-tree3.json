@@ -1,0 +1,150 @@
+{
+  "case": "编辑器入口 · 3 节点树 · s1-entry-editor-tree3.png",
+  "operations": [
+    {
+      "op": "拖动进度条到目标结构步",
+      "visibleIndex": 108,
+      "totalVisible": 110,
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "nodes": 3,
+      "edges": 2
+    },
+    {
+      "op": "记录结构绑定",
+      "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+      "footer": "3 节点 · 根 1 run edit-mxbivs6e-xs86 · step edit-mxbivs6e-xs86:108",
+      "nodes": 3,
+      "edges": 2,
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "labelWithSub": [
+        "1/3",
+        "2/6",
+        "3/8"
+      ]
+    },
+    {
+      "op": "把结构绑定证据滚入视野",
+      "scrollY": 69,
+      "top": 261,
+      "bottom": 658,
+      "inView": true
+    }
+  ],
+  "binding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "3 节点 · 根 1 run edit-mxbivs6e-xs86 · step edit-mxbivs6e-xs86:108",
+    "error": "",
+    "historical": false,
+    "nodeCount": 3,
+    "edgeCount": 2,
+    "edgeLabels": [
+      "R",
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "1/3",
+      "2/6",
+      "3/8"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "finalBinding": {
+    "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
+    "footer": "3 节点 · 根 1 run edit-mxbivs6e-xs86 · step edit-mxbivs6e-xs86:108",
+    "error": "",
+    "historical": false,
+    "nodeCount": 3,
+    "edgeCount": 2,
+    "edgeLabels": [
+      "R",
+      "L"
+    ],
+    "overlaps": 0,
+    "nodeSize": {
+      "w": 40,
+      "h": 26.1
+    },
+    "labelFontPx": 12,
+    "clippedLabels": 0,
+    "labels": [
+      "1",
+      "2",
+      "3"
+    ],
+    "labelWithSub": [
+      "1/3",
+      "2/6",
+      "3/8"
+    ],
+    "canvas": {
+      "width": 520,
+      "height": 300,
+      "scale": 1
+    },
+    "rendered": {
+      "width": 472,
+      "height": 273
+    },
+    "visible": {
+      "width": 492,
+      "height": 293,
+      "scrollWidth": 492,
+      "scrollHeight": 293,
+      "scrollLeft": 0,
+      "scrollTop": 0
+    }
+  },
+  "panels": [
+    {
+      "title": "二叉树",
+      "caption": "二叉树 · 3 个结点",
+      "cells": 0,
+      "boxes": 3
+    },
+    {
+      "title": "访问序列 seq",
+      "caption": "访问序列 seq · 3 个元素",
+      "cells": 3,
+      "boxes": 0
+    },
+    {
+      "title": "调用栈",
+      "caption": "调用栈 · 深度 1",
+      "cells": 0,
+      "boxes": 0
+    }
+  ],
+  "status": "ok"
+}
