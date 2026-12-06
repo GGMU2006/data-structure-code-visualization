@@ -3,7 +3,7 @@
     "file": "s2-03-edge-list.png",
     "flow": "edgeList",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-73452",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
     "candidateStep": 16,
     "form": {
       "variable": "edges#b1",
@@ -22,7 +22,7 @@
       "vField": "v",
       "wField": "w"
     },
-    "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbzsgv6-791y · step edit-mxbzsgv6-791y:16",
+    "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxc3bot9-1j56 · step edit-mxc3bot9-1j56:16",
     "hasScene": true,
     "hasError": false,
     "operations": [
@@ -53,7 +53,7 @@
           "vField": "v",
           "wField": "w"
         },
-        "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxbzsgv6-791y · step edit-mxbzsgv6-791y:16",
+        "binding": "编辑器入口 · 工程结构绑定editorgraph:edges画布 520×320 · 观察 100%−100%+全览5577991111001122334 点 · 4 边 · 无向run edit-mxc3bot9-1j56 · step edit-mxc3bot9-1j56:16",
         "hasScene": true,
         "hasError": false
       }
@@ -63,7 +63,7 @@
     "file": "s2-03-binding-fail.png",
     "flow": "bindingFail",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-73452",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
     "candidateStep": 16,
     "form": {
       "variable": "edges#b1",
@@ -117,7 +117,7 @@
     "file": "s2-03-binding-identity.png",
     "flow": "identity",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-73452",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
     "candidateStep": 23,
     "form": null,
     "saved": {
@@ -127,7 +127,7 @@
       "leftField": "left",
       "rightField": "right"
     },
-    "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxbzst3l-9pcc · step edit-mxbzst3l-9pcc:24",
+    "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxc3c12y-2xq9 · step edit-mxc3c12y-2xq9:24",
     "hasScene": true,
     "hasError": null,
     "operations": [
@@ -160,7 +160,7 @@
           "leftField": "left",
           "rightField": "right"
         },
-        "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxbzst3l-9pcc · step edit-mxbzst3l-9pcc:24"
+        "binding": "编辑器入口 · 工程结构绑定editortree:root画布 520×300 · 观察 100%−100%+全览941 节点 · 根 9run edit-mxc3c12y-2xq9 · step edit-mxc3c12y-2xq9:24"
       }
     ]
   },
@@ -168,7 +168,7 @@
     "file": "s2-03-adj-list.png",
     "flow": "adjList",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-73452",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
     "candidateStep": 14,
     "form": {
       "variable": "adj#b1",
@@ -184,7 +184,7 @@
       "representation": "adjList",
       "directed": false
     },
-    "binding": "编辑器入口 · 工程结构绑定editorgraph:adj画布 520×320 · 观察 100%−100%+全览111111111100112233445 点 · 5 边 · 无向run edit-mxbzt03w-8azj · step edit-mxbzt03w-8azj:14",
+    "binding": "编辑器入口 · 工程结构绑定editorgraph:adj画布 520×320 · 观察 100%−100%+全览111111111100112233445 点 · 5 边 · 无向run edit-mxc3c86n-o1r8 · step edit-mxc3c86n-o1r8:14",
     "hasScene": true,
     "hasError": false,
     "operations": [
@@ -212,7 +212,7 @@
           "representation": "adjList",
           "directed": false
         },
-        "binding": "编辑器入口 · 工程结构绑定editorgraph:adj画布 520×320 · 观察 100%−100%+全览111111111100112233445 点 · 5 边 · 无向run edit-mxbzt03w-8azj · step edit-mxbzt03w-8azj:14",
+        "binding": "编辑器入口 · 工程结构绑定editorgraph:adj画布 520×320 · 观察 100%−100%+全览111111111100112233445 点 · 5 边 · 无向run edit-mxc3c86n-o1r8 · step edit-mxc3c86n-o1r8:14",
         "hasScene": true,
         "hasError": false
       }
@@ -222,7 +222,7 @@
     "file": "s2-03-old-config-ambiguous.png",
     "flow": "oldConfigAmbiguous",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-73452",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
     "candidateStep": 23,
     "form": null,
     "saved": null,
@@ -255,6 +255,80 @@
         ],
         "applyDisabled": true,
         "summary": "手动结构绑定 · 已保存 树「root」"
+      }
+    ]
+  },
+  {
+    "file": "s2-03-binding-clear.png",
+    "flow": "bindingClear",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
+    "candidateStep": 23,
+    "form": null,
+    "saved": null,
+    "binding": null,
+    "hasScene": null,
+    "hasError": null,
+    "operations": [
+      {
+        "op": "打开表单并定位到目标帧",
+        "candidateStep": 23,
+        "candidates": [
+          "root#b1",
+          "l#b2",
+          "r#b3",
+          "other#b4",
+          "root#b5"
+        ]
+      },
+      {
+        "op": "清除前",
+        "value": "root#b1",
+        "summary": "手动结构绑定 · 已保存 树「root」"
+      },
+      {
+        "op": "清除后",
+        "value": "",
+        "summary": "手动结构绑定（未保存）"
+      }
+    ]
+  },
+  {
+    "file": "s2-03-binding-switch.png",
+    "flow": "bindingSwitch",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-03-68892",
+    "candidateStep": 23,
+    "form": null,
+    "saved": null,
+    "binding": null,
+    "hasScene": null,
+    "hasError": null,
+    "operations": [
+      {
+        "op": "打开表单并定位到目标帧",
+        "candidateStep": 23,
+        "candidates": [
+          "root#b1",
+          "l#b2",
+          "r#b3",
+          "other#b4",
+          "root#b5"
+        ]
+      },
+      {
+        "op": "工程 A 的表单",
+        "value": "root#b1",
+        "summary": "手动结构绑定 · 已保存 树「root」"
+      },
+      {
+        "op": "切到模板工程后",
+        "switched": true,
+        "rerun": true,
+        "after": {
+          "value": "A#b1",
+          "summary": "手动结构绑定 · 已保存 图「A」"
+        }
       }
     ]
   }

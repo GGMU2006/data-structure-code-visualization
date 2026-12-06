@@ -274,12 +274,15 @@ S2-02 的“运行归属 + 三种运行分支（动画 / 真实编译成功 / �
 | `docs/s2-03-binding-identity.png` | 同名 `root` 跨帧（main#b1 / pick#b5）：选第二个候选保存后配置 `variableBindingId=b5`，绑定卡片为 **1 节点 · 根 9**（不是 main 的 3 节点树） |
 | `docs/s2-03-adj-list.png` | 邻接表邻居行：`int adj[5][2]` 手动绑定「邻接表」→ 配置 `representation=adjList`，卡片 **5 点 · 5 边 · 无向**（U2 关闭） |
 | `docs/s2-03-old-config-ambiguous.png` | 旧配置只存 `variable=root`（无 bindingId）+ 当前步两个同名 root：表单**不预选**（value 为空、显示“请选择变量（同名候选按身份区分）”）、应用按钮禁用，避免静默绑错 |
+| `docs/s2-03-binding-clear.png` | 已保存 `root#b1` 的工程点「清除配置」：summary 变「（未保存）」、变量选择回到空（当前步同名多候选，不预选） |
+| `docs/s2-03-binding-switch.png` | 工程 A（树 root#b1）切到模板工程「C++：iostream 冒泡排序」并运行：表单按新配置显示「已保存 图「A」」、选中 `A#b1`，不再残留上一工程的选择 |
 | `docs/s2-03-play-course.png` / `-problem.png` / `-editor.png` | 三入口播放交互：下一步 ×3（+1/+2/+3）、上一步（-1）、下一个关键帧、回到开头 0001、拖到末步 = total、面板切到 `G`；课程 128 步、题库 98 步、编辑器 128 步 |
 
 ### 10.4 未覆盖 / 限制
 
 - **三入口播放回归已用当前构建重跑**：`s2-03-s1-entry-*.png` 7 张（课程/题库/编辑器 图 4 点 3 边、树 3 节点 2 边，`historical=false`、`overlaps=0`、无裁剪标签；另含保存配置后同名变量按身份绑定）。S1 的 `s1-entry-*` 快照未覆盖，仍指 `ce7a411`。
 - **播放交互已逐步点击取证**：`s2-03-play-course/problem/editor.png` —— 连点三次“下一步”（计数 +1/+2/+3）、一次“上一步”、一次“下一个关键帧”、回到开头（0001）、拖到末步（=total）、切换面板（`G`），三入口均通过；U3 已在 `S2-UNVERIFIED.md` 关闭。
+- **换工程/清除配置后选择跟随**（复核 P2）：`saved` effect 移到候选 effect 之前，并在其中显式 `setVariableKey(initialCandidateKey(...))`；换工程后新配置的选择立即生效，清除配置回到“未选择”。
 - **同名跨帧身份**（复核 P2）：候选 option 的 value 改为 `name#bindingId`、提交按 key 取候选，`s2-03-binding-identity.png` 证明选第二个 root（b5）保存后 bindingId=b5、绑定到 1 节点·根 9；`candidateKey/findCandidate` 有单测。
 - **换工程/换配置时重置手选状态**：`saved` 变化时 `touchedRef=false`，新配置的候选重新走 `initialCandidateKey`（否则上一工程的手选会影响新工程的预选）。
 - **旧配置无身份 + 同名多候选**（复核 P2 接线）：候选 effect 不再回落“第一个候选”，改为按 `initialCandidateKey` 重算（唯一才回退、歧义留空）；用户手动选择后不再被候选变化覆盖。`s2-03-old-config-ambiguous.png` 证明表单打开时 value 为空、应用按钮禁用。

@@ -40,20 +40,13 @@ export function BindingForm({
 
   // 用户手动选过变量后，后续候选变化不覆盖其选择；没选过则始终按“配置 + 候选”给出初始值。
   const touchedRef = useRef(false);
-  useEffect(() => {
-    if (candidates.length === 0) return;
-    if (!touchedRef.current) {
-      // 旧配置无身份 + 同名多候选时 initialCandidateKey 返回空串：保持“未选择”，不静默预选第一个。
-      setVariableKey(initialCandidateKey(candidates, saved));
-      return;
-    }
-    if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey('');
-  }, [candidates, variableKey, saved]);
 
-  // 保存/清除配置后（saved 变化）表单字段要跟着配置走，否则会显示上一次的草稿
+  // 保存/清除配置、换工程后：重置手选状态，并立刻按新配置重算变量选择。
+  // 必须写在候选 effect 之前：否则 saved 变化时候选 effect 先跑（此时 touched 仍为 true），
+  // 只要旧选择在新候选里仍有效就不会重算，随后 saved effect 只置 false，选择就停在上一个工程。
   useEffect(() => {
-    // 换工程/换配置后重置“手选”状态：新配置的候选由 initialCandidateKey 重新决定
     touchedRef.current = false;
+    setVariableKey(initialCandidateKey(candidates, saved));
     setKind(saved?.kind ?? 'graph');
     setRepresentation(saved?.representation ?? 'matrix');
     setN(saved?.n !== undefined ? String(saved.n) : defaultN !== undefined ? String(defaultN) : '');
@@ -63,9 +56,19 @@ export function BindingForm({
     setWField(saved?.wField ?? 'w');
     setLeftField(saved?.leftField ?? 'left');
     setRightField(saved?.rightField ?? 'right');
-    // 变量选择由上面的 effect 统一处理（含“未选择”语义）
+    // 候选变化由下面的 effect 处理，这里只在配置对象变化时重置
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
+
+  useEffect(() => {
+    if (candidates.length === 0) return;
+    if (!touchedRef.current) {
+      // 旧配置无身份 + 同名多候选时 initialCandidateKey 返回空串：保持“未选择”，不静默预选第一个。
+      setVariableKey(initialCandidateKey(candidates, saved));
+      return;
+    }
+    if (!candidates.some((item) => candidateKey(item) === variableKey)) setVariableKey('');
+  }, [candidates, variableKey, saved]);
 
   const submit = () => {
     const candidate = findCandidate(candidates, variableKey);

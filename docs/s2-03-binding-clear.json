@@ -1,0 +1,44 @@
+{
+  "case": "S2-03 清除配置后表单选择跟随重置 · s2-03-binding-clear.png",
+  "flow": "bindingClear",
+  "operations": [
+    {
+      "op": "打开表单并定位到目标帧",
+      "candidateStep": 23,
+      "candidates": [
+        "root#b1",
+        "l#b2",
+        "r#b3",
+        "other#b4",
+        "root#b5"
+      ]
+    },
+    {
+      "op": "清除前",
+      "value": "root#b1",
+      "summary": "手动结构绑定 · 已保存 树「root」"
+    },
+    {
+      "op": "清除后",
+      "value": "",
+      "summary": "手动结构绑定（未保存）"
+    }
+  ],
+  "candidateStep": 23,
+  "candidates": [
+    "root#b1",
+    "l#b2",
+    "r#b3",
+    "other#b4",
+    "root#b5"
+  ],
+  "before": {
+    "value": "root#b1",
+    "summary": "手动结构绑定 · 已保存 树「root」"
+  },
+  "after": {
+    "value": "",
+    "summary": "手动结构绑定（未保存）"
+  },
+  "status": "ok"
+}

@@ -97,6 +97,25 @@ const CASES = [
     project: { name: 'S2-03 旧配置同名', source: shadowRootProgram },
     storage: { 'codeverse:binding:S2-03 旧配置同名:main.cpp': JSON.stringify({ kind: 'tree', variable: 'root' }) },
   },
+  {
+    file: 's2-03-binding-clear.png',
+    label: 'S2-03 清除配置后表单选择跟随重置',
+    query: 'route=editor&autorun=1',
+    flow: 'bindingClear',
+    project: { name: 'S2-03 清除配置', source: shadowRootProgram },
+    storage: { 'codeverse:binding:S2-03 清除配置:main.cpp': JSON.stringify({ kind: 'tree', variable: 'root', variableBindingId: 'b1', leftField: 'left', rightField: 'right' }) },
+  },
+  {
+    file: 's2-03-binding-switch.png',
+    label: 'S2-03 换工程后表单选择跟随新配置',
+    query: 'route=editor&autorun=1',
+    flow: 'bindingSwitch',
+    project: { name: 'S2-03 切换工程', source: shadowRootProgram },
+    storage: {
+      'codeverse:binding:S2-03 切换工程:main.cpp': JSON.stringify({ kind: 'tree', variable: 'root', variableBindingId: 'b1', leftField: 'left', rightField: 'right' }),
+      'codeverse:binding:C++：iostream 冒泡排序:main.cpp': JSON.stringify({ kind: 'graph', variable: 'A', representation: 'matrix' }),
+    },
+  },
 ];
 
 const RENDERER_SCRIPT = (caseName, config) => `
@@ -154,7 +173,7 @@ const seekToCase = async () => {
     await wait(200);
     const options = Array.from(qa('select[aria-label="选择绑定变量"] option')).map((item) => item.value);
     const twoRoots = options.filter((value) => value.startsWith('root#')).length >= 2;
-    const wanted = config.flow === 'identity' || config.flow === 'oldConfigAmbiguous'
+    const wanted = config.flow === 'identity' || config.flow === 'oldConfigAmbiguous' || config.flow === 'bindingClear' || config.flow === 'bindingSwitch'
       ? twoRoots
       : config.flow === 'adjList'
         ? options.some((value) => value.startsWith('adj#'))
@@ -183,6 +202,85 @@ const run = async () => {
     record.status = 'missing';
     return record;
   }
+  if (config.flow === 'bindingClear') {
+    const read = () => ({
+      value: q('select[aria-label="选择绑定变量"]')?.value ?? null,
+      summary: q('.binding-form > summary')?.textContent?.trim() ?? '',
+    });
+    record.before = read();
+    log('清除前', record.before);
+    const clear = qa('button').find((item) => item.textContent.trim() === '清除配置');
+    if (!clear) {
+      log('找不到清除配置按钮');
+      record.status = 'missing';
+      return record;
+    }
+    clear.click();
+    await wait(800);
+    record.after = read();
+    log('清除后', record.after);
+    const card = q('.binding-form');
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+      await wait(400);
+    }
+    record.status =
+      (record.before.value ?? '').startsWith('root#') &&
+      record.before.summary.includes('已保存') &&
+      record.after.summary.includes('未保存') &&
+      record.after.value === ''
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'bindingSwitch') {
+    const read = () => ({
+      value: q('select[aria-label="选择绑定变量"]')?.value ?? null,
+      summary: q('.binding-form > summary')?.textContent?.trim() ?? '',
+    });
+    record.before = read();
+    log('工程 A 的表单', record.before);
+    const switched = setSelect('select[aria-label="载入示例模板"]', 'cpp-sort');
+    await wait(1200);
+    const rerun = clickButton(/^运行$/);
+    await waitFor(() => Boolean(q('.binding-form')), 25000);
+    // 新工程 trace 可能停在末步（变量已出作用域），先找能选到 a# 的那一帧
+    let switchedStep = -1;
+    const range = q('.playerbar__timeline input[type="range"]');
+    if (range) {
+      for (let candidate = 0; candidate <= Number(range.max); candidate += 1) {
+        await seek(candidate);
+        await wait(150);
+        const options = qa('select[aria-label="选择绑定变量"] option').map((item) => item.value);
+        if (options.some((value) => value.startsWith('A#'))) {
+          switchedStep = candidate;
+          break;
+        }
+      }
+    }
+    record.switchedStep = switchedStep;
+    await wait(300);
+    const form = q('.binding-form');
+    if (form) form.open = true;
+    await wait(300);
+    record.after = read();
+    log('切到模板工程后', { switched, rerun, after: record.after });
+    const card = q('.binding-form');
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+      await wait(400);
+    }
+    record.status =
+      switched &&
+      (record.before.value ?? '').startsWith('root#') &&
+      record.after.summary.includes('已保存 图「A」') &&
+      (record.after.value ?? '').startsWith('A#')
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'oldConfigAmbiguous') {
     // 旧配置只存 variable=root、没有 bindingId，且当前步有两个同名候选：
     // 表单必须留空让用户选，不能静默预选第一个。

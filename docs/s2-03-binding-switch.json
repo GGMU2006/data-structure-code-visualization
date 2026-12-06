@@ -1,0 +1,49 @@
+{
+  "case": "S2-03 换工程后表单选择跟随新配置 · s2-03-binding-switch.png",
+  "flow": "bindingSwitch",
+  "operations": [
+    {
+      "op": "打开表单并定位到目标帧",
+      "candidateStep": 23,
+      "candidates": [
+        "root#b1",
+        "l#b2",
+        "r#b3",
+        "other#b4",
+        "root#b5"
+      ]
+    },
+    {
+      "op": "工程 A 的表单",
+      "value": "root#b1",
+      "summary": "手动结构绑定 · 已保存 树「root」"
+    },
+    {
+      "op": "切到模板工程后",
+      "switched": true,
+      "rerun": true,
+      "after": {
+        "value": "A#b1",
+        "summary": "手动结构绑定 · 已保存 图「A」"
+      }
+    }
+  ],
+  "candidateStep": 23,
+  "candidates": [
+    "root#b1",
+    "l#b2",
+    "r#b3",
+    "other#b4",
+    "root#b5"
+  ],
+  "before": {
+    "value": "root#b1",
+    "summary": "手动结构绑定 · 已保存 树「root」"
+  },
+  "switchedStep": 0,
+  "after": {
+    "value": "A#b1",
+    "summary": "手动结构绑定 · 已保存 图「A」"
+  },
+  "status": "ok"
+}
