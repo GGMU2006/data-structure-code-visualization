@@ -1,9 +1,9 @@
 {
-  "case": "S2-01 深链导入只消费一次（URL 仍带 algo 也不重复导入） · s2-01-import-once.png",
+  "case": "S2-01 深链导入在一次导航会话内只消费一次 · s2-01-import-once.png",
   "flow": "importOnce",
   "operations": [
     {
-      "op": "首次深链导入",
+      "op": "首次深链导入（路由参数被消费一次）",
       "title": "最长公共子序列",
       "hasRestore": true
     },
@@ -14,13 +14,12 @@
       "hasRestore": false
     },
     {
-      "op": "切走再回来（同一 URL 仍带 algo）",
+      "op": "切走再回编辑器（重挂载）不重放导入",
       "title": "S2-01 导入一次工程",
       "hasRestore": false,
       "stdin": "5 6\n",
       "away": true,
-      "back": true,
-      "urlStillHasAlgo": true
+      "back": true
     }
   ],
   "imported": {
@@ -32,7 +31,6 @@
     "stdin": "5 6\n",
     "hasRestore": false
   },
-  "urlStillHasAlgo": true,
   "afterRoundTrip": {
     "title": "S2-01 导入一次工程",
     "hasRestore": false,

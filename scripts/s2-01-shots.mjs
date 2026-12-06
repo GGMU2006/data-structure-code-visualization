@@ -93,11 +93,18 @@ int main(){
 const CASES = [
   {
     file: 's2-01-import-once.png',
-    label: 'S2-01 深链导入只消费一次（URL 仍带 algo 也不重复导入）',
+    label: 'S2-01 深链导入在一次导航会话内只消费一次',
     query: 'route=editor&algo=dp/lcs&autorun=1',
     flow: 'importOnce',
     projectName: 'S2-01 导入一次工程',
     project: { name: 'S2-01 导入一次工程', source: sumProgram, stdin: '5 6\n' },
+  },
+  {
+    file: 's2-01-import-refresh.png',
+    label: 'S2-01 刷新语义：同一 URL 新页面加载会重新消费深链（已声明允许）',
+    query: 'route=editor&algo=dp/lcs&autorun=1',
+    flow: 'importRefresh',
+    projectName: 'S2-01 导入一次工程',
   },
   {
     file: 's2-01-vector-input.png',
@@ -319,14 +326,24 @@ const persistedStdin = () => {
 
 const run = async () => {
   await wait(800);
+
   if (config.flow === 'importOnce') {
+    // 口径：一次导航会话内只消费一次。导入后编辑器会把路由 replace 成不带 algo 的 editor，
+    // 因此之后切走再回来（重挂载）不会重放导入；浏览器 URL 是否残留 algo 与此无关（router
+    // 从不写 URL），不作为证据。刷新语义另见 importRefresh。
     const title = () => q('.editor-toolbar__title strong')?.textContent?.trim() ?? '';
     const restoreButton = () => qa('button').find((button) => button.textContent.trim() === '恢复导入前工程');
-    const urlHasAlgo = () => window.location.search.includes('algo=dp/lcs');
+    const navTo = async (label) => {
+      const item = qa('.navrail button').find((button) => button.textContent.trim() === label);
+      if (!item) return false;
+      item.click();
+      await wait(700);
+      return true;
+    };
     await waitFor(() => title() && title() !== config.projectName, 15000);
     await wait(500);
     record.imported = { title: title(), hasRestore: Boolean(restoreButton()) };
-    log('首次深链导入', record.imported);
+    log('首次深链导入（路由参数被消费一次）', record.imported);
     const restore = restoreButton();
     if (!restore) {
       log('找不到恢复按钮');
@@ -336,18 +353,14 @@ const run = async () => {
     restore.click();
     await waitFor(() => title() === config.projectName, 10000);
     await wait(900);
-    record.afterRestore = { title: title(), stdin: (await openStdinPanel()) ? stdinValue() : null, hasRestore: Boolean(restoreButton()) };
-    record.urlStillHasAlgo = urlHasAlgo();
+    record.afterRestore = {
+      title: title(),
+      stdin: (await openStdinPanel()) ? stdinValue() : null,
+      hasRestore: Boolean(restoreButton()),
+    };
     log('恢复导入前工程后', record.afterRestore);
 
-    // URL 仍带 algo（路由参数已消费），切走再回来：不得再次导入
-    const navTo = async (label) => {
-      const item = qa('.navrail button').find((button) => button.textContent.trim() === label);
-      if (!item) return false;
-      item.click();
-      await wait(700);
-      return true;
-    };
+    // 切走再回来：路由已 replace 成不带 algo 的 editor，重挂载不重放导入
     const away = await navTo('算法库');
     const back = await navTo('编辑器');
     await waitFor(() => Boolean(q('.editor-toolbar')), 12000);
@@ -357,16 +370,30 @@ const run = async () => {
       hasRestore: Boolean(restoreButton()),
       stdin: (await openStdinPanel()) ? stdinValue() : null,
     };
-    log('切走再回来（同一 URL 仍带 algo）', { ...record.afterRoundTrip, away, back, urlStillHasAlgo: record.urlStillHasAlgo });
+    log('切走再回编辑器（重挂载）不重放导入', { ...record.afterRoundTrip, away, back });
     record.status =
       record.imported.title !== config.projectName &&
       record.imported.hasRestore &&
       record.afterRestore.title === config.projectName &&
-      record.urlStillHasAlgo &&
       record.afterRoundTrip.title === config.projectName &&
       record.afterRoundTrip.hasRestore === false
         ? 'ok'
         : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'importRefresh') {
+    // 刷新 = 新页面加载：路由重新从 URL 读 algo，允许重新消费深链（S2-02 前的产品决定）。
+    const title = () => q('.editor-toolbar__title strong')?.textContent?.trim() ?? '';
+    await waitFor(() => title() && title() !== config.projectName, 15000);
+    await wait(600);
+    record.view = {
+      title: title(),
+      hasRestore: qa('button').some((button) => button.textContent.trim() === '恢复导入前工程'),
+      url: window.location.search,
+    };
+    log('同一 URL 新页面加载后再次导入', record.view);
+    record.status = record.view.title !== config.projectName && record.view.hasRestore ? 'ok' : 'missing';
     return record;
   }
 

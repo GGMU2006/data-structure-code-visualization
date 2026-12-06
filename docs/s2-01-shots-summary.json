@@ -3,7 +3,7 @@
     "file": "s2-01-import-once.png",
     "flow": "importOnce",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -12,7 +12,7 @@
     "visibleIndex": null,
     "operations": [
       {
-        "op": "首次深链导入",
+        "op": "首次深链导入（路由参数被消费一次）",
         "title": "最长公共子序列",
         "hasRestore": true
       },
@@ -23,13 +23,37 @@
         "hasRestore": false
       },
       {
-        "op": "切走再回来（同一 URL 仍带 algo）",
+        "op": "切走再回编辑器（重挂载）不重放导入",
         "title": "S2-01 导入一次工程",
         "hasRestore": false,
         "stdin": "5 6\n",
         "away": true,
-        "back": true,
-        "urlStillHasAlgo": true
+        "back": true
+      }
+    ]
+  },
+  {
+    "file": "s2-01-import-refresh.png",
+    "flow": "importRefresh",
+    "status": "ok",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
+    "savedConfig": null,
+    "savedConfigHasIdentity": null,
+    "beforeSave": null,
+    "afterSave": null,
+    "afterRerun": null,
+    "view": {
+      "title": "最长公共子序列",
+      "hasRestore": true,
+      "url": "?route=editor&algo=dp/lcs&autorun=1"
+    },
+    "visibleIndex": null,
+    "operations": [
+      {
+        "op": "同一 URL 新页面加载后再次导入",
+        "title": "最长公共子序列",
+        "hasRestore": true,
+        "url": "?route=editor&algo=dp/lcs&autorun=1"
       }
     ]
   },
@@ -37,7 +61,7 @@
     "file": "s2-01-vector-input.png",
     "flow": "vectorInput",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -68,7 +92,7 @@
     "file": "s2-01-editor-remount.png",
     "flow": "remount",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -107,7 +131,7 @@
     "file": "s2-01-editor-import-backup.png",
     "flow": "importBackup",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -155,7 +179,7 @@
     "file": "s2-01-graph-n-runtime.png",
     "flow": "graphN",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": "{\"kind\":\"graph\",\"variable\":\"G\",\"variableBindingId\":\"b1\",\"n\":4,\"directed\":false,\"start\":0}",
     "savedConfigHasIdentity": null,
     "beforeSave": {
@@ -222,7 +246,7 @@
     "file": "s2-01-stdin-stale.png",
     "flow": "stdinStale",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -263,7 +287,7 @@
     "file": "s2-01-stdin-restart.png",
     "flow": "stdinRestart",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -304,7 +328,7 @@
     "file": "s2-01-config-bindingid.png",
     "flow": "saveRerun",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": "{\"kind\":\"graph\",\"variable\":\"G\",\"variableBindingId\":\"b1\",\"n\":4,\"directed\":false,\"start\":0}",
     "savedConfigHasIdentity": true,
     "beforeSave": {
@@ -364,7 +388,7 @@
     "file": "s2-01-config-fallback.png",
     "flow": "fallback",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -372,7 +396,7 @@
     "afterRerun": null,
     "view": {
       "header": "编辑器入口 · 工程结构绑定 editor tree:root 画布 520×300 · 观察 100% − 100% + 全览",
-      "footer": "2 节点 · 根 1 run edit-mxbfi1xx-q46h · step edit-mxbfi1xx-q46h:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
+      "footer": "2 节点 · 根 1 run edit-mxbfswai-gxne · step edit-mxbfswai-gxne:14 配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。",
       "error": "",
       "warnings": [
         "配置里的绑定身份已失效，本次按变量名唯一回退；建议重新保存结构配置。"
@@ -422,7 +446,7 @@
     "file": "s2-01-config-ambiguous.png",
     "flow": "ambiguous",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -461,7 +485,7 @@
     "file": "s1-post-d3-root-not-found.png",
     "flow": "copy",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -497,7 +521,7 @@
     "file": "s1-post-02-02-weighted-undirected.png",
     "flow": "weighted",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51192",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-01-51432",
     "savedConfig": null,
     "savedConfigHasIdentity": null,
     "beforeSave": null,
@@ -505,7 +529,7 @@
     "afterRerun": null,
     "view": {
       "header": "课程入口 · 结构绑定 course graph:G 画布 520×320 · 观察 100% − 100% + 全览",
-      "footer": "3 点 · 3 边 · 无向 run req-mxbfig1s-hqyh25 · step req-mxbfig1s-hqyh25:85",
+      "footer": "3 点 · 3 边 · 无向 run req-mxbftafb-7hk8hy · step req-mxbftafb-7hk8hy:85",
       "error": "",
       "warnings": [],
       "nodes": 3,

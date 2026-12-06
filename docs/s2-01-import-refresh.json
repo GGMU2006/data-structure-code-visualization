@@ -1,0 +1,18 @@
+{
+  "case": "S2-01 刷新语义：同一 URL 新页面加载会重新消费深链（已声明允许） · s2-01-import-refresh.png",
+  "flow": "importRefresh",
+  "operations": [
+    {
+      "op": "同一 URL 新页面加载后再次导入",
+      "title": "最长公共子序列",
+      "hasRestore": true,
+      "url": "?route=editor&algo=dp/lcs&autorun=1"
+    }
+  ],
+  "view": {
+    "title": "最长公共子序列",
+    "hasRestore": true,
+    "url": "?route=editor&algo=dp/lcs&autorun=1"
+  },
+  "status": "ok"
+}

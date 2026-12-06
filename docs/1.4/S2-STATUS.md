@@ -81,17 +81,29 @@ UI 证据：
 - `s2-01-editor-import-backup.png`：注入“S2-01 导入前工程”（stdin `8 9`）→ 深链导入 `dp/lcs`
   （标题变“最长公共子序列”）→ 点“恢复导入前工程” → 标题与 stdin 都回到导入前。
 
-### 3.1 “仅消费一次”的断言（本轮补齐）
+### 3.1 “仅消费一次”的断言与刷新语义（本轮补齐）
 
-原实现只有 `consumedAlgoRef` 的代码，没有断言；本轮补两层：
+原实现只有 `consumedAlgoRef` 的代码，没有断言；本轮补三层，并把口径写清：
 
 - **单元级**：把闸门抽成 `src/editor/importGate.ts`（`createImportGate().consume(key)`），
   编辑器算法导入与模板导入都改用它。`tests/editor/import-gate.test.ts`（3 例）断言：
   同一 key 第二次 `false`、不同 `algo:variant` 各自一次、模板同 key 不重复、消费记录不重复。
-- **UI 级**：`s2-01-import-once.png` —— 深链导入 `dp/lcs` 后恢复导入前工程，
-  此时**浏览器 URL 里仍有 `algo=dp/lcs`**（证明参数只被路由消费、URL 并未被改写）；
-  切到“算法库”再回“编辑器”（组件卸载/重挂载、闸门重置）后，标题仍是导入前工程、
-  “恢复导入前工程”按钮不再出现 —— 说明参数没有被再次消费，不会二次导入。
+- **接线守卫**：`tests/editor/import-gate-wiring.test.ts`（3 例）断言 `EditorPage` 的两个 effect
+  确实调用 `consumedAlgoGate.current.consume(importKey)` / `consumedTemplateGate.current.consume(template)`，
+  且不再存在旧的 `consumedAlgoRef`/`consumedTemplateRef` 手写比较。
+- **UI 级**：`s2-01-import-once.png` —— 深链导入 `dp/lcs`（标题“最长公共子序列”、有恢复按钮）
+  → 恢复导入前工程 → 切到“算法库”再回“编辑器”（卸载/重挂载、闸门重置）→ 标题仍是导入前工程、
+  恢复按钮不再出现。原因是导入后编辑器把**路由** `replace` 成不带 `algo` 的 `{name:'editor'}`，
+  之后的重挂载拿不到参数，因此不会重放导入。
+
+口径修正（2026-12-06 复验）：**不能用“浏览器 URL 仍带 `algo`”当消费证据**——`router.tsx` 的
+`navigate`/`replace` 只改内存栈、从不写 URL，URL 残留与是否消费无关。
+
+**刷新语义（已声明）**：刷新/新页面加载 = 路由重新从 URL 读取参数，**允许重新消费深链**。
+证据 `s2-01-import-refresh.png`：同一 URL `?route=editor&algo=dp/lcs` 新页面加载后，
+标题再次变成“最长公共子序列”，恢复按钮重新出现。若产品以后要求“刷新也不重复导入”，
+需要在导入后 `history.replaceState` 清掉 `algo`，或改用会话级 gate；这是 **S2-02 前**的产品决定，
+不影响本轮“一次导航会话内只消费一次”的 S2-01 语义。
 
 ## 4. 同批关闭的 S1 遗留
 
@@ -120,7 +132,7 @@ UI 证据：
 命令行结果（本机，`node node_modules/...` 直调以避免 shell 包装）：
 
 ```text
-定向（binding-resolve 7 + binding-config-schema 4 + binding-identity 9 + import-gate 3 + run-input 2 + project 6）：全部通过
+定向（binding-resolve 7 + binding-config-schema 4 + binding-identity 9 + import-gate 3 + import-gate-wiring 3 + run-input 2 + project 6）：全部通过
 全量：117 files / 1390 passed / 3 skipped (1393)
 Native 串行：10 files / 17 passed
 tsc --noEmit：0
@@ -144,11 +156,12 @@ tsc --noEmit：0
 | `docs/s2-01-editor-import-backup.png` | 深链导入 `dp/lcs`（标题“最长公共子序列”）后点“恢复导入前工程”：标题与 stdin（`8 9`）都回到导入前 |
 | `docs/s2-01-import-once.png` | 深链导入 `dp/lcs` → 恢复导入前工程；**URL 仍带 `algo=dp/lcs`**，切到算法库再回编辑器（重挂载）后标题仍是导入前工程、恢复按钮不再出现 —— 参数只被消费一次 |
 | `docs/s2-01-vector-input.png` | 支持的 vector 程序：输入 `3 / 1 2 3` 运行得 6 → 改输入 `4 / 10 20 30 40` 重跑得 100，重跑后无“已修改”提示 |
-| `docs/s2-01-shots-summary.json` | 十二例汇总（操作记录 + 量测 + 隔离 profile 路径） |
+| `docs/s2-01-import-refresh.png` | 同一 URL 新页面加载：标题再次变为“最长公共子序列”、恢复按钮重新出现 —— 声明“刷新允许重新消费深链” |
+| `docs/s2-01-shots-summary.json` | 十三例汇总（操作记录 + 量测 + 隔离 profile 路径） |
 
 边界：本批覆盖 S2-01 的全部子项：配置身份、输入归属/持久化、切离/重挂载、深链导入恢复、
-“深链导入只消费一次”（单测 + UI）。S2 其余必验项（S2-02…S2-07）未开始。
-
+“深链导入只消费一次（一次导航会话内）”（门控单测 + 接线守卫 + UI）；刷新语义已声明并留证。
+S2 其余必验项（S2-02…S2-07）未开始。
 ## 7. 限制
 
 - S2-01 未独立验收；发布说明中“保存配置后同名精确重绑”仍按“不承诺”处理，验收通过后才可改口径。
@@ -157,9 +170,11 @@ tsc --noEmit：0
   “变量 + 身份 + n + directed”的组合，边表/哨兵配置来自课程元数据。Schema 扩展放到需要时再做。
 - stdin 归属工程后，旧版本（会话级 sessionStorage）里的输入不会被迁移；升级后首次打开输入为空，
   需要重新填写一次。多文件工程共用同一份 stdin（与运行时行为一致）。
-- 深链导入的“仅消费一次”用“URL 仍带 algo 但重挂载不再导入 + 闸门单测”证明；
-  没有做“同一 key 在同一挂载内二次触发”的注入式负向实验（正常交互不会产生该触发）。
+- 深链导入的“仅消费一次”只声明**一次导航会话内**；刷新/新页面加载会重新消费深链（已用
+  `s2-01-import-refresh.png` 记录），若产品要求刷新也不重复导入，需在 S2-02 前决定 replaceState/会话 gate。
+- 未做“同一挂载内二次触发”的注入式负向实验（正常交互产生不了该触发），由接线守卫 + 单测覆盖。
+
 ## 8. 结论
 
-S2-01 的全部子项（配置身份、输入归属/持久化、切离/重挂载、深链导入恢复、只消费一次）
+S2-01 的全部子项（配置身份、输入归属/持久化、切离/重挂载、深链导入恢复、一次导航会话内只消费一次）
 实现、单测与 UI 证据完成，可随 S2 一并独立验收；S2-02…S2-07 未开始，S2 整体未验收。
