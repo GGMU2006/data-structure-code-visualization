@@ -17,9 +17,11 @@
         "结构配置已修改 · 请重新运行",
         "语法检查通过",
         "真实 C++ 编译器就绪"
-      ]
+      ],
+      "bindingIndex": 8
     }
   ],
+  "bindingIndex": 8,
   "before": {
     "chips": [
       "运行当前文件",
@@ -28,7 +30,7 @@
       "语法检查通过",
       "真实 C++ 编译器就绪"
     ],
-    "meta": "动画 edit-mxbgd7jj-45zs · 无输入 · 10 步"
+    "meta": "动画 edit-mxbggo24-ilv6 · 无输入 · 10 步"
   },
   "after": {
     "chips": [
@@ -38,7 +40,7 @@
       "语法检查通过",
       "真实 C++ 编译器就绪"
     ],
-    "meta": "动画 edit-mxbgd7jj-45zs · 无输入 · 10 步"
+    "meta": "动画 edit-mxbggo24-ilv6 · 无输入 · 10 步"
   },
   "status": "ok"
 }

@@ -159,7 +159,23 @@ const run = async () => {
 
   if (config.flow === 'configStale') {
     await waitFor(() => Boolean(q('.binding-evidence')), 15000);
-    await seekEnd();
+    // 停在 root 还在作用域的那一步，保存配置后截图里能看到树，而不是“尚未声明”。
+    let target = -1;
+    const range = q('.playerbar__timeline input[type="range"]');
+    if (range) {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      for (let candidate = Number(range.max) - 1; candidate >= 0; candidate -= 1) {
+        setter.call(range, String(candidate));
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        await wait(120);
+        if (q('.binding-evidence__scene') && !/尚未声明|找不到/.test(q('.binding-evidence')?.textContent ?? '')) {
+          target = candidate;
+          break;
+        }
+      }
+    }
+    await wait(300);
+    record.bindingIndex = target;
     record.before = { chips: chips(), meta: consoleMeta() };
     if (!clickButton(/保存结构配置/)) {
       log('找不到保存结构配置按钮');
@@ -168,7 +184,7 @@ const run = async () => {
     }
     await wait(700);
     record.after = { chips: chips(), meta: consoleMeta() };
-    log('运行后保存结构配置', { before: record.before.chips, after: record.after.chips });
+    log('运行后保存结构配置', { before: record.before.chips, after: record.after.chips, bindingIndex: target });
     record.status = record.after.chips.some((item) => /结构配置已修改/.test(item)) ? 'ok' : 'missing';
     return record;
   }

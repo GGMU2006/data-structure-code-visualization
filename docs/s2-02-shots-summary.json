@@ -3,10 +3,10 @@
     "file": "s2-02-run-attribution.png",
     "flow": "animateAttribution",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-52688",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-54840",
     "first": {
-      "meta": "动画 edit-mxbgd3cr-bvmw · 输入 4 字符 · 7 步",
-      "runId": "edit-mxbgd3cr-bvmw",
+      "meta": "动画 edit-mxbggjtr-flgj · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbggjtr-flgj",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -17,8 +17,8 @@
       "output": "7"
     },
     "second": {
-      "meta": "动画 edit-mxbgd5j7-8z43 · 输入 4 字符 · 7 步",
-      "runId": "edit-mxbgd5j7-8z43",
+      "meta": "动画 edit-mxbggm0z-jofu · 输入 4 字符 · 7 步",
+      "runId": "edit-mxbggm0z-jofu",
       "chips": [
         "运行当前文件",
         "动画子集",
@@ -35,8 +35,8 @@
     "operations": [
       {
         "op": "首次动画运行",
-        "meta": "动画 edit-mxbgd3cr-bvmw · 输入 4 字符 · 7 步",
-        "runId": "edit-mxbgd3cr-bvmw",
+        "meta": "动画 edit-mxbggjtr-flgj · 输入 4 字符 · 7 步",
+        "runId": "edit-mxbggjtr-flgj",
         "chips": [
           "运行当前文件",
           "动画子集",
@@ -48,8 +48,8 @@
       },
       {
         "op": "再次运行",
-        "meta": "动画 edit-mxbgd5j7-8z43 · 输入 4 字符 · 7 步",
-        "runId": "edit-mxbgd5j7-8z43",
+        "meta": "动画 edit-mxbggm0z-jofu · 输入 4 字符 · 7 步",
+        "runId": "edit-mxbggm0z-jofu",
         "chips": [
           "运行当前文件",
           "动画子集",
@@ -65,7 +65,7 @@
     "file": "s2-02-stale-config.png",
     "flow": "configStale",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-52688",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-54840",
     "first": null,
     "second": null,
     "before": {
@@ -76,7 +76,7 @@
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ],
-      "meta": "动画 edit-mxbgd7jj-45zs · 无输入 · 10 步"
+      "meta": "动画 edit-mxbggo24-ilv6 · 无输入 · 10 步"
     },
     "after": {
       "chips": [
@@ -86,7 +86,7 @@
         "语法检查通过",
         "真实 C++ 编译器就绪"
       ],
-      "meta": "动画 edit-mxbgd7jj-45zs · 无输入 · 10 步"
+      "meta": "动画 edit-mxbggo24-ilv6 · 无输入 · 10 步"
     },
     "modeChips": null,
     "result": null,
@@ -106,7 +106,8 @@
           "结构配置已修改 · 请重新运行",
           "语法检查通过",
           "真实 C++ 编译器就绪"
-        ]
+        ],
+        "bindingIndex": 8
       }
     ]
   },
@@ -114,7 +115,7 @@
     "file": "s2-02-mode-real.png",
     "flow": "realMode",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-52688",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-54840",
     "first": null,
     "second": null,
     "before": null,
@@ -127,8 +128,8 @@
     ],
     "result": {
       "title": "REAL C++ / stdout + stderr",
-      "meta": "真实 g++ compile-mxbgde5g-114z · 输入 3 字符 · 无动画",
-      "runId": "compile-mxbgde5g-114z",
+      "meta": "真实 g++ compile-mxbggunz-xfka · 输入 3 字符 · 无动画",
+      "runId": "compile-mxbggunz-xfka",
       "output": "编译并运行成功 42",
       "chips": [
         "运行当前文件",
@@ -150,8 +151,8 @@
       {
         "op": "真实编译运行成功",
         "title": "REAL C++ / stdout + stderr",
-        "meta": "真实 g++ compile-mxbgde5g-114z · 输入 3 字符 · 无动画",
-        "runId": "compile-mxbgde5g-114z",
+        "meta": "真实 g++ compile-mxbggunz-xfka · 输入 3 字符 · 无动画",
+        "runId": "compile-mxbggunz-xfka",
         "output": "编译并运行成功 42",
         "chips": [
           "运行当前文件",
@@ -166,7 +167,7 @@
     "file": "s2-02-compile-error.png",
     "flow": "compileError",
     "status": "ok",
-    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-52688",
+    "profile": "C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\codeverse-s2-02-54840",
     "first": null,
     "second": null,
     "before": null,
@@ -179,8 +180,8 @@
     ],
     "result": {
       "title": "REAL C++ / stdout + stderr",
-      "meta": "真实 g++ compile-mxbgdix2-ur6q · 无输入 · 无动画",
-      "runId": "compile-mxbgdix2-ur6q",
+      "meta": "真实 g++ compile-mxbggzg8-uf2u · 无输入 · 无动画",
+      "runId": "compile-mxbggzg8-uf2u",
       "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
       "chips": [
         "运行当前文件",
@@ -202,8 +203,8 @@
       {
         "op": "真实编译失败",
         "title": "REAL C++ / stdout + stderr",
-        "meta": "真实 g++ compile-mxbgdix2-ur6q · 无输入 · 无动画",
-        "runId": "compile-mxbgdix2-ur6q",
+        "meta": "真实 g++ compile-mxbggzg8-uf2u · 无输入 · 无动画",
+        "runId": "compile-mxbggzg8-uf2u",
         "output": "编译失败 main.cpp:5:11 error: expected primary-expression before ';' token (程序没有输出)",
         "chips": [
           "运行当前文件",
