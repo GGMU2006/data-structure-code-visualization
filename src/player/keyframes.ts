@@ -52,3 +52,37 @@ export function buildKeyframes(steps: Step[]): Keyframe[] {
   const eventSelection = sample(events, remaining);
   return [...noteSelection, ...eventSelection].sort((a, b) => a.rawIndex - b.rawIndex);
 }
+
+/** raw 下标 → 可见步下标（与 usePlayer.jumpToRaw 的映射一致）。 */
+export function keyframeVisibleIndex(rawIndex: number, visibleSteps: number[]): number {
+  let best = 0;
+  for (let i = 0; i < visibleSteps.length; i += 1) {
+    if (visibleSteps[i] <= rawIndex) best = i;
+    else break;
+  }
+  return best;
+}
+
+/** 关键帧去重后的可见步目标（多个 raw 关键帧可能落到同一可见步）。 */
+export function keyframeVisibleTargets(keyframes: Keyframe[], visibleSteps: number[]): number[] {
+  const targets = keyframes.map((keyframe) => keyframeVisibleIndex(keyframe.rawIndex, visibleSteps));
+  return [...new Set(targets)].sort((a, b) => a - b);
+}
+
+/**
+ * 下一个/上一个关键帧的可见步目标：跳过所有映射到当前可见步的 raw 帧，
+ * 避免“连点下一个关键帧却停在原地”。
+ */
+export function nextKeyframeVisible(
+  keyframes: Keyframe[],
+  visibleSteps: number[],
+  currentVisible: number,
+  direction: 1 | -1,
+): number | null {
+  const targets = keyframeVisibleTargets(keyframes, visibleSteps);
+  if (direction === 1) return targets.find((value) => value > currentVisible) ?? null;
+  for (let i = targets.length - 1; i >= 0; i -= 1) {
+    if (targets[i] < currentVisible) return targets[i];
+  }
+  return null;
+}

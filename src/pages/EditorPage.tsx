@@ -31,7 +31,7 @@ import { copyText } from '@/utils/clipboard';
 import type { EditorMarker } from '@/editor/diagnostics';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from '@/player/PlayerBar';
-import { buildKeyframes } from '@/player/keyframes';
+import { buildKeyframes, nextKeyframeVisible } from '@/player/keyframes';
 import { usePlayer } from '@/player/usePlayer';
 import { describeRunResult, describeStaleReason, type RunResultMeta } from '@/editor/runResult';
 import { describeModeChip, noToolchainMessage } from '@/editor/runMode';
@@ -893,14 +893,8 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
 
   const jumpKeyframe = useCallback(
     (direction: 1 | -1) => {
-      const current = player.index;
-      if (direction === 1) {
-        const next = keyframes.find((keyframe) => keyframe.rawIndex > current);
-        if (next) player.jumpToRaw(next.rawIndex);
-      } else {
-        const previous = [...keyframes].reverse().find((keyframe) => keyframe.rawIndex < current);
-        if (previous) player.jumpToRaw(previous.rawIndex);
-      }
+      const target = nextKeyframeVisible(keyframes, player.visibleSteps, player.visibleIndex, direction);
+      if (target !== null) player.seek(target);
     },
     [keyframes, player],
   );

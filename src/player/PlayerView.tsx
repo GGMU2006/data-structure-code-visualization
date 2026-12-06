@@ -16,7 +16,7 @@ import { buildStepChanges, EMPTY_CHANGES } from '@/viz/changes';
 import { useSettings } from '@/state/settings';
 import { PlayerBar } from './PlayerBar';
 import { usePlayer } from './usePlayer';
-import { buildKeyframes } from './keyframes';
+import { buildKeyframes, nextKeyframeVisible } from './keyframes';
 
 export interface PlayerFile {
   id: string;
@@ -100,14 +100,8 @@ export function PlayerView({ trace, files, panels, title, subtitle, sideContent,
 
   const jumpKeyframe = useCallback(
     (direction: 1 | -1) => {
-      const current = player.index;
-      if (direction === 1) {
-        const next = keyframes.find((Keyframe) => Keyframe.rawIndex > current);
-        if (next) player.jumpToRaw(next.rawIndex);
-      } else {
-        const previous = [...keyframes].reverse().find((item) => item.rawIndex < current);
-        if (previous) player.jumpToRaw(previous.rawIndex);
-      }
+      const target = nextKeyframeVisible(keyframes, player.visibleSteps, player.visibleIndex, direction);
+      if (target !== null) player.seek(target);
     },
     [keyframes, player],
   );

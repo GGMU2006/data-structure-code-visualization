@@ -17,32 +17,32 @@
     {
       "op": "跳到第 63 步",
       "counter": "0064 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "跳到第 64 步",
       "counter": "0065 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "跳到第 65 步",
       "counter": "0066 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "跳到第 127 步",
       "counter": "0128 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "跳到第 128 步",
       "counter": "0129 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "跳到第 129 步",
       "counter": "0130 / 0405",
-      "line": ""
+      "line": "L3"
     },
     {
       "op": "127 起连点下一步",
@@ -58,7 +58,7 @@
   "revisit64": {
     "first": {
       "counter": "0065 / 0405",
-      "line": "",
+      "line": "L3",
       "panels": [
         {
           "title": "a",
@@ -72,7 +72,7 @@
     },
     "again": {
       "counter": "0065 / 0405",
-      "line": "",
+      "line": "L3",
       "panels": [
         {
           "title": "a",
@@ -88,7 +88,7 @@
   "revisit128": {
     "first": {
       "counter": "0129 / 0405",
-      "line": "",
+      "line": "L3",
       "panels": [
         {
           "title": "a",
@@ -102,7 +102,7 @@
     },
     "again": {
       "counter": "0129 / 0405",
-      "line": "",
+      "line": "L3",
       "panels": [
         {
           "title": "a",

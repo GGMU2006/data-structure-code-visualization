@@ -1,4 +1,4 @@
-﻿/**
+/**
  * S2-06 回放与检查点证据（第一批）。
  *
  * 覆盖：
@@ -86,7 +86,7 @@ const totalOf = () => {
   const match = counter().match(/\\/\\s*(\\d+)$/);
   return match ? Number(match[1]) : NaN;
 };
-const codeLine = () => q('.player__code-meta .mono.dim')?.textContent?.trim() ?? '';
+const codeLine = () => q('.playerbar__line')?.textContent?.trim() ?? '';
 const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.trim());
 const panels = () =>
   qa('.viz-card').map((node) => ({
@@ -194,6 +194,29 @@ const run = async () => {
   if (config.flow === 'truncated') {
     record.chips = chips();
     const last = record.total - 1;
+    const marks = [63, 64, 65, 127, 128];
+    const first = {};
+    for (const mark of marks) {
+      if (mark > last) continue;
+      await seek(mark);
+      first[mark] = snapshot();
+      log('截断轨迹跳到第 ' + mark + ' 步', { counter: first[mark].counter, line: first[mark].line });
+    }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // 跨检查点前进：127 起连点三次下一步
+    await seek(127);
+    const forward = [counter()];
+    for (let i = 0; i < 3; i += 1) {
+      clickByTitle('下一步');
+      await wait(250);
+      forward.push(counter());
+    }
+    record.forward = forward;
+    // 重访 64：与首次快照一致
+    await seek(200);
+    await seek(64);
+    record.revisit64 = { first: first[64], again: snapshot() };
+    // 末步/中段来回跳
     const midIndex = Math.min(100, Math.max(1, Math.floor(last / 2)));
     await seek(last);
     record.last = snapshot();
@@ -205,13 +228,22 @@ const run = async () => {
     await seek(midIndex);
     record.midAgain = snapshot();
     log('截断轨迹来回跳', { total: record.total, last: record.last.counter, mid: record.mid.counter });
+    const fwd = forward.map((item) => indexOfCounter(item));
     record.status =
-      record.total > 100 &&
+      record.total > 130 &&
       record.total <= 5000 &&
       record.chips.some((item) => /截断/.test(item)) &&
+      Boolean(first[63]) &&
+      Boolean(first[64]) &&
+      Boolean(first[65]) &&
+      Boolean(first[127]) &&
+      Boolean(first[128]) &&
       record.mid.panels.length > 0 &&
-      JSON.stringify(record.last) === JSON.stringify(record.lastAgain) &&
-      JSON.stringify(record.mid) === JSON.stringify(record.midAgain)
+      fwd.length === 4 &&
+      fwd.every((value, i) => i === 0 || value === fwd[i - 1] + 1) &&
+      same(record.revisit64.first, record.revisit64.again) &&
+      same(record.last, record.lastAgain) &&
+      same(record.mid, record.midAgain)
         ? 'ok'
         : 'missing';
     return record;

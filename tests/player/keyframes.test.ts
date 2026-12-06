@@ -1,53 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import type { Step } from '@shared/trace';
-import { buildKeyframes } from '@/player/keyframes';
+import { keyframeVisibleIndex, keyframeVisibleTargets, nextKeyframeVisible } from '@/player/keyframes';
+import type { Keyframe } from '@/player/keyframes';
 
-function step(index: number, patch: Partial<Step> = {}): Step {
-  return {
-    i: index,
-    file: 'main.c',
-    line: index + 1,
-    kind: 'line',
-    frames: [],
-    dirty: [],
-    removed: [],
-    ...patch,
-  };
-}
+const kf = (rawIndex: number): Keyframe => ({ rawIndex, note: '', line: 1, file: 'main.cpp' });
 
-describe('关键帧', () => {
-  it('忽略函数调用/返回，保留讲解与语义动作', () => {
-    const steps = [
-      step(0, { kind: 'call' }),
-      step(1, { explain: { note: '开始时' } }),
-      step(2, { explain: { kind: 'compare' } }),
-      step(3, { kind: 'return' }),
-      step(4, { kind: 'io', out: '1\n' }),
-    ];
-    const keyframes = buildKeyframes(steps);
-    expect(keyframes.map((frame) => frame.rawIndex)).toEqual([1, 2, 4]);
+describe('关键帧 → 可见步映射', () => {
+  const visibleSteps = [0, 2, 4, 6, 8, 10];
+
+  it('raw 下标映射到最后一个不大于它的可见步', () => {
+    expect(keyframeVisibleIndex(0, visibleSteps)).toBe(0);
+    expect(keyframeVisibleIndex(2, visibleSteps)).toBe(1);
+    expect(keyframeVisibleIndex(3, visibleSteps)).toBe(1);
+    expect(keyframeVisibleIndex(10, visibleSteps)).toBe(5);
+    expect(keyframeVisibleIndex(11, visibleSteps)).toBe(5);
   });
 
-  it('同一行同一讲解只保留一次，避免循环把时间轴挤满', () => {
-    const steps = Array.from({ length: 30 }, (_, index) =>
-      step(index, { line: 10, explain: { note: '比较相邻元素', kind: 'compare' } }),
-    );
-    const keyframes = buildKeyframes(steps);
-    expect(keyframes).toHaveLength(1);
+  it('多个 raw 关键帧落到同一可见步时去重', () => {
+    expect(keyframeVisibleTargets([kf(2), kf(3), kf(4), kf(5), kf(6)], visibleSteps)).toEqual([1, 2, 3]);
   });
 
-  it('讲解关键帧优先于普通 focus 事件，并保持原始顺序', () => {
-    const steps = Array.from({ length: 60 }, (_, index) =>
-      step(index, {
-        line: index + 1,
-        explain: index % 3 === 0 ? { note: `讲解 ${index}` } : { kind: 'compare' },
-      }),
-    );
-    const keyframes = buildKeyframes(steps);
-    expect(keyframes.length).toBeLessThanOrEqual(40);
-    expect(keyframes.some((frame) => frame.note.startsWith('讲解'))).toBe(true);
-    for (let index = 1; index < keyframes.length; index += 1) {
-      expect(keyframes[index].rawIndex).toBeGreaterThan(keyframes[index - 1].rawIndex);
-    }
+  it('下一个关键帧跳过映射到当前可见步的 raw 帧（不再原地不动）', () => {
+    const keyframes = [kf(2), kf(3), kf(4), kf(5), kf(8)];
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 1, 1)).toBe(2);
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 2, 1)).toBe(4);
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 4, 1)).toBe(null);
+  });
+
+  it('上一个关键帧同样跳过同一可见步', () => {
+    const keyframes = [kf(2), kf(3), kf(4), kf(6), kf(8)];
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 3, -1)).toBe(2);
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 2, -1)).toBe(1);
+    expect(nextKeyframeVisible(keyframes, visibleSteps, 0, -1)).toBe(null);
+  });
+
+  it('空关键帧/空可见步返回 null 或 0', () => {
+    expect(nextKeyframeVisible([], visibleSteps, 2, 1)).toBe(null);
+    expect(keyframeVisibleIndex(5, [])).toBe(0);
   });
 });
