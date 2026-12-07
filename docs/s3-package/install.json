@@ -1,7 +1,7 @@
 {
   "info": {
-    "commit": "2d68323",
-    "dirty": true,
+    "commit": "5f91e27",
+    "dirty": false,
     "node": "v24.18.0",
     "electron": "45.5.0",
     "builder": "26.18.0",
