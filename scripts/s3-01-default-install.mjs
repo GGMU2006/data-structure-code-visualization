@@ -13,6 +13,19 @@ const outDir = path.join(root, 'docs', 's3-package');
 const setup = path.join(root, 'release', 'CodeVerse-Setup-1.4.0.exe');
 const exeName = '星码 CodeVerse.exe';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** NSIS /S 安装会解压到 %TEMP%\ns*.tmp，正常应自清理；异常退出时回收，避免 C: 盘累积。 */
+const cleanupNsisTemp = () => {
+  try {
+    for (const name of fs.readdirSync(process.env.TEMP ?? '')) {
+      if (/^(ns[a-z0-9]+\.tmp|~nsu\.tmp)$/i.test(name)) {
+        fs.rmSync(path.join(process.env.TEMP ?? '', name), { recursive: true, force: true });
+      }
+    }
+  } catch {
+    // 清理失败不影响证据
+  }
+};
+cleanupNsisTemp();
 const programsRoot = path.join(process.env.LOCALAPPDATA ?? '', 'Programs');
 const desktopShortcut = path.join(process.env.USERPROFILE ?? '', 'Desktop', '星码 CodeVerse.lnk');
 const startMenuShortcut = path.join(
