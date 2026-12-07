@@ -16,8 +16,8 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 
 | 产物 | 文件 | 大小 | SHA256 |
 |---|---|---|---|
-| NSIS 安装包 | `release/CodeVerse-Setup-1.4.0.exe` | 146,346,671 | `70c4fb87ed6fb95d5a378658472bfe762ae3889d52d3341065e140ab730a914d` |
-| 便携包 | `release/CodeVerse-1.4.0-portable.exe` | 129,931,919 | `8d24105840848dafafaba4bf2f121c535a95064b4e515920d5d774e4e7841bfc` |
+| NSIS 安装包 | `release/CodeVerse-Setup-1.4.0.exe` | 146,346,817 | `3fb818b7453be0e970e316006f5622b1d8af95669619873b9b4ae34f625877e7` |
+| 便携包 | `release/CodeVerse-1.4.0-portable.exe` | 129,938,174 | `c250d3e5551aa1a901e39c5ed8968feb471690a19e4e2f01253178457b48c0ea` |
 
 校验和文件：`docs/s3-package/SHA256SUMS-1.4.0.txt`。
 
@@ -52,6 +52,24 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 - 安装包约 146 MB（含 Python 运行时/资源），未瘦身；S3-04 记录产物体积口径。
 - 默认安装路径/快捷方式已补测；仅覆盖当前用户（perMachine=false）安装，未测多用户/全机安装。
 
+## S3-02 Native 隔离与普通 g++ 保留
+
+用 CDP 驱动**正式便携包**（同一产物）取证，记录在 `docs/s3-02/s3-02-native-gxx.json`。
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 默认包无原生入口 | 编辑器/全页正文无“原生/native”入口 | `s3-02-editor-no-native.png` |
+| 直接发 `language=native` | 主进程拒绝：`原生执行不在 1.4 支持范围；仅开发/研究开关可用` | JSON `nativeGate` |
+| 研究开关检查 | `app.asar` 主进程含 `CODEVERSE_ENABLE_NATIVE` 开关代码；正式包默认未设置该环境变量（`envNative=''`），因此 gate 生效 | JSON `asar` |
+| g++ 成功 | `编译并运行成功` + stdout `123`；chip「真实 g++ · 无动画」 | `s3-02-gpp-success.png` |
+| g++ 编译错误 | `编译失败` + `main.cpp:3:24 error: expected primary-expression...` | `s3-02-gpp-compile-error.png` |
+| g++ 运行错误 | `运行失败` + `terminate called after throwing std::out_of_range`（本次修正：此前误标“编译失败”） | `s3-02-gpp-runtime-error.png` |
+| g++ 停止 | 点「停止」后输出 `已取消运行` | `s3-02-gpp-stop.png` |
+| 缺工具链 | 正式包不响应 `CODEVERSE_FORCE_NO_CXX=1 && CODEVERSE_SMOKE=1`（chips 仍是「真实 C++ 编译器就绪」），测试钩子只在证据构建生效；真缺 g++ 的 UI 仍是 S2 U1 证据（证据构建），**正式包本机未制造缺工具链场景** | `s3-02-hook-inert.png` / JSON `hook` |
+| 真实编译仅输出 | chips 与标题「REAL C++ / stdout + stderr」，不生成动画轨迹 | 上述截图 |
+
+限制：缺工具链的正式包 UI 未单独制造（本机 g++ 可用）；Native 隔离只验证 gate 与正式包默认开关，不执行 Native 研究验收。
+
 ### 5. 下一步
 
-S3-02：Native 隔离与普通 g++ 保留（默认包无原生入口、`language=native` gate 拒绝、g++ 六类场景）。
+S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分离、旧课程/题库/树回归）。

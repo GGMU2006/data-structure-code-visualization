@@ -1,0 +1,65 @@
+{
+  "asar": {
+    "hasNativeSwitch": true,
+    "envNative": ""
+  },
+  "nativeGate": {
+    "response": "Error invoking remote method 'engine:run': Error: 原生执行不在 1.4 支持范围；仅开发/研究开关可用",
+    "rejected": true
+  },
+  "nativeUi": {
+    "hasNativeEntry": false,
+    "text": "✦ 星码 CODEVERSE CODEVERSE / 代码转动画 搜索算法 / 命令 Ctrl K 深空 总览 算法库 编辑器 题库 知识点 图谱 手册 说明 设置 关于 CODE → ANIMATION / 本地执行与调试 单链表遍历 main.c 运行当前文件 动画子集 语法检查通过 载入示例模板… 单链表遍历 二叉树递归与遍历 选择排序 不同路径 DP 记忆化斐波那契 指针交换 C C++ "
+  },
+  "gppReady": {
+    "chips": [
+      "运行当前文件",
+      "真实 g++ · 无动画",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "stop": {
+    "clicked": true,
+    "title": "REAL C++ / stdout + stderr",
+    "output": "已取消运行",
+    "chips": [
+      "运行当前文件",
+      "真实 g++ · 无动画",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ]
+  },
+  "hook": {
+    "chips": [
+      "运行当前文件",
+      "真实 g++ · 无动画",
+      "语法检查通过",
+      "真实 C++ 编译器就绪"
+    ],
+    "disabled": true
+  },
+  "scenarios": {
+    "success": {
+      "title": "REAL C++ / stdout + stderr",
+      "output": "编译并运行成功\n\n\n123",
+      "chips": [
+        "运行当前文件",
+        "真实 g++ · 无动画",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    "compileError": {
+      "title": "REAL C++ / stdout + stderr",
+      "output": "编译失败\nmain.cpp:3:24 error: expected primary-expression before ';' token\n\n(程序没有输出)",
+      "bodyHasError": true
+    },
+    "runtimeError": {
+      "title": "REAL C++ / stdout + stderr",
+      "output": "运行失败\n\n\nterminate called after throwing an instance of 'std::out_of_range'\r\n  what():  vector::_M_range_check: __n (which is 10) >= this->size() (which is 3)",
+      "body": "✦ 星码 CODEVERSE CODEVERSE / 代码转动画 搜索算法 / 命令 Ctrl K 深空 总览 算法库 编辑器 题库 知识点 图谱 手册 说明 设置 关于 CODE → ANIMATION / 本地执行与调试 S3-02 运行错误 main.cpp 运行当前文件 真实 g++ · 无动画 语法检查通过 真实 C++ 编译器就绪 载入示例模板… C++：iostream 冒泡排序 C++：LCS（cin/cout） C C++ Python 输入数据 编译运行 运行 调试 3 步开始 知道了 1 左侧写代码，点「运行」看执行轨迹；没有 main 的文件会使用入口文件。 2 行号点"
+    }
+  },
+  "status": "ok"
+}

@@ -541,7 +541,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       }
       setCompileOutput(
         result.error ??
-          `${result.ok ? '编译并运行成功' : '编译失败'}\n${result.diagnostics
+          `${result.ok ? '编译并运行成功' : diagnostics.some((item) => item.severity === 'error') ? '编译失败' : '运行失败'}\n${result.diagnostics
             .map((item) => `${item.file}:${item.line}:${item.column} ${item.severity}: ${item.message}`)
             .join('\n')}\n\n${result.output || '(程序没有输出)'}`.trim(),
       );

@@ -163,6 +163,7 @@ const ok =
   checks.home &&
   checks.version &&
   checks.removed &&
-  checks.desktopShortcutRemoved;
+  checks.desktopShortcutRemoved &&
+  checks.startMenuShortcutRemoved;
 console.log('[s3-01-default]', JSON.stringify(checks));
 process.exit(ok ? 0 : 1);

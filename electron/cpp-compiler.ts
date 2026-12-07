@@ -1,4 +1,5 @@
 /** 真实 g++ 编译/运行：用于完整 C++ 语法检查与“编译运行（无动画）”。 */
+declare const __CODEVERSE_EVIDENCE__: boolean;
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -268,8 +269,9 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
 }
 
 export function cppCompilerAvailable(): boolean {
-  // 仅 smoke 模式生效：模拟“本机没有 g++”，用于补 U1 的「需要 g++」UI 截图；正式版不设置这两个变量则完全不受影响
-  if (process.env.CODEVERSE_FORCE_NO_CXX === '1' && process.env.CODEVERSE_SMOKE === '1') return false;
+  const evidenceBuild = typeof __CODEVERSE_EVIDENCE__ === 'undefined' ? true : __CODEVERSE_EVIDENCE__;
+  // 仅证据构建的 smoke 生效；正式包设置这两个变量也不会影响真实检测
+  if (evidenceBuild && process.env.CODEVERSE_FORCE_NO_CXX === '1' && process.env.CODEVERSE_SMOKE === '1') return false;
   for (const candidate of candidateCompilers()) {
     try {
       const result = spawnSync(candidate, ['--version'], { timeout: 2000, windowsHide: true });

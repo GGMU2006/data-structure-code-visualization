@@ -1,7 +1,7 @@
 {
   "info": {
-    "commit": "d5aa56b",
-    "dirty": false,
+    "commit": "2d68323",
+    "dirty": true,
     "node": "v24.18.0",
     "electron": "45.5.0",
     "builder": "26.18.0",
@@ -10,13 +10,13 @@
     "appVersion": "1.4.0",
     "setup": {
       "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-Setup-1.4.0.exe",
-      "sha256": "70c4fb87ed6fb95d5a378658472bfe762ae3889d52d3341065e140ab730a914d",
-      "bytes": 146346671
+      "sha256": "3fb818b7453be0e970e316006f5622b1d8af95669619873b9b4ae34f625877e7",
+      "bytes": 146346817
     },
     "portable": {
       "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-1.4.0-portable.exe",
-      "sha256": "8d24105840848dafafaba4bf2f121c535a95064b4e515920d5d774e4e7841bfc",
-      "bytes": 129931919
+      "sha256": "c250d3e5551aa1a901e39c5ed8968feb471690a19e4e2f01253178457b48c0ea",
+      "bytes": 129938174
     }
   },
   "checks": {
