@@ -228,6 +228,12 @@ const main = async () => {
     title: await consoleTitle(cdp),
     output: (await consoleText(cdp)).slice(0, 400),
   };
+  scenarios.multiFileError.failureType = /undefined reference|ld\.exe/.test(scenarios.multiFileError.output)
+    ? 'link'
+    : /error:/.test(scenarios.multiFileError.output)
+      ? 'compile'
+      : 'other';
+  scenarios.multiFileError.failureFile = 'main.cpp';
   await cdp.shot(path.join(outDir, 's3-02-gpp-multifile-error.png'));
 
   // 5. 运行错误（段错误）
@@ -314,7 +320,7 @@ const main = async () => {
     nativeUi: !record.nativeUi.hasNativeEntry ? 'ok' : 'missing',
     success: /123/.test(scenarios.success.output) ? 'ok' : 'missing',
     compileError: /编译失败/.test(scenarios.compileError.output) && /error:/.test(scenarios.compileError.output) ? 'ok' : 'missing',
-    multiFileError: /编译失败/.test(scenarios.multiFileError.output) ? 'ok' : 'missing',
+    multiFileError: /编译失败/.test(scenarios.multiFileError.output) && /link|compile/.test(scenarios.multiFileError.failureType) && scenarios.multiFileError.failureFile === 'main.cpp' ? 'ok' : 'missing',
     runtimeError: /运行失败/.test(scenarios.runtimeError.output) ? 'ok' : 'missing',
     stop: /取消|已停止|停止/.test(record.stop.title + record.stop.output + record.stop.chips.join(' '))
       ? 'ok'

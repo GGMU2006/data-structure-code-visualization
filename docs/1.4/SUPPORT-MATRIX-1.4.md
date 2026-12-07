@@ -1,6 +1,6 @@
 # CodeVerse 1.4 支持矩阵（草稿）
 
-状态：**S1 已独立验收通过（`ce7a411` / tag `s1-pass-ce7a411`）；S2 进行中、S3 未验收**
+状态：**S1 已验收（`ce7a411`）、S2 已验收（`3ae418f`）、S3 进行中（S3-01/S3-02 已通过）**
 用途：S3-03「支持矩阵与测试分母」与发布说明的唯一核对实体。发布说明只能承诺本表“已声明且已验证”的行。
 
 图例：`已验证` = 有实现级测试 + **当前构建 UI 证据**；`仅实现级` = 只有测试/夹具证据，UI 未覆盖
@@ -10,7 +10,7 @@
 
 | 项 | 声明 | 状态 |
 |---|---|---|
-| Windows x64 | 1.4 稳定版支持平台（安装包/便携版） | S3 验收（未开始） |
+| Windows x64 | 1.4 稳定版支持平台（安装包/便携版） | S3-01 已验证：Setup `f8132129…` / portable `c5344e6a…`，安装/启动/迁移/卸载与默认路径快捷方式均有证据 |
 | macOS | 沿用 1.3 测试版基础；1.4 不做 Native 承诺 | 未验证（不阻塞 Windows） |
 | Linux | 未列入支持矩阵 | 未声明 |
 
@@ -64,7 +64,7 @@
 | `vector<string>` 逻辑字符串视图（空串、pop 后隐藏旧槽、63 字符分段） | 支持 | 已验证（S1-05-01/03 测试 + `s1-r09-string-vector.png`、`s1-strings-long.png`） | 编辑器 |
 | 字符槽/内部实现字段作为默认主视图 | 不声明 | 未声明 | — |
 
-## 7. 可读性规模上限（S1 冻结，S3 必须延续）
+## 7. 可读性规模上限（S1 冻结，S3-03 当前构建复核 2026-12-07）
 
 | 规模 | 声明 |
 |---|---|
@@ -95,3 +95,21 @@
 - S1：`docs/1.4/S1-CHECKLIST.md`、`docs/1.4/S1-STATUS.md`、`docs/s1-*.png|.json`、`docs/s1-entry-*.png|.json`。
 - S2-01：`docs/1.4/S2-STATUS.md`、`docs/s2-01-*.png|.json`、`scripts/s2-01-shots.mjs`。
 - S3：待产出。
+
+## 11. S3-03 测试分母（2026-12-07，`b04f629`）
+
+| 口径 | 文件 | 测试 | 说明 |
+|---|---|---|---|
+| 全量（`vitest run`，含 Native） | 126 | 1446 通过 / 3 跳过 | `tests/**/*.test.ts` 包含 Native 用例 |
+| 其中 Native 重叠 | 10 | 17 | `native-*.test.ts` + `native-toolchain.test.ts`，与全量重复，不重复加总 |
+| 稳定版口径（全量减 Native） | 116 | 1429 通过 / 3 跳过 | 发布门槛只看这一列 |
+| Native 单独跑（研究证据） | 10 | 17 通过 | `vitest --config vitest.native.config.ts`，不并入稳定版分母 |
+
+跳过项（3 个，均在 `tests/verify/verify-core.test.ts`）：`it.skip` 的“未实现独立参考（跳过）”用例；原因：该批元数据没有独立参考实现，只做存在性/结构校验，不计通过率。
+
+本轮未发生“资源竞争导致首次失败”；无失败日志可保留。typecheck 0；UI 证据见 S1/S2/S3 各状态文件。
+
+旧数据/旧内容回归：`tests/content` 26 文件 / 672 通过（课程与题库元数据）；S2-07 `s2-07-legacy-project`（v1 工程迁移）、`s2-07-routes`（9 项导航）、`s2-07-deep-algorithm`/`deep-problem`（深链）；S3-01 安装包 v1 迁移 stdin 保留。
+
+规模边界（S3-03 复核）：≤31 节点树（`s1-31-node-tree*.png`）、≤50 点图（`s1-50-node-graph*.png`）、≤40 层链（`s1-deep-chain-tree*.png`）均于 2026-12-07 当前构建重拍；127 节点树 / >50 点图 / >40 层深树保持**不声明**，不计分母。
+- S3：`docs/1.4/S3-STATUS.md`、`docs/s3-package/`（安装/SHA/install.json）、`docs/s3-02/`（Native/g++/缺工具链）、`docs/s1-31-node-tree*.png`、`docs/s1-50-node-graph*.png`、`docs/s1-deep-chain-tree*.png`（S3-03 重拍）。

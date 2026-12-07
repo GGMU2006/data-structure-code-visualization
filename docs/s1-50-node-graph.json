@@ -69,7 +69,7 @@
     },
     {
       "op": "把结构绑定证据滚入视野",
-      "scrollY": 43,
+      "scrollY": 68,
       "top": 177,
       "bottom": 743,
       "inView": true
@@ -104,7 +104,7 @@
   ],
   "binding": {
     "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
-    "footer": "50 点 · 50 边 · 有向 run edit-mxash6ux-cx27 · step edit-mxash6ux-cx27:4",
+    "footer": "50 点 · 50 边 · 有向 run edit-mxd6eo6r-fxcx · step edit-mxd6eo6r-fxcx:4",
     "historical": false,
     "nodeCount": 50,
     "edgeCount": 50,
@@ -161,7 +161,7 @@
   ],
   "finalBinding": {
     "header": "编辑器入口 · 工程结构绑定 editor graph:g 画布 952×936 · 观察 100% − 100% + 全览",
-    "footer": "50 点 · 50 边 · 有向 run edit-mxash6ux-cx27 · step edit-mxash6ux-cx27:4",
+    "footer": "50 点 · 50 边 · 有向 run edit-mxd6eo6r-fxcx · step edit-mxd6eo6r-fxcx:4",
     "historical": false,
     "nodeCount": 50,
     "edgeCount": 50,

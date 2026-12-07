@@ -65,7 +65,7 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 | g++ 编译错误 | `编译失败` + `main.cpp:3:24 error: expected primary-expression...` | `s3-02-gpp-compile-error.png` |
 | g++ 运行错误 | `运行失败` + `terminate called after throwing std::out_of_range`（本次修正：此前误标“编译失败”） | `s3-02-gpp-runtime-error.png` |
 | g++ 停止 | 点「停止」后输出 `已取消运行` | `s3-02-gpp-stop.png` |
-| g++ 多文件编译错误 | `编译失败`（错误在 util.cpp，仍按编译失败而非运行失败） | `s3-02-gpp-multifile-error.png` |
+| 多文件（仅入口编译） | 入口 `main.cpp` 编译、`util.cpp` 未参与编译 → 链接错误 `undefined reference to helper()`；UI 仍按「编译失败」；记录 `failureType=link`、`failureFile=main.cpp`。**多文件编译不是 1.4 支持项，应单列功能项** | `s3-02-gpp-multifile-error.png` / JSON `multiFileError` |
 | 缺工具链 | 临时移走本机唯一 `C:\mingw64\bin\g++.exe` 后启动**正式便携包**：chips「需要 g++」「未检测到 g++」、编译运行按钮 disabled；随后恢复（`gppRestored=true`） | `s3-02-gpp-missing-toolchain.png` / JSON `missingToolchain` |
 | 真实编译仅输出 | chips 与标题「REAL C++ / stdout + stderr」，不生成动画轨迹 | 上述截图 |
 
@@ -74,3 +74,36 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 ### 5. 下一步
 
 S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分离、旧课程/题库/树回归）。
+
+## S3-03 支持矩阵与测试分母
+
+### 1. 矩阵
+
+- 更新 `docs/1.4/SUPPORT-MATRIX-1.4.md`：状态改为 S1/S2 已验收、S3 进行中；Windows 行补 S3-01 产物证据；
+- 规模上限：≤31 节点树（`s1-31-node-tree*.png`）、≤50 点图（`s1-50-node-graph*.png`）、≤40 层深链（`s1-deep-chain-tree*.png`）于 2026-12-07 用当前构建重拍（`s1-shots.mjs`，证据构建）；
+- **127 节点树 / >50 点图 / >40 层深树保持不声明**，不计入分母、不对外承诺；
+- 矩阵中仅实现级的行（如有向矩阵、边表 UI、单侧孩子等）不计入 UI 分母，发布说明不得写成已验证。
+
+### 2. 测试分母（2026-12-07，`b04f629`）
+
+| 口径 | 文件 | 测试 |
+|---|---|---|
+| 全量（含 Native） | 126 | 1446 通过 / 3 跳过 |
+| 其中 Native 重叠 | 10 | 17 |
+| 稳定版口径（减 Native） | 116 | 1429 通过 / 3 跳过 |
+| Native 单独跑 | 10 | 17 通过 |
+
+- 跳过 3 项：`tests/verify/verify-core.test.ts` 的“未实现独立参考（跳过）”，原因是没有独立参考实现，只做结构校验；不计通过率。
+- Native 结果不并入稳定版分母，也不重复加总；本轮无资源竞争首次失败。
+
+### 3. 旧内容/旧数据回归
+
+- `tests/content` 26 文件 / 672 通过（课程与题库元数据）；
+- S2-07：v1 工程迁移（`s2-07-legacy-project`）、9 项导航（`s2-07-routes`）、算法/题库深链（`s2-07-deep-*`）；
+- S3-01：安装包 v1 迁移保留工程名/workspaces/stdin，重启恢复通过。
+
+### 4. 限制
+
+- 矩阵里“仅实现级”的行没有当前构建 UI 证据，不计入 UI 分母；
+- 规模边界的 UI 证据来自证据构建（smoke），正式包安装/启动证据见 S3-01；
+- 127/>50/>40 的“不声明”是范围声明，未做超限性能/可读性验证。
