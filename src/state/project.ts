@@ -24,9 +24,41 @@ export interface Project {
   stdin?: string;
 }
 
-interface Workspace {
+export interface Workspace {
   project: Project;
   activeId: string;
+}
+
+export interface PersistedProjectState {
+  project?: Project;
+  activeId?: string;
+  workspaces?: Partial<Record<ProjectLanguage, Workspace>>;
+}
+
+/**
+ * 旧工程迁移：v1 是扁平 { project, activeId }，v2 起按语言存 workspaces。
+ * 迁移损坏/缺字段时回退默认工程，保证旧数据不会把编辑器卡死。
+ */
+export function migrateProjectState(
+  persisted: unknown,
+  version: number,
+): Pick<ProjectState, 'project' | 'activeId' | 'workspaces'> {
+  const old = persisted as PersistedProjectState | undefined;
+  if (version < 2 && old?.project) {
+    const workspace = { project: old.project, activeId: old.activeId ?? old.project.entryId };
+    return {
+      project: old.project,
+      activeId: workspace.activeId,
+      workspaces: { [old.project.language]: workspace },
+    };
+  }
+  const project = old?.project ?? initialProject();
+  const activeId = old?.activeId ?? project.entryId ?? project.files?.[0]?.id ?? '';
+  return {
+    project,
+    activeId,
+    workspaces: old?.workspaces ?? { [project.language]: { project, activeId } },
+  };
 }
 
 export function projectFromTemplate(template: Template): Project {
@@ -187,24 +219,7 @@ export const useProject = create<ProjectState>()(
     {
       name: 'codeverse:project',
       version: 2,
-      migrate: (persisted, version) => {
-        const old = persisted as { project?: Project; activeId?: string; workspaces?: ProjectState['workspaces'] };
-        if (version < 2 && old?.project) {
-          const workspace = { project: old.project, activeId: old.activeId ?? old.project.entryId };
-          return {
-            project: old.project,
-            activeId: workspace.activeId,
-            workspaces: { [old.project.language]: workspace },
-          };
-        }
-        const project = old?.project ?? initialProject();
-        const activeId = old?.activeId ?? project.entryId;
-        return {
-          project,
-          activeId,
-          workspaces: old?.workspaces ?? { [project.language]: { project, activeId } },
-        };
-      },
+      migrate: migrateProjectState,
       partialize: (state) => ({
         project: state.project,
         activeId: state.activeId,

@@ -1,0 +1,72 @@
+{
+  "case": "S2-07 旧版扁平工程迁移与运行 · s2-07-legacy-project.png",
+  "flow": "legacy",
+  "operations": [
+    {
+      "op": "旧工程加载",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 15 步轨迹 · 无输入",
+        "语法检查通过"
+      ],
+      "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。"
+    }
+  ],
+  "loaded": {
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 15 步轨迹 · 无输入",
+      "语法检查通过"
+    ],
+    "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。",
+    "stored": {
+      "state": {
+        "project": {
+          "name": "旧工程 2025",
+          "language": "c",
+          "entryId": "main.c",
+          "files": [
+            {
+              "id": "main.c",
+              "path": "main.c",
+              "source": "#include <stdio.h>\nint main() {\n    int n = 3;\n    for (int i = 0; i < n; i++) {\n        printf(\"legacy %d\\n\", i);\n    }\n    return 0;\n}\n"
+            }
+          ],
+          "stdin": ""
+        },
+        "activeId": "main.c",
+        "workspaces": {
+          "c": {
+            "project": {
+              "name": "旧工程 2025",
+              "language": "c",
+              "entryId": "main.c",
+              "files": [
+                {
+                  "id": "main.c",
+                  "path": "main.c",
+                  "source": "#include <stdio.h>\nint main() {\n    int n = 3;\n    for (int i = 0; i < n; i++) {\n        printf(\"legacy %d\\n\", i);\n    }\n    return 0;\n}\n"
+                }
+              ],
+              "stdin": ""
+            },
+            "activeId": "main.c"
+          }
+        }
+      },
+      "version": 2
+    }
+  },
+  "rerun": {
+    "clicked": true,
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 15 步轨迹 · 无输入",
+      "语法检查通过"
+    ]
+  },
+  "status": "ok"
+}

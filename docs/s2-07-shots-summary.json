@@ -1,0 +1,98 @@
+[
+  {
+    "file": "s2-07-legacy-project.png",
+    "flow": "legacy",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "旧工程加载",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 15 步轨迹 · 无输入",
+          "语法检查通过"
+        ],
+        "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。"
+      }
+    ]
+  },
+  {
+    "file": "s2-07-routes.png",
+    "flow": "routes",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "导航到 算法库",
+        "heading": "算法库",
+        "editorLoaded": false,
+        "active": [
+          "算法库"
+        ]
+      },
+      {
+        "op": "导航到 编辑器",
+        "heading": "",
+        "editorLoaded": true,
+        "active": [
+          "编辑器"
+        ]
+      },
+      {
+        "op": "导航到 题库",
+        "heading": "OJ 题库",
+        "editorLoaded": false,
+        "active": [
+          "题库"
+        ]
+      },
+      {
+        "op": "导航到 知识点",
+        "heading": "知识点动画",
+        "editorLoaded": false,
+        "active": [
+          "知识点"
+        ]
+      },
+      {
+        "op": "导航到 图谱",
+        "heading": "讲义知识图谱",
+        "editorLoaded": false,
+        "active": [
+          "图谱"
+        ]
+      },
+      {
+        "op": "导航到 手册",
+        "heading": "学习手册",
+        "editorLoaded": false,
+        "active": [
+          "手册"
+        ]
+      },
+      {
+        "op": "导航到 设置",
+        "heading": "设置",
+        "editorLoaded": false,
+        "active": [
+          "设置"
+        ]
+      },
+      {
+        "op": "导航到 关于",
+        "heading": "星码 CodeVerse",
+        "editorLoaded": false,
+        "active": [
+          "关于"
+        ]
+      },
+      {
+        "op": "导航到 总览",
+        "heading": "把代码，变成看得见的运行。",
+        "editorLoaded": false,
+        "active": [
+          "总览"
+        ]
+      }
+    ]
+  }
+]
