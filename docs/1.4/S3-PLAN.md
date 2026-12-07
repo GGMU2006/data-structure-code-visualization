@@ -110,7 +110,8 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本计划只覆盖 S3，不扩 ST
 ## 9. 证据与命令约定
 
 - 脚本：`scripts/s3-*.mjs`（隔离 profile + 注入副本 + 截图 + 同名 JSON）；安装包证据单独目录 `docs/s3-package/`（产物校验和、安装记录）。
-- 运行：`node scripts/build.mjs` 后取证据；全量 `node node_modules/vitest/vitest.mjs run`；typecheck `node node_modules/typescript/bin/tsc --noEmit`。
+- 正式包构建：`node scripts/build.mjs`（无 smoke 入口）；开发/取证需要 dev smoke 时用 `CODEVERSE_EVIDENCE_BUILD=1 node scripts/build.mjs`，正式包不设置该变量。
+- S3-01 安装包证据用 Chrome DevTools Protocol 驱动正式安装产物（`scripts/s3-01-package.mjs` → `scripts/s3-01-default-install.mjs`），不依赖内置 smoke。
 - 报告：`CODEVERSE_1_4_S3_ACCEPTANCE_REPORT_<短SHA>_<YYYYMMDD-HHmm>.txt` 写到仓库父目录。
 
 ## 10. 已知限制（随包发布）

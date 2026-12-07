@@ -23,8 +23,10 @@
 ## 证据与口径
 
 - 证据分两层记录：实现/测试证据 + UI 证据（截图 + 同名 `.json` 操作记录），不互相替代。
+- 构建默认不含 smoke 入口；取 dev smoke/UI 证据前用 `CODEVERSE_EVIDENCE_BUILD=1 node scripts/build.mjs`，正式包构建不要设置该变量（正式包设置 `CODEVERSE_SMOKE*` 也不会执行脚本）。
 - 当前构建 UI 证据脚本：`scripts/s1-shots.mjs`（S1 结构/面板）、`scripts/s1-entry-shots.mjs`（三入口）、
-  `scripts/s2-01-shots.mjs`（配置身份/降级/D.3/D.2）；均通过 `electron . --smoke --smoke-project=… --smoke-script=…` 注入。
+  `scripts/s2-01-shots.mjs`（配置身份/降级/D.3/D.2）；均通过 `electron . --smoke --smoke-project=… --smoke-script=…` 注入
+  （`--smoke` 仅在 `CODEVERSE_EVIDENCE_BUILD=1` 的构建中可用）。
 - 播放条显示的是过滤后可见步序号（`visibleIndex`）；Binding 的 `stepId` 后缀是原始 trace 下标，两者不同。
   跨报告对照以 `stepId` 为准。
 - 可读性规模上限（S1 冻结，S3 必须延续）：≤31 节点指针树、≤50 点图、≤40 层单链深树；

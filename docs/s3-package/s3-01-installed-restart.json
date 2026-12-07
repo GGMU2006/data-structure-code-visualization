@@ -1,18 +1,7 @@
 {
-  "operations": [
-    {
-      "op": "重启后的持久化数据",
-      "name": "旧工程 2025",
-      "files": 2,
-      "stdin": "7 8",
-      "version": 2
-    }
-  ],
-  "restart": {
+  "checks": {
     "name": "旧工程 2025",
     "files": 2,
-    "stdin": "7 8",
-    "version": 2
-  },
-  "status": "ok"
+    "stdin": "7 8"
+  }
 }

@@ -1,6 +1,6 @@
 {
   "info": {
-    "commit": "b040745",
+    "commit": "d5aa56b",
     "dirty": false,
     "node": "v24.18.0",
     "electron": "45.5.0",
@@ -10,41 +10,68 @@
     "appVersion": "1.4.0",
     "setup": {
       "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-Setup-1.4.0.exe",
-      "sha256": "be2597f5322c174b3b11d49097ec8fb6dcb4f9713221eba111d3b82590a6a129",
-      "bytes": 146346810
+      "sha256": "70c4fb87ed6fb95d5a378658472bfe762ae3889d52d3341065e140ab730a914d",
+      "bytes": 146346671
     },
     "portable": {
       "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-1.4.0-portable.exe",
-      "sha256": "32ea56bea34cf9f4270641c4f0a85c9978fa5aeeadd2bb7557d1ab2c54c67181",
-      "bytes": 129924602
-    },
-    "installDir": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s3-01-c3JD04\\installed",
+      "sha256": "8d24105840848dafafaba4bf2f121c535a95064b4e515920d5d774e4e7841bfc",
+      "bytes": 129931919
+    }
+  },
+  "checks": {
     "installExit": 0,
-    "installed": true
-  },
-  "uninstall": {
-    "exit": 0,
-    "waitMs": 8000,
-    "residual": [],
-    "dirExists": false,
-    "exeExists": false
-  },
-  "results": {
-    "installedVersion": {
-      "status": "ok",
-      "exit": 0
+    "installed": true,
+    "version": {
+      "hasVersion": true,
+      "text": "✦ 星码 CODEVERSE CODEVERSE / 设置 搜索算法 / 命令 Ctrl K 深空 总览 算法库 编辑器 题库 知识点 图谱 手册 说明 设置 关于 SETTINGS / 控制台 设置 外观、播放与数据设置全部保存在本地，不联网、不上传。 外观主题 五套配色：深空 / 霓虹 / 矩阵 / 浅色 / 赛博朋克 深空 青色 HUD · 默认 霓虹 品红/冰蓝 · 高对比 矩阵 终端绿 · 低刺激 浅色 纸白/青蓝 · 日间护眼 赛博朋克 强尼黄/红蓝故障 · Relic 纹路 界面字号 14px 减少动效 关闭星野与过渡动画，适合长时间阅读 播放与执行 算法库与编辑器共用 默认播放"
     },
     "legacy": {
-      "status": "ok",
-      "exit": 0
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 6 步轨迹",
+        "语法检查通过"
+      ],
+      "filePane": "资源管理器+Cmain.cCfile2.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。",
+      "versionBefore": 2,
+      "nameAfter": "旧工程 2025",
+      "filesAfter": 2,
+      "workspaces": true,
+      "stdin": "7 8"
     },
     "restart": {
-      "status": "ok",
-      "exit": 0
+      "name": "旧工程 2025",
+      "files": 2,
+      "stdin": "7 8"
     },
     "portable": {
-      "status": "ok",
-      "exit": 0
+      "hasVersion": true,
+      "hasHome": true
+    },
+    "smokeGate": {
+      "alive": true,
+      "markerExists": false,
+      "shotExists": false
+    },
+    "uninstallExit": 0,
+    "uninstall": {
+      "dirExists": false,
+      "residual": []
+    },
+    "defaultInstallExit": 0,
+    "defaultPath": {
+      "installExit": 0,
+      "dir": "C:\\Users\\zjtzjt\\AppData\\Local\\Programs\\codeverse",
+      "installed": true,
+      "desktopShortcut": true,
+      "startMenuShortcut": true,
+      "home": true,
+      "version": true,
+      "uninstallExit": 0,
+      "removed": true,
+      "desktopShortcutRemoved": true,
+      "startMenuShortcutRemoved": true
     }
   }
 }
