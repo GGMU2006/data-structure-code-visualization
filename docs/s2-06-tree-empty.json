@@ -1,0 +1,161 @@
+{
+  "case": "S2-06 树逐层变空 · s2-06-tree-empty.png",
+  "flow": "treeEmpty",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0004 / 0022",
+      "total": 22,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 22 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "树变空扫描",
+      "both": 9,
+      "leftGone": 11,
+      "rightGone": 14,
+      "empty": 17
+    }
+  ],
+  "total": 22,
+  "frames": [
+    {
+      "index": 0,
+      "lineText": "int main(){",
+      "body": "root = nullptr | main()行 3root = nullptr"
+    },
+    {
+      "index": 1,
+      "lineText": "root = new Node();",
+      "body": "root = nullptr | main()行 4root = nullptr"
+    },
+    {
+      "index": 2,
+      "lineText": "root = new Node();",
+      "body": "root = nullptr | main()行 4root = nullptr"
+    },
+    {
+      "index": 3,
+      "lineText": "root->v = 1;",
+      "body": "0node | main()行 5root = →"
+    },
+    {
+      "index": 4,
+      "lineText": "root->left = new Node();",
+      "body": "1node | main()行 6root = →"
+    },
+    {
+      "index": 5,
+      "lineText": "root->left = new Node();",
+      "body": "1node | main()行 6root = →"
+    },
+    {
+      "index": 6,
+      "lineText": "root->left->v = 2;",
+      "body": "LL1node0node | main()行 7root = →"
+    },
+    {
+      "index": 7,
+      "lineText": "root->right = new Node();",
+      "body": "LL1node2node | main()行 8root = →"
+    },
+    {
+      "index": 8,
+      "lineText": "root->right = new Node();",
+      "body": "LL1node2node | main()行 8root = →"
+    },
+    {
+      "index": 9,
+      "lineText": "root->right->v = 3;",
+      "body": "LLRR1node2node0node | main()行 9root = →"
+    },
+    {
+      "index": 10,
+      "lineText": "delete root->left;",
+      "body": "LLRR1node2node3node | main()行 10root = →"
+    },
+    {
+      "index": 11,
+      "lineText": "delete root->left;",
+      "body": "RR1node3node | main()行 10root = →"
+    },
+    {
+      "index": 12,
+      "lineText": "root->left = 0;",
+      "body": "RR1node3node | main()行 11root = →"
+    },
+    {
+      "index": 13,
+      "lineText": "delete root->right;",
+      "body": "RR1node3node | main()行 12root = →"
+    },
+    {
+      "index": 14,
+      "lineText": "delete root->right;",
+      "body": "1node | main()行 12root = →"
+    },
+    {
+      "index": 15,
+      "lineText": "root->right = 0;",
+      "body": "1node | main()行 13root = →"
+    },
+    {
+      "index": 16,
+      "lineText": "delete root;",
+      "body": "1node | main()行 14root = →"
+    },
+    {
+      "index": 17,
+      "lineText": "delete root;",
+      "body": "· 暂无数据 · | main()行 14root = →"
+    },
+    {
+      "index": 18,
+      "lineText": "root = 0;",
+      "body": "· 暂无数据 · | main()行 15root = →"
+    },
+    {
+      "index": 19,
+      "lineText": "return 0;",
+      "body": "root = nullptr | main()行 16root = nullptr"
+    },
+    {
+      "index": 20,
+      "lineText": "return 0;",
+      "body": "root = nullptr | main()行 16root = nullptr"
+    },
+    {
+      "index": 21,
+      "lineText": "return 0;",
+      "body": "· 暂无数据 · | "
+    }
+  ],
+  "marks": {
+    "both": {
+      "index": 9,
+      "lineText": "root->right->v = 3;",
+      "body": "LLRR1node2node0node | main()行 9root = →"
+    },
+    "leftGone": {
+      "index": 11,
+      "lineText": "delete root->left;",
+      "body": "RR1node3node | main()行 10root = →"
+    },
+    "rightGone": {
+      "index": 14,
+      "lineText": "delete root->right;",
+      "body": "1node | main()行 12root = →"
+    },
+    "empty": {
+      "index": 17,
+      "lineText": "delete root;",
+      "body": "· 暂无数据 · | main()行 14root = →"
+    }
+  },
+  "status": "ok"
+}

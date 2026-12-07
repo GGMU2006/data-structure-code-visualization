@@ -1,0 +1,101 @@
+{
+  "case": "S2-06 多维数组子行/外层清空 · s2-06-multidim-clear.png",
+  "flow": "multiClear",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0004 / 0010",
+      "total": 10,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 10 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "多维数组清空扫描",
+      "rows": 5,
+      "childCleared": 6,
+      "outerCleared": 7,
+      "undeclared": 9
+    }
+  ],
+  "total": 10,
+  "frames": [
+    {
+      "index": 0,
+      "lineText": "int main(){",
+      "body": "g · 0 行 | main()行 4g = →"
+    },
+    {
+      "index": 1,
+      "lineText": "g.resize(3);",
+      "body": "g · 0 行 | main()行 5g = →"
+    },
+    {
+      "index": 2,
+      "lineText": "g[0].push_back(1);",
+      "body": "012 | main()行 6g = →"
+    },
+    {
+      "index": 3,
+      "lineText": "g[0].push_back(2);",
+      "body": "0011—2— | main()行 7g = →"
+    },
+    {
+      "index": 4,
+      "lineText": "g[1].push_back(3);",
+      "body": "010121——2—— | main()行 8g = →"
+    },
+    {
+      "index": 5,
+      "lineText": "g[0].clear();",
+      "body": "0101213—2—— | main()行 9g = →"
+    },
+    {
+      "index": 6,
+      "lineText": "g.clear();",
+      "body": "00—132— | main()行 10g = →"
+    },
+    {
+      "index": 7,
+      "lineText": "return 0;",
+      "body": "g · 0 行 | main()行 11g = →"
+    },
+    {
+      "index": 8,
+      "lineText": "return 0;",
+      "body": "g · 0 行 | main()行 11g = →"
+    },
+    {
+      "index": 9,
+      "lineText": "return 0;",
+      "body": "g · 尚未声明 | "
+    }
+  ],
+  "marks": {
+    "rows": {
+      "index": 5,
+      "lineText": "g[0].clear();",
+      "body": "0101213—2—— | main()行 9g = →"
+    },
+    "childCleared": {
+      "index": 6,
+      "lineText": "g.clear();",
+      "body": "00—132— | main()行 10g = →"
+    },
+    "outerCleared": {
+      "index": 7,
+      "lineText": "return 0;",
+      "body": "g · 0 行 | main()行 11g = →"
+    },
+    "undeclared": {
+      "index": 9,
+      "lineText": "return 0;",
+      "body": "g · 尚未声明 | "
+    }
+  },
+  "status": "ok"
+}

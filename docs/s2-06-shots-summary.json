@@ -233,9 +233,9 @@
       },
       {
         "op": "删除后重建扫描",
-        "created": 4,
-        "deleted": 5,
-        "recreated": 6,
+        "beforePop": 4,
+        "afterPop": 5,
+        "afterPush": 6,
         "frames": 9
       }
     ]
@@ -266,6 +266,125 @@
         "recreated": 12,
         "valued": 13,
         "cleared": 15
+      }
+    ]
+  },
+  {
+    "file": "s2-06-multidim-clear.png",
+    "flow": "multiClear",
+    "status": "ok",
+    "total": 10,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0004 / 0010",
+        "total": 10,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 10 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "多维数组清空扫描",
+        "rows": 5,
+        "childCleared": 6,
+        "outerCleared": 7,
+        "undeclared": 9
+      }
+    ]
+  },
+  {
+    "file": "s2-06-tree-empty.png",
+    "flow": "treeEmpty",
+    "status": "ok",
+    "total": 22,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0004 / 0022",
+        "total": 22,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 22 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "树变空扫描",
+        "both": 9,
+        "leftGone": 11,
+        "rightGone": 14,
+        "empty": 17
+      }
+    ]
+  },
+  {
+    "file": "s2-06-stdout-steps.png",
+    "flow": "stdoutSteps",
+    "status": "ok",
+    "total": 10,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0001 / 0010",
+        "total": 10,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 10 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "逐步 stdout 扫描",
+        "alpha": 2,
+        "beta": 4,
+        "gamma": 6,
+        "distinctOutputs": 4
+      }
+    ]
+  },
+  {
+    "file": "s2-06-storyboard.png",
+    "flow": "storyboard",
+    "status": "ok",
+    "total": 128,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0049 / 0128",
+        "total": 128,
+        "chips": []
+      },
+      {
+        "op": "分镜高亮",
+        "count": 9,
+        "start": {
+          "counter": "0049 / 0128",
+          "active": 2
+        },
+        "afterClick": {
+          "counter": "0061 / 0128",
+          "active": 8
+        },
+        "afterNext": {
+          "counter": "0062 / 0128",
+          "active": 8
+        },
+        "afterPrev": {
+          "counter": "0061 / 0128",
+          "active": 8
+        }
       }
     ]
   }

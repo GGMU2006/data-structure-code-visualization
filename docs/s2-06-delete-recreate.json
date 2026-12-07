@@ -16,9 +16,9 @@
     },
     {
       "op": "删除后重建扫描",
-      "created": 4,
-      "deleted": 5,
-      "recreated": 6,
+      "beforePop": 4,
+      "afterPop": 5,
+      "afterPush": 6,
       "frames": 9
     }
   ],

@@ -1,0 +1,53 @@
+{
+  "case": "S2-06 分镜高亮归属 · s2-06-storyboard.png",
+  "flow": "storyboard",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0049 / 0128",
+      "total": 128,
+      "chips": []
+    },
+    {
+      "op": "分镜高亮",
+      "count": 9,
+      "start": {
+        "counter": "0049 / 0128",
+        "active": 2
+      },
+      "afterClick": {
+        "counter": "0061 / 0128",
+        "active": 8
+      },
+      "afterNext": {
+        "counter": "0062 / 0128",
+        "active": 8
+      },
+      "afterPrev": {
+        "counter": "0061 / 0128",
+        "active": 8
+      }
+    }
+  ],
+  "total": 128,
+  "storyboard": {
+    "count": 9,
+    "start": {
+      "counter": "0049 / 0128",
+      "active": 2
+    },
+    "afterClick": {
+      "counter": "0061 / 0128",
+      "active": 8
+    },
+    "afterNext": {
+      "counter": "0062 / 0128",
+      "active": 8
+    },
+    "afterPrev": {
+      "counter": "0061 / 0128",
+      "active": 8
+    }
+  },
+  "status": "ok"
+}

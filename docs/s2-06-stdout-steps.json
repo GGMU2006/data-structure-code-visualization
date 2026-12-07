@@ -1,0 +1,180 @@
+{
+  "case": "S2-06 逐步 stdout 归属 · s2-06-stdout-steps.png",
+  "flow": "stdoutSteps",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0001 / 0010",
+      "total": 10,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 10 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "逐步 stdout 扫描",
+      "alpha": 2,
+      "beta": 4,
+      "gamma": 6,
+      "distinctOutputs": 4
+    }
+  ],
+  "total": 10,
+  "frames": [
+    {
+      "index": 0,
+      "lineText": "int main(){",
+      "console": "",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 3"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "lineText": "cout << \"alpha\" << endl;",
+      "console": "",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 4"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "lineText": "cout << \"alpha\" << endl;",
+      "console": "alpha",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 4"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "lineText": "cout << \"beta\" << endl;",
+      "console": "alpha",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 5"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "lineText": "cout << \"beta\" << endl;",
+      "console": "alpha\nbeta",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 5"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "lineText": "cout << \"gamma\" << endl;",
+      "console": "alpha\nbeta",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 6"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "lineText": "cout << \"gamma\" << endl;",
+      "console": "alpha\nbeta\ngamma",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 6"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "lineText": "return 0;",
+      "console": "alpha\nbeta\ngamma",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 7"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "lineText": "return 0;",
+      "console": "alpha\nbeta\ngamma",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 7"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "lineText": "return 0;",
+      "console": "alpha\nbeta\ngamma",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": ""
+        }
+      ]
+    }
+  ],
+  "distinctOutputs": [
+    "",
+    "alpha",
+    "alpha\nbeta",
+    "alpha\nbeta\ngamma"
+  ],
+  "marks": {
+    "alpha": {
+      "index": 2,
+      "lineText": "cout << \"alpha\" << endl;",
+      "console": "alpha",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 4"
+        }
+      ]
+    },
+    "beta": {
+      "index": 4,
+      "lineText": "cout << \"beta\" << endl;",
+      "console": "alpha\nbeta",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 5"
+        }
+      ]
+    },
+    "gamma": {
+      "index": 6,
+      "lineText": "cout << \"gamma\" << endl;",
+      "console": "alpha\nbeta\ngamma",
+      "panels": [
+        {
+          "title": "调用栈",
+          "body": "main()行 6"
+        }
+      ]
+    }
+  },
+  "status": "ok"
+}

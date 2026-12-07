@@ -64,6 +64,49 @@ int main(){
 }`;
 
 /** 对象级删除后重建：节点 delete 后再 new，验证对象消失与重新出现。 */
+/** 多维数组：子行清空（外层仍在）→ 外层清空（整体消失）。 */
+const multiDimProgram = `#include <vector>
+using namespace std;
+vector<vector<int>> g;
+int main(){
+  g.resize(3);
+  g[0].push_back(1);
+  g[0].push_back(2);
+  g[1].push_back(3);
+  g[0].clear();
+  g.clear();
+  return 0;
+}`;
+
+/** 树：删左右子节点后再删根，验证树逐层变空。 */
+/** 逐步 stdout：每行打印一个词，验证输出随步增长且归属当前步。 */
+const stdoutProgram = `#include <iostream>
+using namespace std;
+int main(){
+  cout << "alpha" << endl;
+  cout << "beta" << endl;
+  cout << "gamma" << endl;
+  return 0;
+}`;
+
+const treeEmptyProgram = `struct Node { int v; Node* left; Node* right; };
+Node* root;
+int main(){
+  root = new Node();
+  root->v = 1;
+  root->left = new Node();
+  root->left->v = 2;
+  root->right = new Node();
+  root->right->v = 3;
+  delete root->left;
+  root->left = 0;
+  delete root->right;
+  root->right = 0;
+  delete root;
+  root = 0;
+  return 0;
+}`;
+
 const nodeRecreateProgram = `struct Node { int v; Node* next; };
 Node* head;
 int main(){
@@ -116,6 +159,32 @@ const CASES = [
     project: { name: 'S2-06 对象重建', source: nodeRecreateProgram },
   },
 
+  {
+    file: 's2-06-multidim-clear.png',
+    label: 'S2-06 多维数组子行/外层清空',
+    flow: 'multiClear',
+    project: { name: 'S2-06 多维清空', source: multiDimProgram },
+  },
+  {
+    file: 's2-06-tree-empty.png',
+    label: 'S2-06 树逐层变空',
+    flow: 'treeEmpty',
+    project: { name: 'S2-06 树变空', source: treeEmptyProgram },
+  },
+  {
+    file: 's2-06-stdout-steps.png',
+    label: 'S2-06 逐步 stdout 归属',
+    flow: 'stdoutSteps',
+    project: { name: 'S2-06 逐步输出', source: stdoutProgram },
+  },
+  {
+    file: 's2-06-storyboard.png',
+    label: 'S2-06 分镜高亮归属',
+    flow: 'storyboard',
+    query: 'route=algorithm&id=graph/adj-matrix',
+    click: '运行',
+    storage: { 'codeverse:algo-input:graph/adj-matrix': '4 3\n0 1 1\n1 2 1\n0 2 1' },
+  },
 ];
 const RENDERER_SCRIPT = (caseName, config) => `
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -275,6 +344,123 @@ const run = async () => {
     return record;
   }
 
+  if (config.flow === 'stdoutSteps') {
+    const frames = [];
+    const limit = Math.min(record.total, 80);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
+      frames.push({
+        index: i,
+        lineText: snap.lineText,
+        console: (q('.editor-console pre')?.textContent ?? '').trim(),
+        panels: snap.panels,
+      });
+    }
+    record.frames = frames;
+    const outputs = frames.map((frame) => frame.console);
+    record.distinctOutputs = [...new Set(outputs)];
+    const alpha = frames.findIndex((frame) => frame.console.includes('alpha'));
+    const beta = frames.findIndex((frame, i) => i > alpha && alpha >= 0 && frame.console.includes('beta'));
+    const gamma = frames.findIndex((frame, i) => i > beta && beta >= 0 && frame.console.includes('gamma'));
+    record.marks = {
+      alpha: alpha >= 0 ? frames[alpha] : null,
+      beta: beta >= 0 ? frames[beta] : null,
+      gamma: gamma >= 0 ? frames[gamma] : null,
+    };
+    log('逐步 stdout 扫描', { alpha, beta, gamma, distinctOutputs: record.distinctOutputs.length });
+    record.status = alpha >= 0 && beta > alpha && gamma > beta ? 'ok' : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'storyboard') {
+    if (config.click) {
+      await waitFor(() => qa('button').some((item) => item.textContent.trim() === config.click), 15000);
+      const runButton = qa('button').find((item) => item.textContent.trim() === config.click);
+      if (runButton) runButton.click();
+    }
+    await waitFor(() => Boolean(q('.playerbar__counter')), 30000);
+    await wait(800);
+    const beats = () => qa('.player__storyboard-beat');
+    const activeIndex = () => beats().findIndex((item) => item.classList.contains('is-active'));
+    const count = beats().length;
+    const start = { counter: counter(), active: activeIndex() };
+    const target = count - 1;
+    const beatButton = beats()[target];
+    if (beatButton) beatButton.click();
+    await wait(500);
+    const afterClick = { counter: counter(), active: activeIndex() };
+    clickByTitle('下一步');
+    await wait(300);
+    const afterNext = { counter: counter(), active: activeIndex() };
+    clickByTitle('上一步');
+    await wait(300);
+    const afterPrev = { counter: counter(), active: activeIndex() };
+    record.storyboard = { count, start, afterClick, afterNext, afterPrev };
+    log('分镜高亮', record.storyboard);
+    record.status =
+      count >= 3 &&
+      afterClick.active === target &&
+      indexOfCounter(afterClick.counter) > indexOfCounter(start.counter) &&
+      afterNext.active >= 0 &&
+      afterPrev.active >= 0
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'multiClear') {
+    const frames = [];
+    const limit = Math.min(record.total, 120);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
+      frames.push({ index: i, lineText: snap.lineText, body: snap.panels.map((panel) => panel.body).join(' | ') });
+    }
+    record.frames = frames;
+    const rows = frames.findIndex((frame) => frame.body.includes('3—2'));
+    const childCleared = frames.findIndex((frame, i) => i > rows && rows >= 0 && /^00—/.test(frame.body));
+    const outerCleared = frames.findIndex((frame, i) => i > childCleared && childCleared >= 0 && frame.body.includes('g · 0 行'));
+    const undeclared = frames.findIndex((frame, i) => i > outerCleared && outerCleared >= 0 && frame.body.includes('尚未声明'));
+    record.marks = {
+      rows: rows >= 0 ? frames[rows] : null,
+      childCleared: childCleared >= 0 ? frames[childCleared] : null,
+      outerCleared: outerCleared >= 0 ? frames[outerCleared] : null,
+      undeclared: undeclared >= 0 ? frames[undeclared] : null,
+    };
+    log('多维数组清空扫描', { rows, childCleared, outerCleared, undeclared });
+    record.status =
+      rows >= 0 && childCleared > rows && outerCleared > childCleared && undeclared > outerCleared
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'treeEmpty') {
+    const frames = [];
+    const limit = Math.min(record.total, 160);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
+      frames.push({ index: i, lineText: snap.lineText, body: snap.panels.map((panel) => panel.body).join(' | ') });
+    }
+    record.frames = frames;
+    const both = frames.findIndex((frame) => frame.body.includes('LL') && frame.body.includes('RR'));
+    const leftGone = frames.findIndex((frame, i) => i > both && both >= 0 && !frame.body.includes('LL') && frame.body.includes('RR'));
+    const rightGone = frames.findIndex((frame, i) => i > leftGone && leftGone >= 0 && !frame.body.includes('RR') && frame.body.includes('1node'));
+    const empty = frames.findIndex((frame, i) => i > rightGone && rightGone >= 0 && frame.body.includes('暂无数据'));
+    record.marks = {
+      both: both >= 0 ? frames[both] : null,
+      leftGone: leftGone >= 0 ? frames[leftGone] : null,
+      rightGone: rightGone >= 0 ? frames[rightGone] : null,
+      empty: empty >= 0 ? frames[empty] : null,
+    };
+    log('树变空扫描', { both, leftGone, rightGone, empty });
+    record.status =
+      both >= 0 && leftGone > both && rightGone > leftGone && empty > rightGone ? 'ok' : 'missing';
+    return record;
+  }
+
   if (config.flow === 'scanFrames') {
     const frames = [];
     const limit = Math.min(record.total, 120);
@@ -335,7 +521,7 @@ const run = async () => {
       afterPop: deleted >= 0 ? frames[deleted] : null,
       afterPush: recreated >= 0 ? frames[recreated] : null,
     };
-    log('删除后重建扫描', { created, deleted, recreated, frames: frames.length });
+    log('删除后重建扫描', { beforePop: created, afterPop: deleted, afterPush: recreated, frames: frames.length });
     record.status =
       created >= 0 &&
       deleted > created &&
@@ -448,6 +634,9 @@ return run();
 `;
 
 function storagePayload(testCase) {
+  if (!testCase.project) {
+    return { storage: { 'codeverse:guide-seen': '1', ...(testCase.storage ?? {}) }, query: testCase.query };
+  }
   const project = {
     name: testCase.project.name,
     language: 'cpp',
@@ -455,16 +644,17 @@ function storagePayload(testCase) {
     files: [{ id: 'main.cpp', path: 'main.cpp', source: testCase.project.source }],
     stdin: '',
   };
+  const base = {
+    'codeverse:project': JSON.stringify({
+      state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
+      version: 2,
+    }),
+    'codeverse:guide-seen': '1',
+    'codeverse:editor-guide-v1': 'done',
+  };
   return {
-    storage: {
-      'codeverse:project': JSON.stringify({
-        state: { project, activeId: 'main.cpp', workspaces: { cpp: { project, activeId: 'main.cpp' } } },
-        version: 2,
-      }),
-      'codeverse:guide-seen': '1',
-      'codeverse:editor-guide-v1': 'done',
-    },
-    query: 'route=editor&autorun=1',
+    storage: testCase.storage ? { ...base, ...testCase.storage } : base,
+    query: testCase.query ?? 'route=editor&autorun=1',
   };
 }
 
@@ -477,11 +667,12 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
   fs.rmSync(out, { force: true });
   fs.rmSync(recordPath, { force: true });
   const payloadPath = path.join(workDir, `${testCase.file}.storage.json`);
-  fs.writeFileSync(payloadPath, JSON.stringify(storagePayload(testCase), null, 2));
+  const payload = storagePayload(testCase);
+  fs.writeFileSync(payloadPath, JSON.stringify(payload, null, 2));
   const scriptPath = path.join(workDir, `${testCase.file}.script.js`);
   fs.writeFileSync(
     scriptPath,
-    RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow, source: testCase.project.source }),
+    RENDERER_SCRIPT(`${testCase.label} · ${testCase.file}`, { flow: testCase.flow, source: testCase.project?.source ?? '', click: testCase.click ?? null }),
   );
   const env = { ...process.env, NODE_ENV: 'production' };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -494,7 +685,7 @@ for (const testCase of CASES.filter((item) => (only ? item.file.includes(only) :
       `--smoke-out=${out}`,
       '--smoke-wait=2200',
       `--user-data-dir=${profileDir}`,
-      '--smoke-query=route=editor&autorun=1',
+      `--smoke-query=${payload.query}`,
       `--smoke-project=${payloadPath}`,
       `--smoke-script=${scriptPath}`,
     ],
