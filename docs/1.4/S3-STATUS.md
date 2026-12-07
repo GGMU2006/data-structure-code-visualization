@@ -6,7 +6,7 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 
 ### 1. 产物与构建身份
 
-- 提交：`d5aa56b`（产品源码；构建自与之等价的工作树）+ 证据/文档提交 `978ebe0`（`install.json` 记录 `dirty=false`）
+- 提交：`b04f629`（产品源码；构建自与之等价的工作树）+ 证据/文档提交（`install.json` 记录 `dirty=false`）
 - 构建命令：`node scripts/build.mjs` → `node node_modules/electron-builder/cli.js --win nsis portable`
 - 说明：产物构建时工作区尚未提交，构建后 `electron/main.ts`、`scripts/build.mjs` 未再改动，
   因此产物与 `d5aa56b` 源码一致（后续提交仅证据/文档）。
