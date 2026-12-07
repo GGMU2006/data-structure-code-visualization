@@ -124,11 +124,11 @@ const clickStop = (cdp) =>
     "(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /停止/.test(x.textContent)); if (!b) return false; b.click(); return true; })()",
   );
 
-const cppProject = (name, source) => ({
+const cppProject = (name, source, extraFiles = []) => ({
   name,
   language: 'cpp',
   entryId: 'main.cpp',
-  files: [{ id: 'main.cpp', path: 'main.cpp', source }],
+  files: [{ id: 'main.cpp', path: 'main.cpp', source }, ...extraFiles],
   stdin: '',
 });
 const storageFor = (project) =>
@@ -154,6 +154,8 @@ const main = async () => {
   const { child, cdp } = await launch(9351, path.join(workDir, 'profile'));
 
   // 1. Native gate：直接发 language=native
+  await cdp.navigate('app://bundle/index.html?route=home');
+  await sleep(1000);
   const gate = await cdp.eval(
     `window.codeverse.runEngine({ reqId: 's3-02-native', language: 'native', files: [{ id: 'main.cpp', path: 'main.cpp', source: 'int main(){ return 0; }' }], entry: 'main.cpp' }).then(() => 'resolved', (err) => String(err && err.message ? err.message : err))`,
   );
@@ -200,6 +202,33 @@ const main = async () => {
     bodyHasError: /error:|错误|编译失败/.test(await body(cdp)),
   };
   await cdp.shot(path.join(outDir, 's3-02-gpp-compile-error.png'));
+
+  // 4b. 多文件：错误在另一个文件（不应误标“运行失败”）
+  await loadProject(
+    cdp,
+    cppProject(
+      'S3-02 多文件编译错误',
+      '#include <iostream>\nclass Runner { public: int run(){ return 0; } };\nint helper();\nint main(){ Runner r; std::cout << helper() << std::endl; return r.run(); }',
+      [
+        {
+          id: 'util.cpp',
+          path: 'util.cpp',
+          source: '#include <iostream>\nclass U { public: int f(){ int x = ; return x; } };\nint helper(){ U u; return u.f(); }',
+        },
+      ],
+    ),
+  );
+  await sleep(1500);
+  await clickRun(cdp);
+  for (let i = 0; i < 20; i += 1) {
+    await sleep(500);
+    if (/编译失败|运行失败/.test(await consoleText(cdp).catch(() => ''))) break;
+  }
+  scenarios.multiFileError = {
+    title: await consoleTitle(cdp),
+    output: (await consoleText(cdp)).slice(0, 400),
+  };
+  await cdp.shot(path.join(outDir, 's3-02-gpp-multifile-error.png'));
 
   // 5. 运行错误（段错误）
   await loadProject(
@@ -251,17 +280,53 @@ const main = async () => {
   await second.cdp.shot(path.join(outDir, 's3-02-hook-inert.png'));
   await stop(second.child);
 
+  // 8. 缺工具链：临时移走本机唯一 g++，用同一正式包验证“未检测到 g++ / 需要 g++”
+  const gppPath = 'C:\\mingw64\\bin\\g++.exe';
+  const gppBak = `${gppPath}.s3-02-bak`;
+  let missingLaunched = null;
+  try {
+    if (fs.existsSync(gppPath)) fs.renameSync(gppPath, gppBak);
+    missingLaunched = await launch(9353, path.join(workDir, 'profile-missing'));
+    await loadProject(missingLaunched.cdp, success);
+    await sleep(2500);
+    const missingChips = await chips(missingLaunched.cdp);
+    const compileDisabled = await missingLaunched.cdp.eval(
+      "(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /编译运行/.test(x.textContent)); return b ? b.disabled : null; })()",
+    );
+    await clickRun(missingLaunched.cdp);
+    await sleep(2500);
+    scenarios.missingToolchain = {
+      chips: missingChips,
+      compileDisabled,
+      output: (await consoleText(missingLaunched.cdp)).slice(0, 300),
+      body: (await body(missingLaunched.cdp)).slice(0, 300),
+    };
+    await missingLaunched.cdp.shot(path.join(outDir, 's3-02-gpp-missing-toolchain.png'));
+    await stop(missingLaunched.child);
+  } finally {
+    if (fs.existsSync(gppBak)) fs.renameSync(gppBak, gppPath);
+  }
+  record.gppRestored = fs.existsSync(gppPath);
+
   record.scenarios = scenarios;
-  record.status =
-    record.nativeGate.rejected &&
-    !record.nativeUi.hasNativeEntry &&
-    /123/.test(scenarios.success.output) &&
-    /编译失败/.test(scenarios.compileError.output) &&
-    /运行失败/.test(scenarios.runtimeError.output) &&
-    /取消|已停止|停止/.test(record.stop.title + record.stop.output + record.stop.chips.join(' ')) &&
-    record.hook.disabled
+  record.scenariosStatus = {
+    nativeGate: record.nativeGate.rejected ? 'ok' : 'missing',
+    nativeUi: !record.nativeUi.hasNativeEntry ? 'ok' : 'missing',
+    success: /123/.test(scenarios.success.output) ? 'ok' : 'missing',
+    compileError: /编译失败/.test(scenarios.compileError.output) && /error:/.test(scenarios.compileError.output) ? 'ok' : 'missing',
+    multiFileError: /编译失败/.test(scenarios.multiFileError.output) ? 'ok' : 'missing',
+    runtimeError: /运行失败/.test(scenarios.runtimeError.output) ? 'ok' : 'missing',
+    stop: /取消|已停止|停止/.test(record.stop.title + record.stop.output + record.stop.chips.join(' '))
       ? 'ok'
-      : 'missing';
+      : 'missing',
+    missingToolchain:
+      scenarios.missingToolchain.chips.some((item) => /未检测到 g\+\+/.test(item)) &&
+      scenarios.missingToolchain.chips.some((item) => /需要 g\+\+/.test(item))
+        ? 'ok'
+        : 'missing',
+    hookInert: record.hook.disabled ? 'ok' : 'missing',
+  };
+  record.status = Object.values(record.scenariosStatus).every((item) => item === 'ok') && record.gppRestored ? 'ok' : 'missing';
   fs.writeFileSync(path.join(outDir, 's3-02-native-gxx.json'), JSON.stringify(record, null, 2));
   console.log('[s3-02]', JSON.stringify(record, null, 1).slice(0, 3000));
   if (record.status !== 'ok') process.exit(1);

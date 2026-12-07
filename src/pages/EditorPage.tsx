@@ -529,6 +529,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       const current = compileReqRef.current;
       if (current !== null && current !== compileRunId) return;
       const diagnostics = result.diagnostics.filter((item) => item.file === activeFile?.id);
+      const hasCompileError = result.diagnostics.some((item) => item.severity === 'error');
       if (diagnostics.length > 0) {
         setMarkers(
           diagnostics.map((item) => ({
@@ -541,7 +542,7 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       }
       setCompileOutput(
         result.error ??
-          `${result.ok ? '编译并运行成功' : diagnostics.some((item) => item.severity === 'error') ? '编译失败' : '运行失败'}\n${result.diagnostics
+          `${result.ok ? '编译并运行成功' : hasCompileError ? '编译失败' : '运行失败'}\n${result.diagnostics
             .map((item) => `${item.file}:${item.line}:${item.column} ${item.severity}: ${item.message}`)
             .join('\n')}\n\n${result.output || '(程序没有输出)'}`.trim(),
       );

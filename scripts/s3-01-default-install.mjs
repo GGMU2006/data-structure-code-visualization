@@ -1,4 +1,4 @@
-/**
+﻿/**
  * S3-01 子证据：默认安装路径 + 桌面/开始菜单快捷方式（独立进程，避免前序 app 进程干扰安装器）。
  *
  * 运行：node scripts/s3-01-default-install.mjs
@@ -140,7 +140,7 @@ const connect = async (port) => {
 };
 
 if (dir) {
-  const env = { ...process.env, CODEVERSE_USER_DATA_DIR: path.join(root, '_codeverse-evidence-tmp', 's3-01-default-profile') };
+  const env = { ...process.env, CODEVERSE_USER_DATA_DIR: process.env.CV_S3_PROFILE ?? path.join(root, '_codeverse-evidence-tmp', 's3-01-default-profile') };
   delete env.ELECTRON_RUN_AS_NODE;
   const child = spawn(path.join(dir, exeName), ['--remote-debugging-port=9341', '--remote-allow-origins=*'], {
     cwd: dir,

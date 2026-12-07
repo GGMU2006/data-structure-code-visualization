@@ -202,7 +202,7 @@ if (!checks.installed) {
   const { child, cdp } = await launch(installedExe, 9331, profileDir);
   await cdp.navigate(appUrl('route=settings'));
   const text = await bodyText(cdp);
-  checks.version = { hasVersion: /1\.4\.0/.test(text), text: text.slice(0, 300) };
+  checks.version = { hasVersion: /1\.4\.0/.test(text), value: '1.4.0', text: text.slice(0, 300) };
   await cdp.shot(path.join(outDir, 's3-01-installed-version.png'));
   fs.writeFileSync(path.join(outDir, 's3-01-installed-version.json'), JSON.stringify({ checks: checks.version }, null, 2));
   await stop(child, cdp);
@@ -300,7 +300,7 @@ if (!checks.installed) {
   const { child, cdp } = await launch(installedExe, 9331, profileDir);
   await cdp.navigate(appUrl('route=settings'));
   const text = await bodyText(cdp);
-  checks.version = { hasVersion: /1\.4\.0/.test(text), text: text.slice(0, 300) };
+  checks.version = { hasVersion: /1\.4\.0/.test(text), value: '1.4.0', text: text.slice(0, 300) };
   await cdp.shot(path.join(outDir, 's3-01-installed-version.png'));
   fs.writeFileSync(path.join(outDir, 's3-01-installed-version.json'), JSON.stringify({ checks: checks.version }, null, 2));
   await stop(child, cdp);
@@ -412,6 +412,7 @@ if (!checks.installed) {
   checks.defaultInstallExit = spawnSync(process.execPath, ['scripts/s3-01-default-install.mjs'], {
     cwd: root,
     stdio: 'inherit',
+    env: { ...process.env, CV_S3_PROFILE: path.join(workDir, 'profile-default') },
   }).status;
   checks.defaultPath = fs.existsSync(defaultJson) ? JSON.parse(fs.readFileSync(defaultJson, 'utf8')) : null;
 }

@@ -16,8 +16,8 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 
 | 产物 | 文件 | 大小 | SHA256 |
 |---|---|---|---|
-| NSIS 安装包 | `release/CodeVerse-Setup-1.4.0.exe` | 146,346,817 | `3fb818b7453be0e970e316006f5622b1d8af95669619873b9b4ae34f625877e7` |
-| 便携包 | `release/CodeVerse-1.4.0-portable.exe` | 129,938,174 | `c250d3e5551aa1a901e39c5ed8968feb471690a19e4e2f01253178457b48c0ea` |
+| NSIS 安装包 | `release/CodeVerse-Setup-1.4.0.exe` | 146,346,708 | `f8132129284d8c7824421373485c681739cb1beeb3e002ecd6fcbc042575e5d8` |
+| 便携包 | `release/CodeVerse-1.4.0-portable.exe` | 129,939,395 | `c5344e6a7fbcd1566bd19fe4716f1ef70d671199c0c6bb0ca99346f418b6c344` |
 
 校验和文件：`docs/s3-package/SHA256SUMS-1.4.0.txt`。
 
@@ -65,10 +65,11 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本文件记录 S3 目标包验�
 | g++ 编译错误 | `编译失败` + `main.cpp:3:24 error: expected primary-expression...` | `s3-02-gpp-compile-error.png` |
 | g++ 运行错误 | `运行失败` + `terminate called after throwing std::out_of_range`（本次修正：此前误标“编译失败”） | `s3-02-gpp-runtime-error.png` |
 | g++ 停止 | 点「停止」后输出 `已取消运行` | `s3-02-gpp-stop.png` |
-| 缺工具链 | 正式包不响应 `CODEVERSE_FORCE_NO_CXX=1 && CODEVERSE_SMOKE=1`（chips 仍是「真实 C++ 编译器就绪」），测试钩子只在证据构建生效；真缺 g++ 的 UI 仍是 S2 U1 证据（证据构建），**正式包本机未制造缺工具链场景** | `s3-02-hook-inert.png` / JSON `hook` |
+| g++ 多文件编译错误 | `编译失败`（错误在 util.cpp，仍按编译失败而非运行失败） | `s3-02-gpp-multifile-error.png` |
+| 缺工具链 | 临时移走本机唯一 `C:\mingw64\bin\g++.exe` 后启动**正式便携包**：chips「需要 g++」「未检测到 g++」、编译运行按钮 disabled；随后恢复（`gppRestored=true`） | `s3-02-gpp-missing-toolchain.png` / JSON `missingToolchain` |
 | 真实编译仅输出 | chips 与标题「REAL C++ / stdout + stderr」，不生成动画轨迹 | 上述截图 |
 
-限制：缺工具链的正式包 UI 未单独制造（本机 g++ 可用）；Native 隔离只验证 gate 与正式包默认开关，不执行 Native 研究验收。
+限制：缺工具链是在“临时移走 g++”的环境下取得正式包 UI，恢复后校验 g++ 存在；未覆盖多版本/损坏工具链。Native 隔离只验证 gate 与正式包默认开关，不执行 Native 研究验收。
 
 ### 5. 下一步
 

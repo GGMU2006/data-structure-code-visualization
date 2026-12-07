@@ -39,6 +39,7 @@
     ],
     "disabled": true
   },
+  "gppRestored": true,
   "scenarios": {
     "success": {
       "title": "REAL C++ / stdout + stderr",
@@ -55,11 +56,37 @@
       "output": "编译失败\nmain.cpp:3:24 error: expected primary-expression before ';' token\n\n(程序没有输出)",
       "bodyHasError": true
     },
+    "multiFileError": {
+      "title": "REAL C++ / stdout + stderr",
+      "output": "编译失败\nmain.cpp:1:1 error: C:/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: C:\\Users\\zjtzjt\\AppData\\Local\\Temp\\cc4eETK4.o:main.cpp:(.text+0xe): undefined reference to `helper()'\r\ncollect2.exe: error: ld returned 1 exit status\n\n(程序没有输出)"
+    },
     "runtimeError": {
       "title": "REAL C++ / stdout + stderr",
       "output": "运行失败\n\n\nterminate called after throwing an instance of 'std::out_of_range'\r\n  what():  vector::_M_range_check: __n (which is 10) >= this->size() (which is 3)",
       "body": "✦ 星码 CODEVERSE CODEVERSE / 代码转动画 搜索算法 / 命令 Ctrl K 深空 总览 算法库 编辑器 题库 知识点 图谱 手册 说明 设置 关于 CODE → ANIMATION / 本地执行与调试 S3-02 运行错误 main.cpp 运行当前文件 真实 g++ · 无动画 语法检查通过 真实 C++ 编译器就绪 载入示例模板… C++：iostream 冒泡排序 C++：LCS（cin/cout） C C++ Python 输入数据 编译运行 运行 调试 3 步开始 知道了 1 左侧写代码，点「运行」看执行轨迹；没有 main 的文件会使用入口文件。 2 行号点"
+    },
+    "missingToolchain": {
+      "chips": [
+        "运行当前文件",
+        "需要 g++",
+        "语法问题 1",
+        "未检测到 g++"
+      ],
+      "compileDisabled": true,
+      "output": "",
+      "body": "✦ 星码 CODEVERSE CODEVERSE / 代码转动画 搜索算法 / 命令 Ctrl K 深空 总览 算法库 编辑器 题库 知识点 图谱 手册 说明 设置 关于 CODE → ANIMATION / 本地执行与调试 S3-02 g++ 成功 main.cpp 运行当前文件 需要 g++ 语法问题 1 未检测到 g++ 载入示例模板… C++：iostream 冒泡排序 C++：LCS（cin/cout） C C++ Python 输入数据 编译运行 运行 调试 3 步开始 知道了 1 左侧写代码，点「运行」看执行轨迹；没有 main 的文件会使用入口文件。 2 行号点断点，按 F5 "
     }
+  },
+  "scenariosStatus": {
+    "nativeGate": "ok",
+    "nativeUi": "ok",
+    "success": "ok",
+    "compileError": "ok",
+    "multiFileError": "ok",
+    "runtimeError": "ok",
+    "stop": "ok",
+    "missingToolchain": "ok",
+    "hookInert": "ok"
   },
   "status": "ok"
 }
