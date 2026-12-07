@@ -72,6 +72,53 @@
       "body": "· 暂无数据 · | "
     }
   ],
+  "rawFrames": [
+    {
+      "index": 0,
+      "lineText": "int main(){",
+      "body": "00010203 | main()行 2a = →"
+    },
+    {
+      "index": 1,
+      "lineText": "a[0] = 1;",
+      "body": "00010203 | main()行 3a = →"
+    },
+    {
+      "index": 2,
+      "lineText": "a[1] = 2;",
+      "body": "10010203 | main()行 4a = →"
+    },
+    {
+      "index": 3,
+      "lineText": "a[2] = 3;",
+      "body": "10210203 | main()行 5a = →"
+    },
+    {
+      "index": 4,
+      "lineText": "a[3] = 4;",
+      "body": "10213203 | main()行 6a = →"
+    },
+    {
+      "index": 5,
+      "lineText": "a[1] = 9;",
+      "body": "10213243 | main()行 7a = →"
+    },
+    {
+      "index": 6,
+      "lineText": "return 0;",
+      "body": "10913243 | main()行 8a = →"
+    },
+    {
+      "index": 7,
+      "lineText": "return 0;",
+      "body": "10913243 | main()行 8a = →"
+    },
+    {
+      "index": 8,
+      "lineText": "return 0;",
+      "body": "· 暂无数据 · | "
+    }
+  ],
   "distinctFrames": 8,
   "last": {
     "counter": "0009 / 0009",

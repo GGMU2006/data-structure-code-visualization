@@ -50,6 +50,19 @@ int main(){
   return 0;
 }`;
 
+/** 删除后重建：vector 先 push 三个元素，pop_back 删除末尾，再 push 新元素。 */
+const recreateProgram = `#include <vector>
+using namespace std;
+vector<int> v;
+int main(){
+  v.push_back(1);
+  v.push_back(2);
+  v.push_back(3);
+  v.pop_back();
+  v.push_back(9);
+  return 0;
+}`;
+
 const CASES = [
   {
     file: 's2-06-steps-checkpoints.png',
@@ -74,6 +87,12 @@ const CASES = [
     label: 'S2-06 对象创建/修改/离开作用域',
     flow: 'lifecycle',
     project: { name: 'S2-06 对象生命周期', source: lifecycleProgram },
+  },
+  {
+    file: 's2-06-delete-recreate.png',
+    label: 'S2-06 删除后重建（pop_back + push_back）',
+    flow: 'deleteRecreate',
+    project: { name: 'S2-06 删除重建', source: recreateProgram },
   },
 ];
 
@@ -235,18 +254,57 @@ const run = async () => {
     return record;
   }
 
-  if (config.flow === 'lifecycle') {
+  if (config.flow === 'deleteRecreate') {
     const frames = [];
     const limit = Math.min(record.total, 120);
     for (let i = 0; i < limit; i += 1) {
       await seek(i);
       const snap = snapshot();
+      frames.push({ index: i, counter: snap.counter, lineText: snap.lineText, body: snap.panels.map((panel) => panel.body).join(' | ') });
+    }
+    record.rawFrames = frames;
+    record.frames = frames.filter((frame, i) => i === 0 || frame.body !== frames[i - 1].body);
+    const values = (frame) => {
+      const scene = String(frame.body).split('|')[0];
+      const pairs = scene.replace(/\D/g, '').match(/../g) ?? [];
+      return pairs.map((pair) => pair[0]).join('');
+    };
+    const created = frames.findIndex((frame) => values(frame) === '123');
+    const deleted = frames.findIndex((frame, i) => i > created && created >= 0 && values(frame) === '12');
+    const recreated = frames.findIndex((frame, i) => i > deleted && deleted >= 0 && values(frame) === '129');
+    record.marks = {
+      created: created >= 0 ? frames[created] : null,
+      deleted: deleted >= 0 ? frames[deleted] : null,
+      recreated: recreated >= 0 ? frames[recreated] : null,
+    };
+    log('删除后重建扫描', { created, deleted, recreated, frames: frames.length });
+    record.status =
+      created >= 0 &&
+      deleted > created &&
+      recreated > deleted &&
+      values(frames[created]).length === 3 &&
+      values(frames[deleted]).length === 2 &&
+      values(frames[recreated]).includes('9')
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'lifecycle') {
+    const frames = [];
+    const rawFrames = [];
+    const limit = Math.min(record.total, 120);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
       const body = snap.panels.map((panel) => panel.body).join(' | ');
+      rawFrames.push({ index: i, lineText: snap.lineText, body });
       if (frames.length === 0 || frames[frames.length - 1].body !== body) {
         frames.push({ index: i, counter: snap.counter, lineText: snap.lineText, body });
       }
     }
     record.frames = frames.slice(0, 30);
+    record.rawFrames = rawFrames;
     record.distinctFrames = frames.length;
     const init = frames.findIndex((frame) => /1/.test(frame.body) && /2/.test(frame.body) && /3/.test(frame.body) && /4/.test(frame.body));
     const modified = frames.findIndex((frame, i) => i > init && init >= 0 && /9/.test(frame.body));

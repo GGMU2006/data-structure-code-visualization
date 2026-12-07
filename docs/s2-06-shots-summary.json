@@ -211,5 +211,33 @@
         "modifiedFrame": 6
       }
     ]
+  },
+  {
+    "file": "s2-06-delete-recreate.png",
+    "flow": "deleteRecreate",
+    "status": "ok",
+    "total": 9,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0003 / 0009",
+        "total": 9,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 9 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "删除后重建扫描",
+        "created": 4,
+        "deleted": 5,
+        "recreated": 6,
+        "frames": 9
+      }
+    ]
   }
 ]
