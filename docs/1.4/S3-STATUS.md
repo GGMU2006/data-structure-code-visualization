@@ -137,7 +137,7 @@ S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分�
 | 127 节点树（不声明） | 357 | 已生成 1275 步 |
 | 40 层深链 | 177 | 已生成 327 步 |
 
-10 轮「fresh app → 运行 → 取消 → 重跑」（`s3-04-rounds.json`，每轮独立进程）：**10/10 轮都完成 cancel + rerun**；cancel 43–49ms（P50 46ms）、rerun 891–986ms；峰值 RSS **610MB**。逐轮 before/after RSS 稳定（round1 453→584MB、round10 457→584MB；heap 13.9→17.0MB、13.6→17.0MB），**基线无跨轮增长**；单轮内 +~127MB RSS 在下一进程复位，属 JIT/缓存，不构成跨轮泄漏证据。
+10 轮「同一进程」run→cancel→rerun（`s3-04-rounds-session.json`）：**10/10 轮 stop/cancel/rerun 成功**（cancel 多为 22–34ms，2 轮 373/401ms；rerun 356–1170ms）。RSS **459MB → 667MB**（峰值 689MB），JS heap **13.2MB → 18.3MB**；回到首页并 GC 后 heap 降到 **10.3MB**、RSS 仍 **663MB**。判定：**JS heap 可回落，RSS 增长不随 GC 回落**，属进程级 native/allocator/GPU 缓存保留，不是 JS 泄漏；RSS 增长真实存在，记为 S3-06 已知问题（不宣称“无跨轮残留”）。
 
 限制：
 
@@ -147,6 +147,6 @@ S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分�
 - 127 节点树只作固定对象观测，不构成支持声明；
 - 长字符串排序在当前解释器是整体赋值（1 步），不是逐字符动画，读数不代表字符级渲染。
 
-10 轮逐轮：每轮 fresh app → 点击运行 → 出现停止按钮后点击 → 等待「已取消/已停止」→ 再次运行至 runId 变化；10/10 成功，无“停止按钮缺失”轮次。
-
 > 新增 `tests/perf/trace-size.test.ts` 后，全量为 127 文件 / 1447 通过 / 3 跳过（S3-03 的分母记录于新增前）。
+
+10 轮「fresh app」对照（`s3-04-rounds.json`）：10/10 cancel+rerun，cancel 43–49ms、rerun 891–986ms，峰值 610MB；每轮进程退出后 RSS/heap 复位，**只能证明单轮行为，不能替代同进程跨轮判断**。

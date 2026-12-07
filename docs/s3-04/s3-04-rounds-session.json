@@ -1,0 +1,98 @@
+{
+  "baseline": {
+    "rssBytes": 458870784,
+    "heapBytes": 13170232
+  },
+  "final": {
+    "rssBytes": 666685440,
+    "heapBytes": 18313292
+  },
+  "afterReload": {
+    "rssBytes": 663334912,
+    "heapBytes": 10281808
+  },
+  "peakRssBytes": 688771072,
+  "rounds": [
+    {
+      "round": 1,
+      "stopClicked": true,
+      "cancelMs": 23,
+      "rerunMs": 1119,
+      "rssBytes": 587436032,
+      "heapBytes": 17335492
+    },
+    {
+      "round": 2,
+      "stopClicked": true,
+      "cancelMs": 373,
+      "rerunMs": 414,
+      "rssBytes": 604164096,
+      "heapBytes": 17659728
+    },
+    {
+      "round": 3,
+      "stopClicked": true,
+      "cancelMs": 27,
+      "rerunMs": 376,
+      "rssBytes": 617451520,
+      "heapBytes": 17609672
+    },
+    {
+      "round": 4,
+      "stopClicked": true,
+      "cancelMs": 26,
+      "rerunMs": 407,
+      "rssBytes": 633987072,
+      "heapBytes": 17974180
+    },
+    {
+      "round": 5,
+      "stopClicked": true,
+      "cancelMs": 22,
+      "rerunMs": 422,
+      "rssBytes": 646778880,
+      "heapBytes": 17902948
+    },
+    {
+      "round": 6,
+      "stopClicked": true,
+      "cancelMs": 33,
+      "rerunMs": 398,
+      "rssBytes": 654340096,
+      "heapBytes": 18046720
+    },
+    {
+      "round": 7,
+      "stopClicked": true,
+      "cancelMs": 29,
+      "rerunMs": 358,
+      "rssBytes": 662454272,
+      "heapBytes": 18204920
+    },
+    {
+      "round": 8,
+      "stopClicked": true,
+      "cancelMs": 34,
+      "rerunMs": 399,
+      "rssBytes": 666656768,
+      "heapBytes": 18095368
+    },
+    {
+      "round": 9,
+      "stopClicked": true,
+      "cancelMs": 32,
+      "rerunMs": 394,
+      "rssBytes": 666513408,
+      "heapBytes": 18367668
+    },
+    {
+      "round": 10,
+      "stopClicked": true,
+      "cancelMs": 401,
+      "rerunMs": 356,
+      "rssBytes": 667836416,
+      "heapBytes": 18365036
+    }
+  ],
+  "note": "同一进程 10 轮；每轮 GC 后采样；RSS=星码 CodeVerse WorkingSet 合计；heap=CDP getHeapUsage；round=运行→停止→重跑"
+}
