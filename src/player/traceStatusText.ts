@@ -32,7 +32,7 @@ const reasonOf = (meta: TraceMeta): string => {
             : '执行预算';
 };
 
-export function describeTraceStatus(meta: TraceMeta, outputBytes: number): TraceStatusText | null {
+export function describeTraceStatus(meta: TraceMeta, outputBytes: number, runError = false): TraceStatusText | null {
   const truncated = meta.truncated === true;
   const completed = meta.completed === true;
   const outputTruncated = meta.outputTruncated === true;
@@ -49,7 +49,7 @@ export function describeTraceStatus(meta: TraceMeta, outputBytes: number): Trace
     };
   }
 
-  const reason = reasonOf(meta);
+  const reason = runError ? '运行错误' : reasonOf(meta);
   const base = truncated
     ? `动画只录制了部分步骤（${reason}），${completed ? '完整执行已结束' : '执行未结束'}`
     : `程序执行没有走到结束（${reason}）`;

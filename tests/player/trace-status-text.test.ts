@@ -55,4 +55,11 @@ describe('S2-04 状态条文案', () => {
     expect(text?.tone).toBe('incomplete');
     expect(text?.finalLabel).toBe('查看保留输出');
   });
+  it('运行时错误：原因显示为「运行错误」而不是「执行预算」', () => {
+    const text = describeTraceStatus(meta({ completed: false }), 0, true);
+    expect(text?.label).toBe('执行未完成');
+    expect(text?.message).toContain('运行错误');
+    expect(text?.message).not.toContain('执行预算');
+    expect(text?.finalLabel).toBe('查看保留输出');
+  });
 });

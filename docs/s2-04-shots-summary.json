@@ -3,7 +3,7 @@
     "file": "s2-04-truncated.png",
     "flow": "truncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-50168",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-53312",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
       "hasStatus": true,
@@ -39,7 +39,7 @@
     "file": "s2-04-output-truncated.png",
     "flow": "outputTruncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-50168",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-53312",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
       "hasStatus": true,
@@ -67,7 +67,7 @@
     "file": "s2-04-time-limit.png",
     "flow": "timeLimit",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-50168",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-53312",
     "statusLine": null,
     "operations": [
       {
@@ -81,7 +81,7 @@
             "timeMs": 200
           }
         },
-        "statusText": "轨迹截断动画只录制了部分步骤（运行时间预算），执行未结束。已录制 35630 步 · 最后录制步 #35629查看保留输出",
+        "statusText": "轨迹截断动画只录制了部分步骤（运行时间预算），执行未结束。已录制 22378 步 · 最后录制步 #22377查看保留输出",
         "title": "OUTPUT",
         "error": "",
         "hasStatus": true,
@@ -96,12 +96,12 @@
     "file": "s2-04-run-error.png",
     "flow": "runtimeError",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-50168",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-53312",
     "statusLine": null,
     "operations": [
       {
         "op": "运行时错误后的状态",
-        "statusText": "执行未完成程序执行没有走到结束（执行预算）。已录制 4 步 · 最后录制步 #3查看保留输出",
+        "statusText": "执行未完成程序执行没有走到结束（运行错误）。已录制 4 步 · 最后录制步 #3查看保留输出",
         "title": "OUTPUT",
         "errorCard": "运行出错main.cpp:3 · 数组下标越界（下标 2，长度 2）C 语言不检查越界，但本引擎会按运行时错误处理；请检查循环边界。",
         "chips": [

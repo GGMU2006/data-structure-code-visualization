@@ -10,7 +10,7 @@ export function TraceStatus({
   showFinal: boolean;
   onToggleFinal: () => void;
 }) {
-  const status = describeTraceStatus(trace.meta, trace.output?.length ?? 0);
+  const status = describeTraceStatus(trace.meta, trace.output?.length ?? 0, Boolean(trace.error));
   if (!status) return null;
   return (
     <div className={`trace-status${status.tone === 'partial' ? ' trace-status--partial' : ' trace-status--incomplete'}`}>
