@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidProject, migrateProjectState, pickActiveId, projectFromTemplate, useProject } from '@/state/project';
+import { isValidProject, mergePersistedProject, migrateProjectState, pickActiveId, projectFromTemplate, useProject } from '@/state/project';
 import { TEMPLATES } from '@/editor/templates';
 
 const base = projectFromTemplate(TEMPLATES[0]);
@@ -76,5 +76,16 @@ describe('工程迁移（S2-07 旧工程）', () => {
     const state = useProject.getState();
     expect(state.project.name).toBe('旧工程 2025');
     expect(state.workspaces[base.language]?.project.name).toBe('旧工程 2025');
+  });
+});
+
+describe('persist merge（同版本损坏数据）', () => {
+  it('同版本存储损坏时 merge 也回退默认工程', () => {
+    const current = useProject.getState();
+    const merged = mergePersistedProject({ project: { name: '坏工程' }, activeId: 'x' }, current);
+    expect(merged.project.files.length).toBeGreaterThan(0);
+    expect(merged.project.name).toBe(projectFromTemplate(TEMPLATES[0]).name);
+    expect(merged.activeId).toBe(merged.project.entryId);
+    expect(typeof merged.setActive).toBe('function');
   });
 });

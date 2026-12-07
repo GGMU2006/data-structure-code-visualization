@@ -72,6 +72,53 @@ const CASES = [
     flow: 'deepPage',
     storage: { 'codeverse:guide-seen': '1' },
   },
+  {
+    file: 's2-07-corrupt-project.png',
+    label: 'S2-07 损坏工程存储回退默认',
+    query: 'route=editor&autorun=1',
+    flow: 'corruptProject',
+    storage: {
+      'codeverse:project': JSON.stringify({ state: { project: { name: '坏工程' }, activeId: 'x' }, version: 2 }),
+      'codeverse:guide-seen': '1',
+      'codeverse:editor-guide-v1': 'done',
+    },
+  },
+  {
+    file: 's2-07-corrupt-binding.png',
+    label: 'S2-07 损坏绑定配置可恢复',
+    query: 'route=editor&autorun=1',
+    flow: 'corruptBinding',
+    storage: {
+      'codeverse:project': JSON.stringify({
+        state: {
+          project: {
+            name: 'S2-07 坏配置',
+            language: 'c',
+            entryId: 'main.c',
+            files: [{ id: 'main.c', path: 'main.c', source: 'int a[3];\nint main(){ a[0] = 1; return 0; }' }],
+            stdin: '',
+          },
+          activeId: 'main.c',
+          workspaces: {
+            c: {
+              project: {
+                name: 'S2-07 坏配置',
+                language: 'c',
+                entryId: 'main.c',
+                files: [{ id: 'main.c', path: 'main.c', source: 'int a[3];\nint main(){ a[0] = 1; return 0; }' }],
+                stdin: '',
+              },
+              activeId: 'main.c',
+            },
+          },
+        },
+        version: 2,
+      }),
+      'codeverse:binding:S2-07 坏配置:main.c': 'not-json{{{',
+      'codeverse:guide-seen': '1',
+      'codeverse:editor-guide-v1': 'done',
+    },
+  },
 ];
 
 const RENDERER_SCRIPT = (caseName, config) => `
@@ -149,6 +196,42 @@ const run = async () => {
     record.status =
       visits.every((item) => item.clicked && item.bodyLength > 200 && (item.heading !== '' || item.editorLoaded)) &&
       visits.every((item) => item.active.includes(item.label))
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'corruptProject') {
+    await waitFor(() => Boolean(q('.editor-filepane')) || qa('.editor-toolbar .chip').length > 0, 20000);
+    await wait(800);
+    record.project = {
+      filePane: q('.editor-filepane')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? '',
+      chips: qa('.editor-toolbar .chip').map((node) => node.textContent.trim()),
+      crash: Boolean(q('.error-boundary')),
+    };
+    log('损坏工程回退', record.project);
+    record.status =
+      record.project.filePane.includes('main.c') && record.project.chips.some((item) => /步/.test(item)) ? 'ok' : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'corruptBinding') {
+    await waitFor(() => qa('.editor-toolbar .chip').some((item) => /步/.test(item.textContent)), 25000);
+    await wait(900);
+    const form = q('.binding-form');
+    if (form) form.open = true;
+    await wait(400);
+    record.binding = {
+      hasForm: Boolean(form),
+      summary: q('.binding-form > summary')?.textContent?.replace(/\\s+/g, ' ').trim() ?? '',
+      chips: qa('.editor-toolbar .chip').map((node) => node.textContent.trim()),
+      error: q('.editor-console__errorline')?.textContent?.trim() ?? '',
+    };
+    log('损坏绑定配置', record.binding);
+    record.status =
+      record.binding.chips.some((item) => /步/.test(item)) &&
+      !record.binding.error &&
+      (!record.binding.hasForm || record.binding.summary.includes('未保存'))
         ? 'ok'
         : 'missing';
     return record;

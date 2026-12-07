@@ -124,5 +124,42 @@
         "counter": "0035 / 0098"
       }
     ]
+  },
+  {
+    "file": "s2-07-corrupt-project.png",
+    "flow": "corruptProject",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "损坏工程回退",
+        "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 42 步轨迹 · 无输入",
+          "语法检查通过"
+        ],
+        "crash": false
+      }
+    ]
+  },
+  {
+    "file": "s2-07-corrupt-binding.png",
+    "flow": "corruptBinding",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "损坏绑定配置",
+        "hasForm": true,
+        "summary": "手动结构绑定（未保存）",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 5 步轨迹 · 无输入",
+          "语法检查通过"
+        ],
+        "error": ""
+      }
+    ]
   }
 ]

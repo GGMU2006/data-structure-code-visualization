@@ -3,7 +3,7 @@
     "file": "s2-04-truncated.png",
     "flow": "truncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-57636",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-71976",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（步骤录制预算），完整执行已结束。已录制 5000 步 · 最后录制步 #4999查看完整输出",
       "hasStatus": true,
@@ -39,7 +39,7 @@
     "file": "s2-04-output-truncated.png",
     "flow": "outputTruncated",
     "status": "ok",
-    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-57636",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-71976",
     "statusLine": {
       "text": "轨迹截断动画只录制了部分步骤（输出字节预算），完整执行已结束；stdout 也已截断。已录制 3005 步 · 最后录制步 #3004查看保留输出",
       "hasStatus": true,
@@ -60,6 +60,61 @@
         "title": "OUTPUT · 已保留输出（截断）",
         "outputLength": 1000000,
         "backButton": true
+      }
+    ]
+  },
+  {
+    "file": "s2-04-time-limit.png",
+    "flow": "timeLimit",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-71976",
+    "statusLine": null,
+    "operations": [
+      {
+        "op": "时间预算超时后的状态",
+        "hook": {
+          "evidence": true,
+          "limits": {
+            "maxTraceSteps": 5000000,
+            "maxTraceBytes": 67108864,
+            "maxExecSteps": 20000000,
+            "timeMs": 200
+          }
+        },
+        "statusText": "轨迹截断动画只录制了部分步骤（运行时间预算），执行未结束。已录制 51383 步 · 最后录制步 #51382查看保留输出",
+        "title": "OUTPUT",
+        "error": "",
+        "hasStatus": true,
+        "afterView": {
+          "clicked": true,
+          "title": "OUTPUT · 已保留输出（未跑完）"
+        }
+      }
+    ]
+  },
+  {
+    "file": "s2-04-run-error.png",
+    "flow": "depthBudget",
+    "status": "ok",
+    "profile": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\profile-s2-04-71976",
+    "statusLine": null,
+    "operations": [
+      {
+        "op": "深度预算后的状态",
+        "statusText": "轨迹截断动画只录制了部分步骤（轨迹字节预算），执行未结束。已录制 680 步 · 最后录制步 #679查看保留输出",
+        "title": "OUTPUT",
+        "error": "",
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已录制 680 步 · 截断 · 无输入",
+          "语法问题 1",
+          "真实 C++ 编译器就绪"
+        ],
+        "afterView": {
+          "clicked": true,
+          "title": "OUTPUT · 已保留输出（未跑完）"
+        }
       }
     ]
   }

@@ -1,0 +1,30 @@
+{
+  "case": "S2-07 损坏绑定配置可恢复 · s2-07-corrupt-binding.png",
+  "flow": "corruptBinding",
+  "operations": [
+    {
+      "op": "损坏绑定配置",
+      "hasForm": true,
+      "summary": "手动结构绑定（未保存）",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 5 步轨迹 · 无输入",
+        "语法检查通过"
+      ],
+      "error": ""
+    }
+  ],
+  "binding": {
+    "hasForm": true,
+    "summary": "手动结构绑定（未保存）",
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 5 步轨迹 · 无输入",
+      "语法检查通过"
+    ],
+    "error": ""
+  },
+  "status": "ok"
+}

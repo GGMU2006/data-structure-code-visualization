@@ -30,6 +30,19 @@ int main(){
 }`;
 
 /** 每次循环输出 2000 字节、1000 次 = 2MB：只有 stdout 超预算，录制步数远低于 5000。 */
+/** 重循环：配合证据脚本把 timeMs 调小，验证“运行时间预算”超时。 */
+const heavyProgram = `int main(){
+  long s = 0;
+  for (int i = 0; i < 2000000; i++) { for (int j = 0; j < 20; j++) s += i + j; }
+  return 0;
+}`;
+
+/** 无限递归：触发调用深度预算。 */
+const depthProgram = `int f(int x) { return f(x + 1); }
+int main(){
+  return f(0);
+}`;
+
 const noisyProgram = `#include <stdio.h>
 int main(){
   for (int i = 0; i < 1000; i++) printf("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
@@ -50,6 +63,20 @@ const CASES = [
     query: 'route=editor&autorun=1',
     flow: 'outputTruncated',
     project: { name: 'S2-04 输出预算', source: noisyProgram },
+  },
+  {
+    file: 's2-04-time-limit.png',
+    label: 'S2-04 超时（运行时间预算）',
+    query: 'route=editor',
+    flow: 'timeLimit',
+    project: { name: 'S2-04 超时', source: heavyProgram },
+  },
+  {
+    file: 's2-04-run-error.png',
+    label: 'S2-04 运行错误（调用深度预算）',
+    query: 'route=editor&autorun=1',
+    flow: 'depthBudget',
+    project: { name: 'S2-04 深度预算', source: depthProgram },
   },
 ];
 
@@ -80,6 +107,55 @@ const consoleText = () => q('.editor-console pre')?.textContent?.replace(/\\s+/g
 
 const run = async () => {
   await wait(800);
+  if (config.flow === 'timeLimit') {
+    window.__CODEVERSE_EVIDENCE__ = true;
+    window.__CODEVERSE_EDITOR_LIMITS__ = { maxTraceSteps: 5000000, maxTraceBytes: 64 * 1024 * 1024, maxExecSteps: 20000000, timeMs: 200 };
+    await waitFor(() => qa('button').some((item) => item.textContent.trim() === '运行'), 20000);
+    clickButton(/^运行$/);
+    await waitFor(() => Boolean(q('.trace-status')) || Boolean(q('.editor-console__errorline')), 20000);
+    await wait(900);
+    record.limit = {
+      hook: { evidence: Boolean(window.__CODEVERSE_EVIDENCE__), limits: window.__CODEVERSE_EDITOR_LIMITS__ ?? null },
+      statusText: statusText(),
+      title: consoleTitle(),
+      error: q('.editor-console__errorline')?.textContent?.trim() ?? '',
+      hasStatus: Boolean(q('.trace-status')),
+    };
+    const clicked = clickButton(/查看保留输出/);
+    await wait(700);
+    record.limit.afterView = { clicked, title: consoleTitle() };
+    log('时间预算超时后的状态', record.limit);
+    record.status =
+      record.limit.hasStatus &&
+      /轨迹截断|执行未完成/.test(record.limit.statusText) &&
+      /运行时间预算/.test(record.limit.statusText) &&
+      clicked &&
+      /未跑完/.test(record.limit.afterView.title)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
+  if (config.flow === 'depthBudget') {
+    await waitFor(() => Boolean(q('.trace-status')) || Boolean(q('.editor-console__errorline')), 25000);
+    await wait(900);
+    record.limit = {
+      statusText: statusText(),
+      title: consoleTitle(),
+      error: q('.editor-console__errorline')?.textContent?.trim() ?? '',
+      chips: qa('.editor-toolbar .chip').map((node) => node.textContent.trim()),
+    };
+    const clicked = clickButton(/查看保留输出/);
+    await wait(700);
+    record.limit.afterView = { clicked, title: consoleTitle() };
+    log('深度预算后的状态', record.limit);
+    record.status =
+      /执行未结束/.test(record.limit.statusText) && clicked && /未跑完/.test(record.limit.afterView.title)
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'outputTruncated') {
     await waitFor(() => /输出截断/.test(statusText()), 30000);
     await wait(600);

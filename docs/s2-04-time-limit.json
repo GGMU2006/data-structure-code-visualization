@@ -1,0 +1,46 @@
+{
+  "case": "S2-04 超时（运行时间预算） · s2-04-time-limit.png",
+  "flow": "timeLimit",
+  "operations": [
+    {
+      "op": "时间预算超时后的状态",
+      "hook": {
+        "evidence": true,
+        "limits": {
+          "maxTraceSteps": 5000000,
+          "maxTraceBytes": 67108864,
+          "maxExecSteps": 20000000,
+          "timeMs": 200
+        }
+      },
+      "statusText": "轨迹截断动画只录制了部分步骤（运行时间预算），执行未结束。已录制 51383 步 · 最后录制步 #51382查看保留输出",
+      "title": "OUTPUT",
+      "error": "",
+      "hasStatus": true,
+      "afterView": {
+        "clicked": true,
+        "title": "OUTPUT · 已保留输出（未跑完）"
+      }
+    }
+  ],
+  "limit": {
+    "hook": {
+      "evidence": true,
+      "limits": {
+        "maxTraceSteps": 5000000,
+        "maxTraceBytes": 67108864,
+        "maxExecSteps": 20000000,
+        "timeMs": 200
+      }
+    },
+    "statusText": "轨迹截断动画只录制了部分步骤（运行时间预算），执行未结束。已录制 51383 步 · 最后录制步 #51382查看保留输出",
+    "title": "OUTPUT",
+    "error": "",
+    "hasStatus": true,
+    "afterView": {
+      "clicked": true,
+      "title": "OUTPUT · 已保留输出（未跑完）"
+    }
+  },
+  "status": "ok"
+}

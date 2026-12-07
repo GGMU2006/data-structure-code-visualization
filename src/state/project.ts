@@ -91,6 +91,13 @@ function normalizeWorkspaces(
 }
 
 /**
+ * persist 的 merge：同版本存储也会走一遍结构校验，损坏工程回退默认工程。
+ */
+export function mergePersistedProject(persisted: unknown, current: ProjectState): ProjectState {
+  return { ...current, ...migrateProjectState(persisted, 2) };
+}
+
+/**
  * 旧工程迁移：v1 是扁平 { project, activeId }，v2 起按语言存 workspaces。
  * 结构损坏（缺语言/空文件/坏文件字段）回退默认工程；activeId 统一按
  * activeId → entryId → files[0] 回退，保证编辑器不会拿到空入口。
@@ -267,6 +274,8 @@ export const useProject = create<ProjectState>()(
       name: 'codeverse:project',
       version: 2,
       migrate: migrateProjectState,
+      // 同版本但结构损坏的存储不会触发 migrate，这里统一再校验一遍（否则编辑器会拿到坏工程）
+      merge: mergePersistedProject,
       partialize: (state) => ({
         project: state.project,
         activeId: state.activeId,
