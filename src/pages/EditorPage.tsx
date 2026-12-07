@@ -351,13 +351,15 @@ export function EditorPage({ algo, variant, template, sampleInput }: { algo?: st
       if (!runFile) return;
       const entryCapability = analyzeCppProject(project.files, runFile.id);
       if (project.language === 'cpp' && entryCapability.mode === 'real') {
-        setMarkers([]);
         setSourceStale(false);
         setLastRunInput(null);
         if (!cxxReady) {
+          // 不清 markers：保留引擎语法检查里“这段代码需要真实编译”的提示，
+          // 避免点运行后徽章从「语法问题 1」变成「语法检查通过」的假象。
           setError(noToolchainMessage(entryCapability.reason));
           return;
         }
+        setMarkers([]);
         setError(`${entryCapability.reason ?? '这段代码需要真实编译器'} 已改用真实 g++ 编译运行。`);
         await realCompileRef.current();
         return;

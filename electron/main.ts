@@ -12,6 +12,8 @@ import { cancelCompile, compileCpp, cppCompilerAvailable } from './cpp-compiler'
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
 const isSmoke = process.argv.includes('--smoke');
+// 供 smoke-only 测试钩子判断（例如 CODEVERSE_FORCE_NO_CXX），产品默认不设置
+if (isSmoke) process.env.CODEVERSE_SMOKE = '1';
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
 
 if (!process.versions.electron) {

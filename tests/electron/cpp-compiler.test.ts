@@ -47,15 +47,36 @@ describe.skipIf(!available)('真实 g++ 编译（完整 C++）', () => {
   });
 });
 
-describe('强制无编译器门禁（U1 证据用）', () => {
-  it('CODEVERSE_FORCE_NO_CXX=1 时报告不可用', () => {
-    const previous = process.env.CODEVERSE_FORCE_NO_CXX;
-    process.env.CODEVERSE_FORCE_NO_CXX = '1';
-    try {
-      expect(cppCompilerAvailable()).toBe(false);
-    } finally {
-      if (previous === undefined) delete process.env.CODEVERSE_FORCE_NO_CXX;
-      else process.env.CODEVERSE_FORCE_NO_CXX = previous;
+describe('强制无编译器门禁（U1 证据用，仅 smoke 生效）', () => {
+  const withEnv = (values: Record<string, string | undefined>, run: () => void) => {
+    const previous: Record<string, string | undefined> = {};
+    for (const [key, value] of Object.entries(values)) {
+      previous[key] = process.env[key];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
+    try {
+      run();
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  };
+
+  it('smoke + CODEVERSE_FORCE_NO_CXX=1 时报告不可用', () => {
+    withEnv({ CODEVERSE_SMOKE: '1', CODEVERSE_FORCE_NO_CXX: '1' }, () => {
+      expect(cppCompilerAvailable()).toBe(false);
+    });
+  });
+
+  it('非 smoke 时该标志不生效（仍走真实检测）', () => {
+    withEnv({ CODEVERSE_SMOKE: '1', CODEVERSE_FORCE_NO_CXX: '1' }, () => {
+      expect(cppCompilerAvailable()).toBe(false);
+    });
+    withEnv({ CODEVERSE_SMOKE: undefined, CODEVERSE_FORCE_NO_CXX: '1' }, () => {
+      expect(cppCompilerAvailable()).toBe(available);
+    });
   });
 });

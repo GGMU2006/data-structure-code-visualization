@@ -454,7 +454,7 @@ S2-07 封版：旧版扁平工程可迁移并运行（结构损坏回退默认�
 
 ## 15. U1 关闭：缺 g++ 界面（2026-12-07）
 
-- 证据脚本 `scripts/s2-u1-shots.mjs` 以 `CODEVERSE_FORCE_NO_CXX=1`（仅 smoke/test 门禁，产品默认不生效）启动，
+- 证据脚本 `scripts/s2-u1-shots.mjs` 以 `CODEVERSE_SMOKE=1` + `CODEVERSE_FORCE_NO_CXX=1`（**仅 smoke 生效**；正式版不设置这两个变量则完全不受影响）启动，
   打开需要真实编译的 class 程序：编辑器显示「未检测到 g++」「需要 g++」徽章、编译按钮禁用；
   点「运行」提示「需要真实编译器：class、class/template；请安装 g++ 后用「编译运行」」，未出现「正在调用 g++」。
 - 证据：`docs/s2-u1-no-gxx.png` + `docs/s2-u1-no-gxx.json`；单测 `tests/electron/cpp-compiler.test.ts` 新增「强制无编译器门禁」1 例。

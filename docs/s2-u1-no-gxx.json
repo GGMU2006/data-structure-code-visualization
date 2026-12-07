@@ -9,6 +9,12 @@
         "语法问题 1",
         "未检测到 g++"
       ],
+      "chipsEarly": [
+        "运行当前文件",
+        "需要 g++",
+        "语法问题 1",
+        "未检测到 g++"
+      ],
       "compileButtonDisabled": true
     },
     {
@@ -16,12 +22,18 @@
       "chips": [
         "运行当前文件",
         "需要 g++",
-        "语法检查通过",
+        "语法问题 1",
         "未检测到 g++"
       ],
       "error": "需要真实编译器：class、class/template；请安装 g++ 后用「编译运行」。",
       "console": ""
     }
+  ],
+  "chipsEarly": [
+    "运行当前文件",
+    "需要 g++",
+    "语法问题 1",
+    "未检测到 g++"
   ],
   "chips": [
     "运行当前文件",
@@ -34,11 +46,15 @@
     "chips": [
       "运行当前文件",
       "需要 g++",
-      "语法检查通过",
+      "语法问题 1",
       "未检测到 g++"
     ],
     "error": "需要真实编译器：class、class/template；请安装 g++ 后用「编译运行」。",
     "console": ""
   },
-  "status": "ok"
+  "status": "ok",
+  "processes": {
+    "before": 0,
+    "after": 0
+  }
 }

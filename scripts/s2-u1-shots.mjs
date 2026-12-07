@@ -57,10 +57,14 @@ const chips = () => qa('.editor-toolbar .chip').map((node) => node.textContent.t
 const run = async () => {
   await waitFor(() => qa('.editor-toolbar .chip').length > 0, 20000);
   await wait(600);
+  record.chipsEarly = chips();
+  // 语法检查是异步的：等它落定再记录稳定徽章（class 程序首次检查可能出现短暂“语法问题”）
+  await waitFor(() => !chips().some((item) => item.includes('语法问题')), 3000);
+  await wait(300);
   record.chips = chips();
   const compile = qa('button').find((item) => item.textContent.trim() === '编译运行');
   record.compileButtonDisabled = compile ? compile.disabled : null;
-  log('初始徽章', { chips: record.chips, compileButtonDisabled: record.compileButtonDisabled });
+  log('初始徽章', { chips: record.chips, chipsEarly: record.chipsEarly, compileButtonDisabled: record.compileButtonDisabled });
   const runButton = qa('button').find((item) => item.textContent.trim() === '运行');
   if (runButton) runButton.click();
   await wait(900);
@@ -75,7 +79,8 @@ const run = async () => {
     record.chips.some((item) => item.includes('需要 g++')) &&
     record.compileButtonDisabled === true &&
     /g\\+\\+/.test(record.afterRun.error) &&
-    !record.afterRun.console.includes('正在调用 g++')
+    !record.afterRun.console.includes('正在调用 g++') &&
+    !record.afterRun.chips.includes('语法检查通过')
       ? 'ok'
       : 'missing';
   return record;
@@ -99,7 +104,13 @@ const storage = {
 fs.writeFileSync(payloadPath, JSON.stringify({ storage, query: 'route=editor' }, null, 2));
 const scriptPath = path.join(workDir, 'u1.script.js');
 fs.writeFileSync(scriptPath, RENDERER_SCRIPT());
-const env = { ...process.env, NODE_ENV: 'production', CODEVERSE_FORCE_NO_CXX: '1' };
+const countCpp = () => {
+  const result = spawnSync('tasklist', ['/FI', 'IMAGENAME eq g++.exe', '/NH'], { encoding: 'utf8', windowsHide: true });
+  const text = `${result.stdout ?? ''}${result.stderr ?? ''}`;
+  return /No tasks|没有运行的任务/i.test(text) ? 0 : (text.match(/g\+\+\.exe/gi) ?? []).length;
+};
+const cppBefore = countCpp();
+const env = { ...process.env, NODE_ENV: 'production', CODEVERSE_SMOKE: '1', CODEVERSE_FORCE_NO_CXX: '1' };
 delete env.ELECTRON_RUN_AS_NODE;
 console.log('[u1] 运行（强制无 g++）');
 const result = spawnSync(
@@ -121,6 +132,13 @@ if (result.status !== 0 || !fs.existsSync(out)) {
   process.exit(1);
 }
 const record = fs.existsSync(recordPath) ? JSON.parse(fs.readFileSync(recordPath, 'utf8')) : null;
+await new Promise((resolve) => setTimeout(resolve, 800));
+if (record) {
+  const cppAfter = countCpp();
+  record.processes = { before: cppBefore, after: cppAfter };
+  fs.writeFileSync(recordPath, JSON.stringify(record, null, 2));
+  if (cppAfter > 0) record.status = 'missing';
+}
 if (!record || record.status !== 'ok') {
   console.error(`[u1] 未达到预期: ${JSON.stringify(record?.afterRun ?? null)}`);
   process.exit(1);

@@ -268,8 +268,8 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
 }
 
 export function cppCompilerAvailable(): boolean {
-  // 仅证据/测试门禁：模拟“本机没有 g++”，用于补 U1 的「需要 g++」UI 截图
-  if (process.env.CODEVERSE_FORCE_NO_CXX === '1') return false;
+  // 仅 smoke 模式生效：模拟“本机没有 g++”，用于补 U1 的「需要 g++」UI 截图；正式版不设置这两个变量则完全不受影响
+  if (process.env.CODEVERSE_FORCE_NO_CXX === '1' && process.env.CODEVERSE_SMOKE === '1') return false;
   for (const candidate of candidateCompilers()) {
     try {
       const result = spawnSync(candidate, ['--version'], { timeout: 2000, windowsHide: true });
