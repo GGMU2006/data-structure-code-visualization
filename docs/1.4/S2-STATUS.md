@@ -1,11 +1,11 @@
 # S2 实施与自测状态
 
 进入条件：S1 通过（`ce7a411` / tag `s1-pass-ce7a411`，含两条条件）  
-本轮范围：**S2-01 第一项——结构绑定配置带绑定身份（S1 结案遗留 D.1）**，并同批关闭 D.3 文案、补拍 D.2 两张 UI  
+- 页面回归是“导航可点 + 页面有内容 + 高亮正确 + 深链可进入”，逐页全量交互回归属 S3 发布回归。
 性质：开发自测；S2 未验收
 
 ## 1. 本轮改动（D.1）
-
+S2-07 封版：v1 旧工程可迁移并运行（结构损坏回退默认工程、activeId 统一回退），9 项页面路由与算法/题库深链均可进入（含旧 variant/focus 参数）；旧绑定配置兼容引用 S2-03 证据。
 问题（S1 D.1）：`codeverse:binding:*` 只存变量名。两个同名变量跨调用帧共存时，
 保存配置后重跑按名字解析会报 `第 N 步变量 root 在多个调用帧中出现，请指定 bindingId`。
 
@@ -435,10 +435,12 @@ S2-06 封版：检查点/关键帧/截断回放（含截断轨迹的关键帧远
 
 | 项 | 内容 |
 |---|---|
-| 工程迁移函数 | `src/state/project.ts` 抽成 `migrateProjectState(persisted, version)`：v1 扁平 `{project, activeId}` → 按语言 workspaces；v2 保留原 workspaces；缺 `entryId` 时回退首个文件；损坏数据回退默认工程 |
-| 单测 | `tests/editor/project-migrate.test.ts` 5 例（v1 迁移、activeId 回退、v2 保留、损坏数据、迁移结果可注入 store） |
+| 工程迁移函数 | `migrateProjectState` 增加结构校验 `isValidProject`（语言合法、files 非空、文件字段齐全）与统一 `pickActiveId`（activeId→entryId→files[0]）；损坏数据回退默认工程，v1/v2 共用 |
+| 单测 | `tests/editor/project-migrate.test.ts` **9 例**：v1 迁移、缺 activeId、无效 entryId、v2 保留、v2 双无效回退、三类损坏回退默认、坏 workspaces 丢弃、纯函数、注入 store |
 | `docs/s2-07-legacy-project.png` | 注入 **v1** 存储（`{state:{project,activeId},version:1}`）打开编辑器：自动运行得到 15 步轨迹、资源管理器显示 `main.c`；读取 localStorage 已是 **version 2** 且含 `workspaces.c`；再点运行正常 |
 | `docs/s2-07-routes.png` | 依次点击导航 9 项（算法库/编辑器/题库/知识点/图谱/手册/设置/关于/总览）：每页有内容（`bodyLength>200`）、导航高亮跟随（`is-active` 与所点项一致）、编辑器页出现资源管理器，无崩溃 |
+| `docs/s2-07-deep-algorithm.png` | 算法深链 `route=algorithm&id=graph/adj-matrix&variant=mistake`：标题「邻接矩阵存储」、bodyLength 3176、播放条 0093/0265 |
+| `docs/s2-07-deep-problem.png` | 题库深链 `route=problems&focus=eoj-1816`：标题「OJ 题库」、bodyLength 19157、点「用本题代码生成动画」得到 0035/0098 轨迹 |
 
 `docs/s2-07-shots-summary.json` 记录两例的操作与结果。
 

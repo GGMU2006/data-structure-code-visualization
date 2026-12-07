@@ -58,6 +58,20 @@ const CASES = [
       'codeverse:editor-guide-v1': 'done',
     },
   },
+  {
+    file: 's2-07-deep-algorithm.png',
+    label: 'S2-07 算法深链与旧参数',
+    query: 'route=algorithm&id=graph/adj-matrix&variant=mistake',
+    flow: 'deepPage',
+    storage: { 'codeverse:guide-seen': '1' },
+  },
+  {
+    file: 's2-07-deep-problem.png',
+    label: 'S2-07 题库深链与旧参数',
+    query: 'route=problems&focus=eoj-1816',
+    flow: 'deepPage',
+    storage: { 'codeverse:guide-seen': '1' },
+  },
 ];
 
 const RENDERER_SCRIPT = (caseName, config) => `
@@ -94,6 +108,26 @@ const storedProject = () => {
 
 const run = async () => {
   await wait(900);
+  if (config.flow === 'deepPage') {
+    await waitFor(() => document.body.innerText.length > 300, 20000);
+    await wait(600);
+    const runButton = qa('button').find((item) => ['运行', '用本题代码生成动画'].includes(item.textContent.trim()));
+    const clicked = runButton ? (runButton.click(), true) : false;
+    await waitFor(() => Boolean(q('.playerbar__counter')), 30000);
+    await wait(800);
+    record.deep = {
+      heading: heading(),
+      bodyLength: document.body.innerText.length,
+      clicked,
+      player: Boolean(q('.playerbar__counter')),
+      counter: q('.playerbar__counter')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    };
+    log('深链页面', record.deep);
+    record.status =
+      record.deep.heading !== '' && record.deep.bodyLength > 300 && (clicked || record.deep.player) && record.deep.player ? 'ok' : 'missing';
+    return record;
+  }
+
   if (config.flow === 'routes') {
     const labels = ['算法库', '编辑器', '题库', '知识点', '图谱', '手册', '设置', '关于', '总览'];
     const visits = [];

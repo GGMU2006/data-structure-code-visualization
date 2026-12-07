@@ -94,5 +94,35 @@
         ]
       }
     ]
+  },
+  {
+    "file": "s2-07-deep-algorithm.png",
+    "flow": "deepPage",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "深链页面",
+        "heading": "邻接矩阵存储",
+        "bodyLength": 3176,
+        "clicked": false,
+        "player": true,
+        "counter": "0093 / 0265"
+      }
+    ]
+  },
+  {
+    "file": "s2-07-deep-problem.png",
+    "flow": "deepPage",
+    "status": "ok",
+    "operations": [
+      {
+        "op": "深链页面",
+        "heading": "OJ 题库",
+        "bodyLength": 19155,
+        "clicked": true,
+        "player": true,
+        "counter": "0035 / 0098"
+      }
+    ]
   }
 ]

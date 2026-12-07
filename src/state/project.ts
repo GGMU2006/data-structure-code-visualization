@@ -39,26 +39,73 @@ export interface PersistedProjectState {
  * 旧工程迁移：v1 是扁平 { project, activeId }，v2 起按语言存 workspaces。
  * 迁移损坏/缺字段时回退默认工程，保证旧数据不会把编辑器卡死。
  */
+const PROJECT_LANGUAGES = new Set<string>(['c', 'cpp', 'python']);
+
+/** 结构校验：语言合法、至少一个文件、每个文件 id/path/source 齐全。 */
+export function isValidProject(value: unknown): value is Project {
+  if (!value || typeof value !== 'object') return false;
+  const project = value as Project;
+  if (!PROJECT_LANGUAGES.has(project.language)) return false;
+  if (!Array.isArray(project.files) || project.files.length === 0) return false;
+  return project.files.every(
+    (file) =>
+      Boolean(file) &&
+      typeof file.id === 'string' &&
+      file.id !== '' &&
+      typeof file.path === 'string' &&
+      typeof file.source === 'string',
+  );
+}
+
+/** 统一 activeId 回退：当前 activeId 有效 → entryId 有效 → 第一个文件 → ''。 */
+export function pickActiveId(project: Project, preferred?: unknown): string {
+  const ids = new Set(project.files.map((file) => file.id));
+  if (typeof preferred === 'string' && ids.has(preferred)) return preferred;
+  if (typeof project.entryId === 'string' && ids.has(project.entryId)) return project.entryId;
+  return project.files[0]?.id ?? '';
+}
+
+/** 结构不合法（缺语言/空文件列表/文件字段坏）时回退默认工程，并把 entryId 修正到有效文件。 */
+function normalizeProject(value: unknown): Project {
+  if (!isValidProject(value)) return initialProject();
+  const entryId = pickActiveId(value, value.entryId);
+  return entryId === value.entryId ? value : { ...value, entryId };
+}
+
+function normalizeWorkspaces(
+  value: unknown,
+  fallback: { project: Project; activeId: string },
+): Partial<Record<ProjectLanguage, Workspace>> {
+  const workspaces: Partial<Record<ProjectLanguage, Workspace>> = {};
+  if (value && typeof value === 'object') {
+    for (const [language, workspace] of Object.entries(value as Record<string, unknown>)) {
+      if (!PROJECT_LANGUAGES.has(language) || !workspace || typeof workspace !== 'object') continue;
+      const candidate = workspace as { project?: unknown; activeId?: unknown };
+      if (!isValidProject(candidate.project)) continue;
+      const project = normalizeProject(candidate.project);
+      workspaces[language as ProjectLanguage] = { project, activeId: pickActiveId(project, candidate.activeId) };
+    }
+  }
+  if (!workspaces[fallback.project.language]) workspaces[fallback.project.language] = fallback;
+  return workspaces;
+}
+
+/**
+ * 旧工程迁移：v1 是扁平 { project, activeId }，v2 起按语言存 workspaces。
+ * 结构损坏（缺语言/空文件/坏文件字段）回退默认工程；activeId 统一按
+ * activeId → entryId → files[0] 回退，保证编辑器不会拿到空入口。
+ */
 export function migrateProjectState(
   persisted: unknown,
   version: number,
 ): Pick<ProjectState, 'project' | 'activeId' | 'workspaces'> {
   const old = persisted as PersistedProjectState | undefined;
-  if (version < 2 && old?.project) {
-    const workspace = { project: old.project, activeId: old.activeId ?? old.project.entryId };
-    return {
-      project: old.project,
-      activeId: workspace.activeId,
-      workspaces: { [old.project.language]: workspace },
-    };
+  const project = normalizeProject(old?.project);
+  const activeId = pickActiveId(project, old?.activeId);
+  if (version < 2) {
+    return { project, activeId, workspaces: { [project.language]: { project, activeId } } };
   }
-  const project = old?.project ?? initialProject();
-  const activeId = old?.activeId ?? project.entryId ?? project.files?.[0]?.id ?? '';
-  return {
-    project,
-    activeId,
-    workspaces: old?.workspaces ?? { [project.language]: { project, activeId } },
-  };
+  return { project, activeId, workspaces: normalizeWorkspaces(old?.workspaces, { project, activeId }) };
 }
 
 export function projectFromTemplate(template: Template): Project {

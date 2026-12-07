@@ -1,0 +1,22 @@
+{
+  "case": "S2-07 题库深链与旧参数 · s2-07-deep-problem.png",
+  "flow": "deepPage",
+  "operations": [
+    {
+      "op": "深链页面",
+      "heading": "OJ 题库",
+      "bodyLength": 19155,
+      "clicked": true,
+      "player": true,
+      "counter": "0035 / 0098"
+    }
+  ],
+  "deep": {
+    "heading": "OJ 题库",
+    "bodyLength": 19155,
+    "clicked": true,
+    "player": true,
+    "counter": "0035 / 0098"
+  },
+  "status": "ok"
+}
