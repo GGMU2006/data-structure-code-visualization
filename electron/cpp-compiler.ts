@@ -268,6 +268,8 @@ export async function compileCpp(request: CompileRequest): Promise<CompileResult
 }
 
 export function cppCompilerAvailable(): boolean {
+  // 仅证据/测试门禁：模拟“本机没有 g++”，用于补 U1 的「需要 g++」UI 截图
+  if (process.env.CODEVERSE_FORCE_NO_CXX === '1') return false;
   for (const candidate of candidateCompilers()) {
     try {
       const result = spawnSync(candidate, ['--version'], { timeout: 2000, windowsHide: true });

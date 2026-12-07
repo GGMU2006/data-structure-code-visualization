@@ -8,7 +8,7 @@ S2 各子项里**已知但没有拿到当前构建 UI 证据**的条目。规则
 
 | ID | 项 | 类型 | 现状与已有证据 | 关闭条件 |
 |---|---|---|---|---|
-| U1 | “未安装 g++”分支的 UI 截图（S2-02） | 环境受限 | 本机 g++ 位于 `candidateCompilers()` 的硬编码候选 `C:\mingw64\bin\g++.exe`，屏蔽 `PATH` 造不出缺失；文案已抽到 `src/editor/runMode.ts`，`tests/editor/run-mode.test.ts` 5 例锁定“需要 g++”徽章与提示语 | S2 总验收前在干净 VM/CI 补一张“需要 g++”徽章或错误截图；由验收方书面豁免亦可 |
+| U1 | “未安装 g++”分支的 UI 截图（S2-02） | **已关闭（2026-12-07）** | `s2-u1-no-gxx.png`：`CODEVERSE_FORCE_NO_CXX=1`（仅 smoke/test 门禁）启动后编辑器显示「未检测到 g++」「需要 g++」徽章、编译按钮禁用；点运行提示「需要真实编译器：class、class/template；请安装 g++ 后用「编译运行」」，未调用 g++。文案单测 `tests/editor/run-mode.test.ts` 保持 | — |
 | U2 | 邻接表（adjList）绑定的 UI 证据（S2-03） | **已关闭（2026-12-06）** | `s2-03-adj-list.png`：`int adj[5][2]` 邻居行程序手动绑定为「邻接表」，配置 `representation=adjList`，卡片 **5 点 · 5 边 · 无向**；课程/题库仍无 adjList 入口（S3 决策） | — |
 | U3 | 三入口播放的逐步交互（S2-03） | **已关闭（2026-12-06）** | 补了 3 例点击证据：`s2-03-play-course/problem/editor.png`，逐次点击下一步 ×3、上一步、下一个关键帧、回到开头、拖到末步、切换面板，计数与末步均核对 | — |
 | U4 | 课程页/题库页的“运行方式徽章”（S2-02） | 无对象 | 两处本来就没有徽章：`AlgorithmPage` 只在 mixed 时拒绝执行，`ProblemCodeAnimation` 给“请用编辑器编译运行”的文案 | 若要加徽章属新增 UI（S3 前决策）；否则豁免，S2-02 不以“徽章一致”为条件 |

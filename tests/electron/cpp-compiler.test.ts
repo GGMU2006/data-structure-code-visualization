@@ -46,3 +46,16 @@ describe.skipIf(!available)('真实 g++ 编译（完整 C++）', () => {
     expect(result.diagnostics[0].line).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('强制无编译器门禁（U1 证据用）', () => {
+  it('CODEVERSE_FORCE_NO_CXX=1 时报告不可用', () => {
+    const previous = process.env.CODEVERSE_FORCE_NO_CXX;
+    process.env.CODEVERSE_FORCE_NO_CXX = '1';
+    try {
+      expect(cppCompilerAvailable()).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.CODEVERSE_FORCE_NO_CXX;
+      else process.env.CODEVERSE_FORCE_NO_CXX = previous;
+    }
+  });
+});

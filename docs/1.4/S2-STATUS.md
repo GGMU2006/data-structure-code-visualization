@@ -1,11 +1,9 @@
 # S2 实施与自测状态
 
 进入条件：S1 通过（`ce7a411` / tag `s1-pass-ce7a411`，含两条条件）  
-- 页面回归是“导航可点 + 页面有内容 + 高亮正确 + 深链可进入”，逐页全量交互回归属 S3 发布回归。
 性质：开发自测；S2 未验收
 
 ## 1. 本轮改动（D.1）
-S2-07 封版：v1 旧工程可迁移并运行（结构损坏回退默认工程、activeId 统一回退），9 项页面路由与算法/题库深链均可进入（含旧 variant/focus 参数）；旧绑定配置兼容引用 S2-03 证据。
 问题（S1 D.1）：`codeverse:binding:*` 只存变量名。两个同名变量跨调用帧共存时，
 保存配置后重跑按名字解析会报 `第 N 步变量 root 在多个调用帧中出现，请指定 bindingId`。
 
@@ -429,7 +427,7 @@ S2-06 封版：检查点/关键帧/截断回放（含截断轨迹的关键帧远
 
 - 限制声明：分镜只在课程/题库/Playground 等 PlayerView 入口出现；编辑器页没有分镜，本证据使用算法页入口，不在编辑器页声明。
 
-## 14. S2-07 旧工程与页面回归（进行中）
+## 14. S2-07 旧工程与页面回归（已封版）
 
 ### 14.1 本轮改动与证据
 
@@ -440,7 +438,7 @@ S2-06 封版：检查点/关键帧/截断回放（含截断轨迹的关键帧远
 | `docs/s2-07-legacy-project.png` | 注入 **v1** 存储（`{state:{project,activeId},version:1}`）打开编辑器：自动运行得到 15 步轨迹、资源管理器显示 `main.c`；读取 localStorage 已是 **version 2** 且含 `workspaces.c`；再点运行正常 |
 | `docs/s2-07-routes.png` | 依次点击导航 9 项（算法库/编辑器/题库/知识点/图谱/手册/设置/关于/总览）：每页有内容（`bodyLength>200`）、导航高亮跟随（`is-active` 与所点项一致）、编辑器页出现资源管理器，无崩溃 |
 | `docs/s2-07-deep-algorithm.png` | 算法深链 `route=algorithm&id=graph/adj-matrix&variant=mistake`：标题「邻接矩阵存储」、bodyLength 3176、播放条 0093/0265 |
-| `docs/s2-07-deep-problem.png` | 题库深链 `route=problems&focus=eoj-1816`：标题「OJ 题库」、bodyLength 19157、点「用本题代码生成动画」得到 0035/0098 轨迹 |
+| `docs/s2-07-deep-problem.png` | 题库深链 `route=problems&focus=eoj-1816`：标题「OJ 题库」、bodyLength 19155、点「用本题代码生成动画」得到 0035/0098 轨迹 |
 
 `docs/s2-07-shots-summary.json` 记录两例的操作与结果。
 
@@ -448,8 +446,16 @@ S2-06 封版：检查点/关键帧/截断回放（含截断轨迹的关键帧远
 
 - 旧版**绑定配置**（无 `bindingId`）兼容在 S2-03 已取证（`s2-03-old-config-ambiguous` / `s2-03-binding-identity`），S2-07 不重复；
 - 旧版**多语言工作区**（v1 只有单工程）迁移后其他语言使用各自默认工程，未做“旧版曾同时存在多语言”的历史数据（v1 无此结构）；
-- 页面回归是“导航可点 + 页面有内容 + 高亮正确”，未逐页做全量交互回归（属 S3 发布回归）。
+- 页面回归是“导航可点 + 页面有内容 + 高亮正确 + 深链可进入”，逐页全量交互回归属 S3 发布回归。
 
 ### 14.3 结论
 
-S2-07 第一批：旧版扁平工程可迁移并运行、主要页面路由可导航；旧绑定配置兼容引用 S2-03 证据。S2-07 不关闭，待补旧数据结构兼容的其余入口（课程/题库深链）或确认范围。
+S2-07 封版：旧版扁平工程可迁移并运行（结构损坏回退默认工程、activeId 统一回退），9 项页面路由与算法/题库深链均可进入（含旧 variant/focus 参数）；旧绑定配置兼容引用 S2-03 证据（`s2-03-old-config-ambiguous` / `s2-03-binding-identity`）。
+
+## 15. U1 关闭：缺 g++ 界面（2026-12-07）
+
+- 证据脚本 `scripts/s2-u1-shots.mjs` 以 `CODEVERSE_FORCE_NO_CXX=1`（仅 smoke/test 门禁，产品默认不生效）启动，
+  打开需要真实编译的 class 程序：编辑器显示「未检测到 g++」「需要 g++」徽章、编译按钮禁用；
+  点「运行」提示「需要真实编译器：class、class/template；请安装 g++ 后用「编译运行」」，未出现「正在调用 g++」。
+- 证据：`docs/s2-u1-no-gxx.png` + `docs/s2-u1-no-gxx.json`；单测 `tests/electron/cpp-compiler.test.ts` 新增「强制无编译器门禁」1 例。
+- `S2-UNVERIFIED.md` U1 已标记关闭；`S2-02` 不再以该截图作为未取证项。
