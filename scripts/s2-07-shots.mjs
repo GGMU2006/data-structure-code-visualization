@@ -204,14 +204,38 @@ const run = async () => {
   if (config.flow === 'corruptProject') {
     await waitFor(() => Boolean(q('.editor-filepane')) || qa('.editor-toolbar .chip').length > 0, 20000);
     await wait(800);
-    record.project = {
+    const readStored = () => {
+      try {
+        return JSON.parse(localStorage.getItem('codeverse:project') ?? 'null')?.state?.project ?? null;
+      } catch {
+        return null;
+      }
+    };
+    record.before = {
       filePane: q('.editor-filepane')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 120) ?? '',
       chips: qa('.editor-toolbar .chip').map((node) => node.textContent.trim()),
+      storedName: readStored()?.name ?? '',
+    };
+    // 触发一次持久化写入：确认迁移后的默认工程会被写回，而不是一直保留坏值
+    const addButton = qa('button').find((item) => item.getAttribute('title') === '新建文件');
+    if (addButton) addButton.click();
+    await wait(600);
+    const stored = readStored();
+    record.project = {
+      filePane: record.before.filePane,
+      chips: record.before.chips,
+      storedName: stored?.name ?? '',
+      storedFiles: Array.isArray(stored?.files) ? stored.files.length : 0,
       crash: Boolean(q('.error-boundary')),
     };
     log('损坏工程回退', record.project);
     record.status =
-      record.project.filePane.includes('main.c') && record.project.chips.some((item) => /步/.test(item)) ? 'ok' : 'missing';
+      record.project.filePane.includes('main.c') &&
+      record.project.storedName === '单链表遍历' &&
+      record.project.storedFiles >= 2 &&
+      record.project.chips.some((item) => /步/.test(item))
+        ? 'ok'
+        : 'missing';
     return record;
   }
 

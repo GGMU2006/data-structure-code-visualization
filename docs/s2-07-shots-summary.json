@@ -118,7 +118,7 @@
       {
         "op": "深链页面",
         "heading": "OJ 题库",
-        "bodyLength": 19155,
+        "bodyLength": 19157,
         "clicked": true,
         "player": true,
         "counter": "0035 / 0098"
@@ -139,6 +139,8 @@
           "已生成 42 步轨迹 · 无输入",
           "语法检查通过"
         ],
+        "storedName": "单链表遍历",
+        "storedFiles": 2,
         "crash": false
       }
     ]
