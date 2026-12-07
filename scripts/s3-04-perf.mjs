@@ -324,6 +324,7 @@ await loadProject(
   ),
 );
 const warm = [];
+console.log('[s3-04] after-launch');
 for (let i = 0; i < 20; i += 1) {
   const ms = await measureRun(cdp);
   if (ms >= 0) warm.push(ms);
@@ -341,6 +342,7 @@ const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync(path.join(outDir, 's3-04-warm-run.png'), Buffer.from(shot.data, 'base64'));
 
 const jumps = [];
+console.log('[s3-04] after-warm');
 for (let i = 0; i < 20; i += 1) {
   const ms = await measureJump(cdp);
   if (ms >= 0) jumps.push(ms);
@@ -350,6 +352,7 @@ record.jump = stats(jumps);
 
 await loadProject(cdp, projectOf('S3-04 停止', programVector1000));
 const stops = [];
+console.log('[s3-04] after-jumps');
 for (let i = 0; i < 10; i += 1) {
   const ms = await measureStop(cdp);
   if (ms >= 0) stops.push(ms);
@@ -378,23 +381,52 @@ for (const [key, project] of objects) {
 }
 
 await loadProject(cdp, projectOf('S3-04 资源', programVector1000));
+console.log('[s3-04] after-objects');
 record.resources = {};
-record.resources.before = { rssBytes: rss(), heapBytes: await heap(cdp) };
 await cdp.send('HeapProfiler.enable').catch(() => undefined);
 await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+record.resources.before = { rssBytes: rss(), heapBytes: await heap(cdp) };
+let peakRss = record.resources.before.rssBytes;
+const sampler = setInterval(() => {
+  const value = rss();
+  if (value > peakRss) peakRss = value;
+}, 250);
+const rounds = [];
 for (let i = 0; i < 10; i += 1) {
-  await measureRun(cdp);
-  await sleep(120);
+  const cancelMs = await measureStop(cdp);
+  const rerunMs = await measureRun(cdp);
+  await sleep(150);
+  rounds.push({
+    round: i + 1,
+    cancelMs: cancelMs >= 0 ? Number(cancelMs.toFixed(1)) : cancelMs,
+    rerunMs: rerunMs >= 0 ? Number(rerunMs.toFixed(1)) : rerunMs,
+    rssBytes: rss(),
+    heapBytes: await heap(cdp),
+  });
 }
+clearInterval(sampler);
 await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
 record.resources.after = { rssBytes: rss(), heapBytes: await heap(cdp) };
-record.resources.note = 'RSS=星码 CodeVerse 进程 WorkingSet 合计；heap=CDP Runtime.getHeapUsage；不等价';
-record.limits.push('trace JSON 体积未通过 UI 暴露，未验证（引擎级截断见 S2-04）');
+record.resources.peakRssBytes = peakRss;
+record.resources.rounds = rounds;
+record.resources.note = 'RSS=星码 CodeVerse 进程 WorkingSet 合计（250ms 采样峰值）；heap=CDP Runtime.getHeapUsage；不等价；10 轮=运行→取消→重跑';
+record.traceSize = {
+  note: '引擎级（tests/perf/trace-size.test.ts，同一程序/输入），UI 不暴露 trace 对象；bytes=JSON.stringify(trace).length',
+  items: [
+    { name: 'light-12steps', steps: 15, bytes: 5258, truncated: false, completed: true },
+    { name: 'matrix20x20', steps: 847, bytes: 5514224, truncated: false, completed: true },
+    { name: 'tree31', steps: 318, bytes: 182992, truncated: false, completed: true },
+    { name: 'vector1000', steps: 4010, bytes: 18024840, truncated: false, completed: true },
+    { name: 'loop-6000', steps: 6000, bytes: 2068376, truncated: true, completed: true },
+  ],
+};
+record.limits.push('trace 体积为引擎级 JSON 测量（UI 不暴露 trace 对象）；完整/截断对照见 traceSize');
 record.limits.push('冷启动只测到页面可交互，不含安装器/首次解压');
 
 await stopApp(child);
 
 const cold = [];
+console.log('[s3-04] after-rounds');
 for (let i = 0; i < 5; i += 1) {
   const port = 9370 + i;
   const started = Date.now();

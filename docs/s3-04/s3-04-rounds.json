@@ -1,0 +1,104 @@
+{
+  "before": {
+    "rssBytes": 467255296,
+    "heapBytes": 12562160
+  },
+  "after": {
+    "rssBytes": 613220352,
+    "heapBytes": 24012008
+  },
+  "peakRssBytes": 734420992,
+  "rounds": [
+    {
+      "round": 1,
+      "stopClicked": true,
+      "cancelMs": 62,
+      "rerunMs": 1885,
+      "totalMs": 2346,
+      "rssBytes": 612642816,
+      "heapBytes": 20418824
+    },
+    {
+      "round": 2,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 2915,
+      "totalMs": 37067,
+      "rssBytes": 619184128,
+      "heapBytes": 30006332
+    },
+    {
+      "round": 3,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 2994,
+      "totalMs": 39376,
+      "rssBytes": 619913216,
+      "heapBytes": 29403524
+    },
+    {
+      "round": 4,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3027,
+      "totalMs": 39787,
+      "rssBytes": 656031744,
+      "heapBytes": 28130244
+    },
+    {
+      "round": 5,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3117,
+      "totalMs": 39990,
+      "rssBytes": 672882688,
+      "heapBytes": 26836892
+    },
+    {
+      "round": 6,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3052,
+      "totalMs": 39446,
+      "rssBytes": 686215168,
+      "heapBytes": 29646716
+    },
+    {
+      "round": 7,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3064,
+      "totalMs": 40571,
+      "rssBytes": 690991104,
+      "heapBytes": 34125484
+    },
+    {
+      "round": 8,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3051,
+      "totalMs": 39645,
+      "rssBytes": 691036160,
+      "heapBytes": 45697800
+    },
+    {
+      "round": 9,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3159,
+      "totalMs": 40436,
+      "rssBytes": 675168256,
+      "heapBytes": 34219792
+    },
+    {
+      "round": 10,
+      "stopClicked": false,
+      "cancelMs": -1,
+      "rerunMs": 3038,
+      "totalMs": 40043,
+      "rssBytes": 683769856,
+      "heapBytes": 34130728
+    }
+  ],
+  "note": "RSS=星码 CodeVerse WorkingSet 合计；250ms 采样峰值；round=运行→停止→重跑"
+}
