@@ -130,19 +130,19 @@
     }
   ],
   "marks": {
-    "created": {
+    "beforePop": {
       "index": 4,
       "counter": "0005 / 0009",
       "lineText": "v.pop_back();",
       "body": "102132 | main()行 8v = →"
     },
-    "deleted": {
+    "afterPop": {
       "index": 5,
       "counter": "0006 / 0009",
       "lineText": "v.push_back(9);",
       "body": "1021 | main()行 9v = →"
     },
-    "recreated": {
+    "afterPush": {
       "index": 6,
       "counter": "0007 / 0009",
       "lineText": "return 0;",

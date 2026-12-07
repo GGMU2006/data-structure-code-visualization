@@ -239,5 +239,34 @@
         "frames": 9
       }
     ]
+  },
+  {
+    "file": "s2-06-object-recreate.png",
+    "flow": "scanFrames",
+    "status": "ok",
+    "total": 16,
+    "keyframeTicks": null,
+    "operations": [
+      {
+        "op": "播放条就绪",
+        "counter": "0004 / 0016",
+        "total": 16,
+        "chips": [
+          "运行当前文件",
+          "动画子集",
+          "已生成 16 步轨迹 · 无输入",
+          "语法检查通过",
+          "真实 C++ 编译器就绪"
+        ]
+      },
+      {
+        "op": "对象级删除/重建扫描",
+        "twoNodes": 7,
+        "deleted": 8,
+        "recreated": 12,
+        "valued": 13,
+        "cleared": 15
+      }
+    ]
   }
 ]

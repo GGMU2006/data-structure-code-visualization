@@ -63,6 +63,21 @@ int main(){
   return 0;
 }`;
 
+/** 对象级删除后重建：节点 delete 后再 new，验证对象消失与重新出现。 */
+const nodeRecreateProgram = `struct Node { int v; Node* next; };
+Node* head;
+int main(){
+  head = new Node();
+  head->v = 1;
+  head->next = new Node();
+  head->next->v = 2;
+  delete head->next;
+  head->next = 0;
+  head->next = new Node();
+  head->next->v = 9;
+  return 0;
+}`;
+
 const CASES = [
   {
     file: 's2-06-steps-checkpoints.png',
@@ -94,8 +109,14 @@ const CASES = [
     flow: 'deleteRecreate',
     project: { name: 'S2-06 删除重建', source: recreateProgram },
   },
-];
+  {
+    file: 's2-06-object-recreate.png',
+    label: 'S2-06 对象级删除后重建（delete + new）',
+    flow: 'scanFrames',
+    project: { name: 'S2-06 对象重建', source: nodeRecreateProgram },
+  },
 
+];
 const RENDERER_SCRIPT = (caseName, config) => `
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const q = (selector) => document.querySelector(selector);
@@ -254,6 +275,43 @@ const run = async () => {
     return record;
   }
 
+  if (config.flow === 'scanFrames') {
+    const frames = [];
+    const limit = Math.min(record.total, 120);
+    for (let i = 0; i < limit; i += 1) {
+      await seek(i);
+      const snap = snapshot();
+      frames.push({
+        index: i,
+        counter: snap.counter,
+        lineText: snap.lineText,
+        body: snap.panels.map((panel) => panel.body).join(' | '),
+      });
+    }
+    record.frames = frames;
+    record.chips = chips();
+    const twoNodes = frames.findIndex((frame) => frame.body.includes('Node2'));
+    const deleted = frames.findIndex(
+      (frame, i) => i > twoNodes && twoNodes >= 0 && !frame.body.includes('Node2') && frame.body.includes('Node'),
+    );
+    const recreated = frames.findIndex((frame, i) => i > deleted && deleted >= 0 && frame.body.includes('Node0'));
+    const valued = frames.findIndex((frame, i) => i > recreated && recreated >= 0 && frame.body.includes('Node9'));
+    const cleared = frames.findIndex((frame, i) => i > valued && valued >= 0 && /暂无数据/.test(frame.body));
+    record.marks = {
+      twoNodes: twoNodes >= 0 ? frames[twoNodes] : null,
+      deleted: deleted >= 0 ? frames[deleted] : null,
+      recreated: recreated >= 0 ? frames[recreated] : null,
+      valued: valued >= 0 ? frames[valued] : null,
+      cleared: cleared >= 0 ? frames[cleared] : null,
+    };
+    log('对象级删除/重建扫描', { twoNodes, deleted, recreated, valued, cleared });
+    record.status =
+      twoNodes >= 0 && deleted > twoNodes && recreated > deleted && valued > recreated && cleared > valued
+        ? 'ok'
+        : 'missing';
+    return record;
+  }
+
   if (config.flow === 'deleteRecreate') {
     const frames = [];
     const limit = Math.min(record.total, 120);
@@ -273,18 +331,18 @@ const run = async () => {
     const deleted = frames.findIndex((frame, i) => i > created && created >= 0 && values(frame) === '12');
     const recreated = frames.findIndex((frame, i) => i > deleted && deleted >= 0 && values(frame) === '129');
     record.marks = {
-      created: created >= 0 ? frames[created] : null,
-      deleted: deleted >= 0 ? frames[deleted] : null,
-      recreated: recreated >= 0 ? frames[recreated] : null,
+      beforePop: created >= 0 ? frames[created] : null,
+      afterPop: deleted >= 0 ? frames[deleted] : null,
+      afterPush: recreated >= 0 ? frames[recreated] : null,
     };
     log('删除后重建扫描', { created, deleted, recreated, frames: frames.length });
     record.status =
       created >= 0 &&
       deleted > created &&
       recreated > deleted &&
-      values(frames[created]).length === 3 &&
-      values(frames[deleted]).length === 2 &&
-      values(frames[recreated]).includes('9')
+      values(frames[created]) === '123' &&
+      values(frames[deleted]) === '12' &&
+      values(frames[recreated]) === '129'
         ? 'ok'
         : 'missing';
     return record;

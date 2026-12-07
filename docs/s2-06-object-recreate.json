@@ -1,0 +1,165 @@
+{
+  "case": "S2-06 对象级删除后重建（delete + new） · s2-06-object-recreate.png",
+  "flow": "scanFrames",
+  "operations": [
+    {
+      "op": "播放条就绪",
+      "counter": "0004 / 0016",
+      "total": 16,
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 16 步轨迹 · 无输入",
+        "语法检查通过",
+        "真实 C++ 编译器就绪"
+      ]
+    },
+    {
+      "op": "对象级删除/重建扫描",
+      "twoNodes": 7,
+      "deleted": 8,
+      "recreated": 12,
+      "valued": 13,
+      "cleared": 15
+    }
+  ],
+  "total": 16,
+  "frames": [
+    {
+      "index": 0,
+      "counter": "0001 / 0016",
+      "lineText": "int main(){",
+      "body": "head = nullptr | main()行 3head = nullptr"
+    },
+    {
+      "index": 1,
+      "counter": "0002 / 0016",
+      "lineText": "head = new Node();",
+      "body": "head = nullptr | main()行 4head = nullptr"
+    },
+    {
+      "index": 2,
+      "counter": "0003 / 0016",
+      "lineText": "head = new Node();",
+      "body": "head = nullptr | main()行 4head = nullptr"
+    },
+    {
+      "index": 3,
+      "counter": "0004 / 0016",
+      "lineText": "head->v = 1;",
+      "body": "nextnexthead0NodeNULL | main()行 5head = →"
+    },
+    {
+      "index": 4,
+      "counter": "0005 / 0016",
+      "lineText": "head->next = new Node();",
+      "body": "nextnexthead1NodeNULL | main()行 6head = →"
+    },
+    {
+      "index": 5,
+      "counter": "0006 / 0016",
+      "lineText": "head->next = new Node();",
+      "body": "nextnexthead1NodeNULL | main()行 6head = →"
+    },
+    {
+      "index": 6,
+      "counter": "0007 / 0016",
+      "lineText": "head->next->v = 2;",
+      "body": "nextnextnexthead1Node0NodeNULL | main()行 7head = →"
+    },
+    {
+      "index": 7,
+      "counter": "0008 / 0016",
+      "lineText": "delete head->next;",
+      "body": "nextnextnexthead1Node2NodeNULL | main()行 8head = →"
+    },
+    {
+      "index": 8,
+      "counter": "0009 / 0016",
+      "lineText": "delete head->next;",
+      "body": "nextnexthead1NodeNULL | main()行 8head = →"
+    },
+    {
+      "index": 9,
+      "counter": "0010 / 0016",
+      "lineText": "head->next = 0;",
+      "body": "nextnexthead1NodeNULL | main()行 9head = →"
+    },
+    {
+      "index": 10,
+      "counter": "0011 / 0016",
+      "lineText": "head->next = new Node();",
+      "body": "nextnexthead1NodeNULL | main()行 10head = →"
+    },
+    {
+      "index": 11,
+      "counter": "0012 / 0016",
+      "lineText": "head->next = new Node();",
+      "body": "nextnexthead1NodeNULL | main()行 10head = →"
+    },
+    {
+      "index": 12,
+      "counter": "0013 / 0016",
+      "lineText": "head->next->v = 9;",
+      "body": "nextnextnexthead1Node0NodeNULL | main()行 11head = →"
+    },
+    {
+      "index": 13,
+      "counter": "0014 / 0016",
+      "lineText": "return 0;",
+      "body": "nextnextnexthead1Node9NodeNULL | main()行 12head = →"
+    },
+    {
+      "index": 14,
+      "counter": "0015 / 0016",
+      "lineText": "return 0;",
+      "body": "nextnextnexthead1Node9NodeNULL | main()行 12head = →"
+    },
+    {
+      "index": 15,
+      "counter": "0016 / 0016",
+      "lineText": "return 0;",
+      "body": "· 暂无数据 · | "
+    }
+  ],
+  "chips": [
+    "运行当前文件",
+    "动画子集",
+    "已生成 16 步轨迹 · 无输入",
+    "语法检查通过",
+    "真实 C++ 编译器就绪"
+  ],
+  "marks": {
+    "twoNodes": {
+      "index": 7,
+      "counter": "0008 / 0016",
+      "lineText": "delete head->next;",
+      "body": "nextnextnexthead1Node2NodeNULL | main()行 8head = →"
+    },
+    "deleted": {
+      "index": 8,
+      "counter": "0009 / 0016",
+      "lineText": "delete head->next;",
+      "body": "nextnexthead1NodeNULL | main()行 8head = →"
+    },
+    "recreated": {
+      "index": 12,
+      "counter": "0013 / 0016",
+      "lineText": "head->next->v = 9;",
+      "body": "nextnextnexthead1Node0NodeNULL | main()行 11head = →"
+    },
+    "valued": {
+      "index": 13,
+      "counter": "0014 / 0016",
+      "lineText": "return 0;",
+      "body": "nextnextnexthead1Node9NodeNULL | main()行 12head = →"
+    },
+    "cleared": {
+      "index": 15,
+      "counter": "0016 / 0016",
+      "lineText": "return 0;",
+      "body": "· 暂无数据 · | "
+    }
+  },
+  "status": "ok"
+}
