@@ -157,7 +157,7 @@ return run();
 const results = {};
 const info = {
   commit: spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim(),
-  dirty: Boolean(spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout.trim()),
+  dirty: Boolean(spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).stdout.trim()),
   node: process.version,
   electron: require('electron/package.json').version,
   builder: require('electron-builder/package.json').version,
