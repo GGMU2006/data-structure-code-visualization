@@ -9,6 +9,8 @@ process.chdir(root);
 // extraResources 的来源目录（Python 运行时由 scripts/fetch-python.mjs 填充）
 fs.mkdirSync(path.join(root, 'vendor', 'python'), { recursive: true });
 
+const evidenceBuild = process.env.CODEVERSE_EVIDENCE_BUILD === '1';
+
 const shared = {
   bundle: true,
   platform: 'node',
@@ -19,6 +21,10 @@ const shared = {
   minify: true,
   logLevel: 'info',
   absWorkingDir: root,
+  define: {
+    __CODEVERSE_EVIDENCE__: JSON.stringify(evidenceBuild),
+    __CODEVERSE_SMOKE_TOKEN__: JSON.stringify(evidenceBuild ? 'evidence' : ''),
+  },
 };
 
 async function main() {

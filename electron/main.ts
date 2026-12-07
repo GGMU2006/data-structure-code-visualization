@@ -1,4 +1,4 @@
-﻿import { app, BrowserWindow, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
+import { app, BrowserWindow, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,7 +17,9 @@ const smokeArg = (flag: string, envKey: string): string => {
   const hit = process.argv.find((a) => a.startsWith(prefix));
   return hit ? hit.slice(prefix.length) : process.env[envKey] ?? '';
 };
-const isSmoke = process.argv.includes('--smoke') || process.env.CODEVERSE_SMOKE === '1';
+declare const __CODEVERSE_EVIDENCE__: boolean;
+declare const __CODEVERSE_SMOKE_TOKEN__: string;
+const isSmoke = __CODEVERSE_EVIDENCE__ && __CODEVERSE_SMOKE_TOKEN__ === 'evidence' && (process.argv.includes('--smoke') || process.env.CODEVERSE_SMOKE === '1');
 // 供 smoke-only 测试钩子判断（例如 CODEVERSE_FORCE_NO_CXX），产品默认不设置
 if (isSmoke) process.env.CODEVERSE_SMOKE = '1';
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
@@ -208,7 +210,7 @@ function createWindow(): void {
     void win.loadURL(DEV_URL);
     if (process.env.CV_DEVTOOLS === '1') win.webContents.openDevTools({ mode: 'detach' });
   } else {
-    const query = smokeArg('smoke-query', 'CODEVERSE_SMOKE_QUERY');
+    const query = isSmoke ? smokeArg('smoke-query', 'CODEVERSE_SMOKE_QUERY') : '';
 
     // 带 --smoke-project 时首屏先停在 home：注入 localStorage 后再跳到目标深链，
     // 避免页面在注入前就执行深链副作用并把旧状态写回存储。
