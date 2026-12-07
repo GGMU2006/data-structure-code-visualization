@@ -20,14 +20,16 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本计划只覆盖 S3，不扩 ST
 
 - 平台：Windows 优先；macOS 明确“本次验证内容/未测项”，不继承 1.3 结论；Linux 不在本轮范围。
 - 身份记录：提交（短 SHA）、工作区、构建命令、electron/依赖版本、应用版本、产物文件名与 SHA256、OS/架构/测试机。
-- 产物清单（本轮都出，分别记录 SHA256 与安装路径；命名以 `electron-builder.yml` 的
-  `artifactName: CodeVerse-${version}-${arch}-${target}.${ext}` 与实际 `release/` 为准）：
-  1. **Windows NSIS 安装包**（`CodeVerse-<version>-x64-nsis.exe`）→ 默认安装路径以安装器为准，
-     记录实际路径（通常 `%LOCALAPPDATA%\Programs\CodeVerse`）；
-  2. **Windows 便携包**（`CodeVerse-<version>-x64-portable.exe`）→ 放置路径记录到临时目录；
+- 产物清单（本轮都出，分别记录 SHA256 与安装路径）。命名以 `electron-builder.yml` 的
+  **target 级 `artifactName`** 为准（顶层 `CodeVerse-${version}-${arch}-${target}.${ext}` 会被覆盖）：
+  1. **Windows NSIS 安装包**：`CodeVerse-Setup-<version>.exe`（`nsis.artifactName: CodeVerse-Setup-${version}.${ext}`）→
+     安装器允许改目录，**记录实际安装路径**，不写死 `%LOCALAPPDATA%\Programs\CodeVerse`；
+  2. **Windows 便携包**：`CodeVerse-<version>-portable.exe`（`portable.artifactName: CodeVerse-${version}-portable.${ext}`）→
+     放置路径记录到临时目录；
   3. 若构建配置只产出其中一种，写明缺哪种及原因，不把源码运行当替代。
-- 版本核对：`package.json.version`、`electron-builder.yml`（productName/artifactName）、应用内“关于”页版本必须一致；
-  不一致时在 S3-01 明确以哪个为发布版本，并记录差异。
+- 版本：`package.json.version` 已定为 **1.4.0**；应用内版本来自 `app.getVersion()`（About/Settings/状态栏），
+  `CODEVERSE_TEST_LABEL` 仅在证据脚本里覆盖显示；`productName` 在 `electron-builder.yml`（不在 package.json）。
+  S3-01 需核对 `package.json.version`、产物文件名、About/Settings 显示三处一致。
 - 产物内启动：隔离 `--user-data-dir` 启动**实际安装产物**，验证安装、启动、旧数据副本读取与迁移、重启保存、卸载残留。
 - 证据：安装/启动/版本页截图 + 产物校验和 + `install.json` 操作记录。
 - 对应验收框架项：S3-01、S3-09。
@@ -86,7 +88,7 @@ S2 已于 `3ae418f` 通过（C1/C2 关闭）；本计划只覆盖 S3，不扩 ST
 
 **目标**：固定外部样本的可动画/可执行边界如实报告；发布说明只承诺已验证组合。
 
-- 固定外部 OJ 样本：用户三份代码取 `CODEVERSE_1_4_OJ_BASELINE_2026-12-04.txt` 的样例 A（概率滚动 DP）/ B（循环与前缀和）/ C（字符串拼接排序）；非种子样本取 `tests/oj-compat/probes.ts` 的 modern probes（固定 id 列表，S3 执行前记录实际 id）；输入与基线一致。
+- 固定外部 OJ 样本：用户三份代码取 `CODEVERSE_1_4_OJ_BASELINE_2026-12-04.txt` 的样例 A（概率滚动 DP）/ B（循环与前缀和）/ C（字符串拼接排序）；非种子样本固定为 `tests/oj-compat/probes.ts` 的 12 个 modern probes：`modern/pair-sort`、`modern/map-vector`、`modern/set-unique`、`modern/stack-brackets`、`modern/queue-rotate`、`modern/priority-queue`、`modern/struct-sort`、`modern/stable-string`、`modern/tuple`、`modern/bitset`、`modern/stringstream`、`modern/array-max`；执行前把实际 id 写进证据，输入与基线一致。
 - 不把三个种子全通过写成“绝大部分常见 OJ 已支持”；拒绝不计入动画成功率；无题面约束只对照实际样本。
 - 发布说明：只承诺本轮清单实际验证组合；图树表示法与三入口一致；普通 g++ 与 Native 动画区别写清；修正 macOS/Linux 研究顺序旧文；同步平台、限制、未实现能力、观察窗口、预算、开关、已知问题。
 - 不得承诺“保存结构配置后同名变量仍精确重绑”，以 S2-01 结果为准。

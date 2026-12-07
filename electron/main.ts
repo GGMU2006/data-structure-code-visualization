@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
+﻿import { app, BrowserWindow, ipcMain, net, protocol, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,7 +11,13 @@ import { cancelCompile, compileCpp, cppCompilerAvailable } from './cpp-compiler'
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL ?? '';
 const isDev = DEV_URL.length > 0;
-const isSmoke = process.argv.includes('--smoke');
+/** smoke 参数：命令行 --name=value 或环境变量（安装包无法透传 -- 开关，用 env 等价）。 */
+const smokeArg = (flag: string, envKey: string): string => {
+  const prefix = `--${flag}=`;
+  const hit = process.argv.find((a) => a.startsWith(prefix));
+  return hit ? hit.slice(prefix.length) : process.env[envKey] ?? '';
+};
+const isSmoke = process.argv.includes('--smoke') || process.env.CODEVERSE_SMOKE === '1';
 // 供 smoke-only 测试钩子判断（例如 CODEVERSE_FORCE_NO_CXX），产品默认不设置
 if (isSmoke) process.env.CODEVERSE_SMOKE = '1';
 const RENDERER_DIR = path.join(__dirname, '..', 'renderer');
@@ -202,11 +208,11 @@ function createWindow(): void {
     void win.loadURL(DEV_URL);
     if (process.env.CV_DEVTOOLS === '1') win.webContents.openDevTools({ mode: 'detach' });
   } else {
-    const queryArg = process.argv.find((a) => a.startsWith('--smoke-query='));
-    const query = queryArg ? queryArg.slice('--smoke-query='.length) : '';
+    const query = smokeArg('smoke-query', 'CODEVERSE_SMOKE_QUERY');
+
     // 带 --smoke-project 时首屏先停在 home：注入 localStorage 后再跳到目标深链，
     // 避免页面在注入前就执行深链副作用并把旧状态写回存储。
-    const hasProject = isSmoke && process.argv.some((a) => a.startsWith('--smoke-project='));
+    const hasProject = isSmoke && Boolean(smokeArg('smoke-project', 'CODEVERSE_SMOKE_PROJECT'));
     void win.loadURL(`app://bundle/index.html${query && !hasProject ? `?${query}` : ''}`);
   }
 
@@ -227,8 +233,8 @@ let smokeProjectInjected = false;
  * 只在 --smoke 下启用；写入的是本进程专属 user-data-dir，不触碰用户数据。
  */
 async function startSmoke(win: BrowserWindow): Promise<void> {
-  const projectArg = process.argv.find((a) => a.startsWith('--smoke-project='));
-  const projectPath = projectArg ? projectArg.slice('--smoke-project='.length) : '';
+  const projectPath = smokeArg('smoke-project', 'CODEVERSE_SMOKE_PROJECT');
+
   if (projectPath && !smokeProjectInjected) {
     smokeProjectInjected = true;
     try {
@@ -260,20 +266,16 @@ async function startSmoke(win: BrowserWindow): Promise<void> {
 }
 
 async function captureSmoke(win: BrowserWindow): Promise<void> {
-  const arg = process.argv.find((a) => a.startsWith('--smoke-out='));
-  const waitArg = process.argv.find((a) => a.startsWith('--smoke-wait='));
-  const waitMs = waitArg ? Number(waitArg.slice('--smoke-wait='.length)) : 1600;
-  const scrollArg = process.argv.find((a) => a.startsWith('--smoke-scroll='));
-  const scrollY = scrollArg ? Number(scrollArg.slice('--smoke-scroll='.length)) : undefined;
-  const out = arg
-    ? arg.slice('--smoke-out='.length)
-    : path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
+  const out = smokeArg('smoke-out', 'CODEVERSE_SMOKE_OUT') || path.join(__dirname, '..', '..', 'docs', 'screenshots', '00-home.png');
+  const waitArg = smokeArg('smoke-wait', 'CODEVERSE_SMOKE_WAIT');
+  const waitMs = waitArg ? Number(waitArg) : 1600;
+  const scrollArg = smokeArg('smoke-scroll', 'CODEVERSE_SMOKE_SCROLL');
+  const scrollY = scrollArg ? Number(scrollArg) : undefined;
   await new Promise((resolve) => setTimeout(resolve, Number.isFinite(waitMs) ? Math.max(400, waitMs) : 1600));
 
   // 可选操作脚本：在渲染进程执行并返回 JSON，用于点击/滚动/量测的可复核记录。
-  const scriptArg = process.argv.find((a) => a.startsWith('--smoke-script='));
-  if (scriptArg) {
-    const scriptPath = scriptArg.slice('--smoke-script='.length);
+  const scriptPath = smokeArg('smoke-script', 'CODEVERSE_SMOKE_SCRIPT');
+  if (scriptPath) {
     try {
       const body = fs.readFileSync(scriptPath, 'utf8');
       const result = await win.webContents.executeJavaScript(`(async () => { ${body} })()`, true);
