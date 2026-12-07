@@ -49,7 +49,7 @@
     }
   },
   "limits": [
-    "trace JSON 体积未通过 UI 暴露，未验证（引擎级截断见 S2-04）",
+    "trace 对象 UI 不暴露；引擎级体积已测（docs/s3-04/trace-size.txt）",
     "冷启动只测到页面可交互，不含安装器/首次解压"
   ],
   "warmRun": {

@@ -1,5 +1,5 @@
 TRACE_SIZE light-12steps steps=15 bytes=5258 truncated=false completed=true outputTruncated=false
 TRACE_SIZE matrix20x20-844steps steps=847 bytes=5514224 truncated=false completed=true outputTruncated=false
 TRACE_SIZE tree31-315steps steps=318 bytes=182992 truncated=false completed=true outputTruncated=false
-TRACE_SIZE vector1000-truncated steps=4010 bytes=18024840 truncated=false completed=true outputTruncated=false
+TRACE_SIZE vector1000-4010steps steps=4010 bytes=18024840 truncated=false completed=true outputTruncated=false
 TRACE_SIZE loop-6000-truncated steps=6000 bytes=2068376 truncated=true completed=true outputTruncated=false

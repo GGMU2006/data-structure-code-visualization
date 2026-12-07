@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { runC } from '../../engine/cinterp';
 
 const programs: Array<[string, string]> = [
@@ -15,7 +15,7 @@ const programs: Array<[string, string]> = [
     '#include <iostream>\nusing namespace std;\nstruct Node { int val; Node* left; Node* right; };\nint main(){ Node* nodes[31]; for (int i = 0; i < 31; i++) { nodes[i] = new Node(); nodes[i]->val = i; nodes[i]->left = nullptr; nodes[i]->right = nullptr; } for (int i = 0; i < 31; i++) { if (2 * i + 1 < 31) nodes[i]->left = nodes[2 * i + 1]; if (2 * i + 2 < 31) nodes[i]->right = nodes[2 * i + 2]; } cout << nodes[30]->val << endl; return 0; }',
   ],
   [
-    'vector1000-truncated',
+    'vector1000-4010steps',
     '#include <iostream>\n#include <vector>\nusing namespace std;\nint main(){ vector<int> v; for (int i = 0; i < 1000; i++) v.push_back(i); int sum = 0; for (int i = 0; i < 1000; i++) sum += v[i]; cout << sum << endl; return 0; }',
   ],
   [

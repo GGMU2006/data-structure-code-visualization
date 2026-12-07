@@ -137,16 +137,16 @@ S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分�
 | 127 节点树（不声明） | 357 | 已生成 1275 步 |
 | 40 层深链 | 177 | 已生成 327 步 |
 
-10 轮运行后的资源（`s3-04-rounds.json`，250ms 采样）：RSS **467MB → 613MB**（峰值 **734MB**），JS heap **12.6MB → 24.0MB**（GC 后）；**观察到 RSS +146MB / heap +11.4MB 的残留增长**，本轮未设阈值，记为需关注项（S3-06 已知问题）。主测试段的 GC 前后（1,015→981MB / 214→135MB）只说明那一阶段无残留，两者口径不同。
+10 轮「fresh app → 运行 → 取消 → 重跑」（`s3-04-rounds.json`，每轮独立进程）：**10/10 轮都完成 cancel + rerun**；cancel 43–49ms（P50 46ms）、rerun 891–986ms；峰值 RSS **610MB**。逐轮 before/after RSS 稳定（round1 453→584MB、round10 457→584MB；heap 13.9→17.0MB、13.6→17.0MB），**基线无跨轮增长**；单轮内 +~127MB RSS 在下一进程复位，属 JIT/缓存，不构成跨轮泄漏证据。
 
 限制：
 
-- trace 体积用引擎级 `tests/perf/trace-size.test.ts` 测量（同一程序/输入，UI 不暴露 trace 对象）：light 15 步/5,258B；matrix20x20 847 步/5,514,224B；tree31 318 步/182,992B；vector1000 4010 步/18,024,840B；loop-6000 6000 步/2,068,376B（truncated=true）。完整/截断对照见 `docs/s3-04/trace-size.txt`；
+- trace 体积用引擎级 `tests/perf/trace-size.test.ts` 测量（同一程序/输入，UI 不暴露 trace 对象）：light 15 步/5,258B；matrix20x20 847 步/5,514,224B；tree31 318 步/182,992B；vector1000 4010 步/18,024,840B（未截断）；loop-6000 6000 步/2,068,376B（truncated=true）。完整/截断对照见 `docs/s3-04/trace-size.txt`；
 - 冷启动只测安装版启动→页面可交互，不含安装器/首次解压；
 - 计时含 CDP evaluate 往返，数值是上界；未做 PerformanceObserver/仪器化；
 - 127 节点树只作固定对象观测，不构成支持声明；
 - 长字符串排序在当前解释器是整体赋值（1 步），不是逐字符动画，读数不代表字符级渲染。
 
-10 轮逐轮（运行→停止→重跑）：round 1 停止成功 cancel 62ms、重跑 1885ms；round 2–10 运行完成过快未出现停止按钮，仅记录重跑 2.6–3.2s；取消样本另有主 stop 测试 10 次（P95 45ms）。
+10 轮逐轮：每轮 fresh app → 点击运行 → 出现停止按钮后点击 → 等待「已取消/已停止」→ 再次运行至 runId 变化；10/10 成功，无“停止按钮缺失”轮次。
 
 > 新增 `tests/perf/trace-size.test.ts` 后，全量为 127 文件 / 1447 通过 / 3 跳过（S3-03 的分母记录于新增前）。

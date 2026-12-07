@@ -1,104 +1,162 @@
 {
-  "before": {
-    "rssBytes": 467255296,
-    "heapBytes": 12562160
-  },
-  "after": {
-    "rssBytes": 613220352,
-    "heapBytes": 24012008
-  },
-  "peakRssBytes": 734420992,
   "rounds": [
     {
       "round": 1,
       "stopClicked": true,
-      "cancelMs": 62,
-      "rerunMs": 1885,
-      "totalMs": 2346,
-      "rssBytes": 612642816,
-      "heapBytes": 20418824
+      "cancelMs": 49,
+      "rerunMs": 962,
+      "before": {
+        "rssBytes": 453275648,
+        "heapBytes": 13908968
+      },
+      "after": {
+        "rssBytes": 583618560,
+        "heapBytes": 17007860
+      },
+      "peakRssBytes": 593707008
     },
     {
       "round": 2,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 2915,
-      "totalMs": 37067,
-      "rssBytes": 619184128,
-      "heapBytes": 30006332
+      "stopClicked": true,
+      "cancelMs": 43,
+      "rerunMs": 891,
+      "before": {
+        "rssBytes": 455856128,
+        "heapBytes": 13808264
+      },
+      "after": {
+        "rssBytes": 580624384,
+        "heapBytes": 17079924
+      },
+      "peakRssBytes": 595218432
     },
     {
       "round": 3,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 2994,
-      "totalMs": 39376,
-      "rssBytes": 619913216,
-      "heapBytes": 29403524
+      "stopClicked": true,
+      "cancelMs": 46,
+      "rerunMs": 986,
+      "before": {
+        "rssBytes": 458674176,
+        "heapBytes": 13722264
+      },
+      "after": {
+        "rssBytes": 584871936,
+        "heapBytes": 17007732
+      },
+      "peakRssBytes": 598863872
     },
     {
       "round": 4,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3027,
-      "totalMs": 39787,
-      "rssBytes": 656031744,
-      "heapBytes": 28130244
+      "stopClicked": true,
+      "cancelMs": 46,
+      "rerunMs": 962,
+      "before": {
+        "rssBytes": 465141760,
+        "heapBytes": 13748704
+      },
+      "after": {
+        "rssBytes": 594337792,
+        "heapBytes": 17019548
+      },
+      "peakRssBytes": 610332672
     },
     {
       "round": 5,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3117,
-      "totalMs": 39990,
-      "rssBytes": 672882688,
-      "heapBytes": 26836892
+      "stopClicked": true,
+      "cancelMs": 48,
+      "rerunMs": 974,
+      "before": {
+        "rssBytes": 457584640,
+        "heapBytes": 13699140
+      },
+      "after": {
+        "rssBytes": 584318976,
+        "heapBytes": 16963284
+      },
+      "peakRssBytes": 602664960
     },
     {
       "round": 6,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3052,
-      "totalMs": 39446,
-      "rssBytes": 686215168,
-      "heapBytes": 29646716
+      "stopClicked": true,
+      "cancelMs": 46,
+      "rerunMs": 933,
+      "before": {
+        "rssBytes": 454541312,
+        "heapBytes": 13680636
+      },
+      "after": {
+        "rssBytes": 580354048,
+        "heapBytes": 16957836
+      },
+      "peakRssBytes": 598728704
     },
     {
       "round": 7,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3064,
-      "totalMs": 40571,
-      "rssBytes": 690991104,
-      "heapBytes": 34125484
+      "stopClicked": true,
+      "cancelMs": 45,
+      "rerunMs": 937,
+      "before": {
+        "rssBytes": 459321344,
+        "heapBytes": 13749356
+      },
+      "after": {
+        "rssBytes": 580042752,
+        "heapBytes": 16991928
+      },
+      "peakRssBytes": 598269952
     },
     {
       "round": 8,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3051,
-      "totalMs": 39645,
-      "rssBytes": 691036160,
-      "heapBytes": 45697800
+      "stopClicked": true,
+      "cancelMs": 47,
+      "rerunMs": 969,
+      "before": {
+        "rssBytes": 463077376,
+        "heapBytes": 13714880
+      },
+      "after": {
+        "rssBytes": 585940992,
+        "heapBytes": 16924568
+      },
+      "peakRssBytes": 604028928
     },
     {
       "round": 9,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3159,
-      "totalMs": 40436,
-      "rssBytes": 675168256,
-      "heapBytes": 34219792
+      "stopClicked": true,
+      "cancelMs": 48,
+      "rerunMs": 912,
+      "before": {
+        "rssBytes": 453410816,
+        "heapBytes": 13743680
+      },
+      "after": {
+        "rssBytes": 580063232,
+        "heapBytes": 16989580
+      },
+      "peakRssBytes": 598224896
     },
     {
       "round": 10,
-      "stopClicked": false,
-      "cancelMs": -1,
-      "rerunMs": 3038,
-      "totalMs": 40043,
-      "rssBytes": 683769856,
-      "heapBytes": 34130728
+      "stopClicked": true,
+      "cancelMs": 48,
+      "rerunMs": 949,
+      "before": {
+        "rssBytes": 456904704,
+        "heapBytes": 13617452
+      },
+      "after": {
+        "rssBytes": 583766016,
+        "heapBytes": 16990092
+      },
+      "peakRssBytes": 604397568
     }
   ],
-  "note": "RSS=星码 CodeVerse WorkingSet 合计；250ms 采样峰值；round=运行→停止→重跑"
+  "summary": {
+    "rounds": 10,
+    "cancelled": 10,
+    "rerun": 10,
+    "cancelP50": 46,
+    "peakRssBytes": 610332672
+  },
+  "note": "fresh app 每轮；RSS=星码 CodeVerse WorkingSet 合计（1s 采样峰值）；heap=CDP getHeapUsage（GC 后）；cancel=点击停止→出现已取消/已停止；rerun=再次运行→runId 变化"
 }

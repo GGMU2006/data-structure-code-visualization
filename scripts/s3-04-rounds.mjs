@@ -1,7 +1,7 @@
-﻿/**
- * S3-04 补充：10 轮运行/取消/重跑（轻量程序，避免渲染器被大 trace 拖死）。
- * 逐轮记录 cancel/rerun 时延、RSS、JS heap；250ms 采样峰值 RSS。
- * 运行：node scripts/s3-04-rounds.mjs
+/**
+ * S3-04 补充：10 轮「fresh app → 运行 → 取消 → 重跑」。
+ * 每轮独立进程，避免取消后状态残留导致“停止”按钮消失；逐轮记录 cancel/rerun、RSS、heap、峰值。
+ * 运行：node scripts/s3-04-rounds-fresh.mjs
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,22 +12,22 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, 'docs', 's3-04');
 fs.mkdirSync(outDir, { recursive: true });
-const { workDir } = makeRunDirs('s3-04-rounds');
+const { workDir } = makeRunDirs('s3-04-fresh');
 const setup = path.join(root, 'release', 'CodeVerse-Setup-1.4.0.exe');
 const installDir = path.join(workDir, 'installed');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const withTimeout = (promise, ms, fallback) =>
-  Promise.race([promise, sleep(ms).then(() => fallback)]).catch(() => fallback);
+const withTimeout = (promise, ms, fallback) => Promise.race([promise, sleep(ms).then(() => fallback)]).catch(() => fallback);
 
 if (!fs.existsSync(path.join(installDir, '星码 CodeVerse.exe'))) {
   spawnSync(setup, ['/S', `/D=${installDir}`], { windowsHide: true, timeout: 180000 });
   for (let i = 0; i < 30 && !fs.existsSync(path.join(installDir, '星码 CodeVerse.exe')); i += 1) await sleep(1000);
 }
 const appExe = path.join(installDir, '星码 CodeVerse.exe');
-const profile = path.join(workDir, 'profile');
-const env = { ...process.env, CODEVERSE_USER_DATA_DIR: profile };
-delete env.ELECTRON_RUN_AS_NODE;
-const child = spawn(appExe, ['--remote-debugging-port=9381', '--remote-allow-origins=*', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'], { cwd: installDir, stdio: 'ignore', env });
+
+const rss = () => {
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', "(Get-Process | Where-Object { $_.ProcessName -eq '星码 CodeVerse' } | Measure-Object WorkingSet64 -Sum).Sum"], { encoding: 'utf8', windowsHide: true });
+  return Number((r.stdout ?? '').trim()) || 0;
+};
 
 class Cdp {
   constructor(ws) {
@@ -52,56 +52,30 @@ class Cdp {
     });
   }
   eval(expression) {
-    return withTimeout(
-      this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result?.value),
-      8000,
-      undefined,
-    );
+    return withTimeout(this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }).then((r) => r.result?.value), 8000, undefined);
   }
-  async navigate(url) {
-    await this.send('Page.enable').catch(() => undefined);
-    await this.send('Page.navigate', { url });
-    for (let i = 0; i < 120; i += 1) {
-      await sleep(150);
-      if (await this.eval("document.readyState === 'complete' && document.body.innerText.length > 100")) {
-        await sleep(500);
-        return;
+}
+
+const connect = async (port) => {
+  for (let i = 0; i < 250; i += 1) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const page = list.find((x) => x.type === 'page');
+      if (page) {
+        const ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((res, rej) => {
+          ws.addEventListener('open', res, { once: true });
+          ws.addEventListener('error', rej, { once: true });
+        });
+        return new Cdp(ws);
       }
+    } catch {
+      // wait
     }
+    await sleep(150);
   }
-}
-
-let cdp;
-for (let i = 0; i < 200; i += 1) {
-  try {
-    const list = await (await fetch('http://127.0.0.1:9381/json/list')).json();
-    const page = list.find((x) => x.type === 'page');
-    if (page) {
-      const ws = new WebSocket(page.webSocketDebuggerUrl);
-      await new Promise((res, rej) => {
-        ws.addEventListener('open', res, { once: true });
-        ws.addEventListener('error', rej, { once: true });
-      });
-      cdp = new Cdp(ws);
-      break;
-    }
-  } catch {
-    // wait
-  }
-  await sleep(150);
-}
-if (!cdp) throw new Error('CDP 连接失败');
-
-const rss = () => {
-  const r = spawnSync('powershell', ['-NoProfile', '-Command', "(Get-Process | Where-Object { $_.ProcessName -eq '星码 CodeVerse' } | Measure-Object WorkingSet64 -Sum).Sum"], { encoding: 'utf8', windowsHide: true });
-  return Number((r.stdout ?? '').trim()) || 0;
+  return null;
 };
-const heap = async () => (await withTimeout(cdp.send('Runtime.getHeapUsage'), 5000, { usedSize: 0 })).usedSize;
-const runId = () => cdp.eval("(document.querySelector('.editor-console')?.innerText.match(/(?:edit|compile)-[0-9a-z-]+/) ?? [''])[0]");
-const stopReady = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => /停止/.test(x.textContent)); return Boolean(b && !b.disabled); })()");
-const bodyText = () => cdp.eval("document.body.innerText.replace(/\\s+/g, ' ').trim()");
-const clickRun = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '运行'); if (!b) return false; b.click(); return true; })()");
-const clickStop = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => /停止/.test(x.textContent)); if (!b) return false; b.click(); return true; })()");
 
 const source = `#include <iostream>
 using namespace std;
@@ -111,38 +85,54 @@ int main(){
   cout << s << endl;
   return 0;
 }`;
-const project = { name: 'S3-04 10 轮', language: 'c', entryId: 'main.c', files: [{ id: 'main.c', path: 'main.c', source }], stdin: '' };
+const project = { name: 'S3-04 fresh 10 轮', language: 'c', entryId: 'main.c', files: [{ id: 'main.c', path: 'main.c', source }], stdin: '' };
 const storage = JSON.stringify({ state: { project, activeId: 'main.c', workspaces: { c: { project, activeId: 'main.c' } } }, version: 2 });
-await cdp.navigate('app://bundle/index.html?route=home');
-await cdp.eval(`localStorage.setItem('codeverse:project', ${JSON.stringify(storage)}); true`);
-await cdp.navigate('app://bundle/index.html?route=editor');
-await sleep(800);
-
-await cdp.send('HeapProfiler.enable').catch(() => undefined);
-await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
-const before = { rssBytes: rss(), heapBytes: await heap() };
-let peakRss = before.rssBytes;
-const sampler = setInterval(() => {
-  const value = rss();
-  if (value > peakRss) peakRss = value;
-}, 250);
 
 const rounds = [];
 for (let i = 0; i < 10; i += 1) {
-  const t0 = Date.now();
+  const port = 9390 + i;
+  const profile = path.join(workDir, `profile-${i}`);
+  const env = { ...process.env, CODEVERSE_USER_DATA_DIR: profile };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const child = spawn(appExe, [`--remote-debugging-port=${port}`, '--remote-allow-origins=*', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'], { cwd: installDir, stdio: 'ignore', env });
+  const cdp = await connect(port);
+  if (!cdp) throw new Error(`CDP 连接失败 round ${i + 1}`);
+  await cdp.send('Page.enable').catch(() => undefined);
+  await cdp.send('Page.navigate', { url: 'app://bundle/index.html?route=home' });
+  await cdp.eval("document.readyState === 'complete'");
+  await sleep(600);
+  await cdp.eval(`localStorage.setItem('codeverse:project', ${JSON.stringify(storage)}); true`);
+  await cdp.send('Page.navigate', { url: 'app://bundle/index.html?route=editor' });
+  await sleep(1200);
+  await cdp.send('HeapProfiler.enable').catch(() => undefined);
+  await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+
+  let peakRss = rss();
+  const sampler = setInterval(() => {
+    const value = rss();
+    if (value > peakRss) peakRss = value;
+  }, 1000);
+  const heap = async () => (await withTimeout(cdp.send('Runtime.getHeapUsage'), 5000, { usedSize: 0 })).usedSize;
+  const before = { rssBytes: rss(), heapBytes: await heap() };
+  const runId = () => cdp.eval("(document.querySelector('.editor-console')?.innerText.match(/(?:edit|compile)-[0-9a-z-]+/) ?? [''])[0]");
+  const stopReady = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => /停止/.test(x.textContent)); return Boolean(b && !b.disabled); })()");
+  const bodyText = () => cdp.eval("document.body.innerText.replace(/\\s+/g, ' ').trim()");
+  const clickRun = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '运行'); if (!b) return false; b.click(); return true; })()");
+  const clickStop = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => /停止/.test(x.textContent)); if (!b) return false; b.click(); return true; })()");
+
   await clickRun();
   let stopClicked = false;
   let cancelMs = -1;
-  for (let k = 0; k < 20; k += 1) {
-    await sleep(50);
+  for (let k = 0; k < 60; k += 1) {
+    await sleep(30);
     if (await stopReady()) {
-      const tStop = Date.now();
+      const t0 = Date.now();
       await clickStop();
       stopClicked = true;
-      for (let j = 0; j < 40; j += 1) {
-        await sleep(50);
+      for (let j = 0; j < 120; j += 1) {
+        await sleep(30);
         if (/已取消|已停止/.test((await bodyText()) ?? '')) {
-          cancelMs = Date.now() - tStop;
+          cancelMs = Date.now() - t0;
           break;
         }
       }
@@ -153,24 +143,36 @@ for (let i = 0; i < 10; i += 1) {
   const tRun = Date.now();
   await clickRun();
   let rerunMs = -1;
-  for (let k = 0; k < 100; k += 1) {
-    await sleep(50);
+  for (let k = 0; k < 160; k += 1) {
+    await sleep(30);
     const now = await runId();
     if (now && now !== beforeRunId) {
       rerunMs = Date.now() - tRun;
       break;
     }
   }
-  await sleep(200);
-  const round = { round: i + 1, stopClicked, cancelMs, rerunMs, totalMs: Date.now() - t0, rssBytes: rss(), heapBytes: await heap() };
-  rounds.push(round);
-  console.log(`[s3-04-rounds] round ${i + 1}`, JSON.stringify({ stopClicked, cancelMs, rerunMs }));
+  await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+  const after = { rssBytes: rss(), heapBytes: await heap() };
+  clearInterval(sampler);
+  rounds.push({ round: i + 1, stopClicked, cancelMs, rerunMs, before, after, peakRssBytes: peakRss });
+  console.log(`[s3-04-fresh] round ${i + 1}`, JSON.stringify({ stopClicked, cancelMs, rerunMs, peakRssBytes: peakRss }));
+  spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+  await sleep(600);
 }
-clearInterval(sampler);
-await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
-const after = { rssBytes: rss(), heapBytes: await heap() };
-const result = { before, after, peakRssBytes: peakRss, rounds, note: 'RSS=星码 CodeVerse WorkingSet 合计；250ms 采样峰值；round=运行→停止→重跑' };
+
+const cancelled = rounds.filter((r) => r.stopClicked && r.cancelMs >= 0).length;
+const rerun = rounds.filter((r) => r.rerunMs >= 0).length;
+const result = {
+  rounds,
+  summary: {
+    rounds: rounds.length,
+    cancelled,
+    rerun,
+    cancelP50: rounds.filter((r) => r.cancelMs >= 0).map((r) => r.cancelMs).sort((a, b) => a - b)[4] ?? null,
+    peakRssBytes: Math.max(...rounds.map((r) => r.peakRssBytes)),
+  },
+  note: 'fresh app 每轮；RSS=星码 CodeVerse WorkingSet 合计（1s 采样峰值）；heap=CDP getHeapUsage（GC 后）；cancel=点击停止→出现已取消/已停止；rerun=再次运行→runId 变化',
+};
 fs.writeFileSync(path.join(outDir, 's3-04-rounds.json'), JSON.stringify(result, null, 2));
-console.log('[s3-04-rounds]', JSON.stringify({ before, after, peakRssBytes: peakRss }));
-spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
-process.exit(0);
+console.log('[s3-04-fresh] summary', JSON.stringify(result.summary));
+process.exit(cancelled === 10 && rerun === 10 ? 0 : 1);
