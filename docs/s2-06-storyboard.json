@@ -30,6 +30,28 @@
     }
   ],
   "total": 128,
+  "storyboardSweep": [
+    {
+      "index": 0,
+      "counter": "0004 / 0128",
+      "active": 0
+    },
+    {
+      "index": 4,
+      "counter": "0053 / 0128",
+      "active": 4
+    },
+    {
+      "index": 7,
+      "counter": "0060 / 0128",
+      "active": 7
+    },
+    {
+      "index": 8,
+      "counter": "0061 / 0128",
+      "active": 8
+    }
+  ],
   "storyboard": {
     "count": 9,
     "start": {

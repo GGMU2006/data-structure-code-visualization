@@ -396,6 +396,17 @@ const run = async () => {
     clickByTitle('上一步');
     await wait(300);
     const afterPrev = { counter: counter(), active: activeIndex() };
+    // 中间边界：逐个点击 0、中位、倒数第二、最后，验证高亮归属与计数
+    const sweep = [];
+    const sweepTargets = [0, Math.floor(count / 2), Math.max(0, count - 2), count - 1];
+    for (const index of [...new Set(sweepTargets)]) {
+      const button = beats()[index];
+      if (!button) continue;
+      button.click();
+      await wait(350);
+      sweep.push({ index, counter: counter(), active: activeIndex() });
+    }
+    record.storyboardSweep = sweep;
     record.storyboard = { count, start, afterClick, afterNext, afterPrev };
     log('分镜高亮', record.storyboard);
     record.status =
@@ -403,7 +414,9 @@ const run = async () => {
       afterClick.active === target &&
       indexOfCounter(afterClick.counter) > indexOfCounter(start.counter) &&
       afterNext.active >= 0 &&
-      afterPrev.active >= 0
+      afterPrev.active >= 0 &&
+      record.storyboardSweep.length >= 3 &&
+      record.storyboardSweep.every((item) => item.active === item.index)
         ? 'ok'
         : 'missing';
     return record;
@@ -603,6 +616,31 @@ const run = async () => {
     await seek(10);
     await seek(midIndex);
     record.midAgain = snapshot();
+    // 截断轨迹的关键帧远跳：从开头连点 6 次「下一个关键帧」，再回退一次
+    record.keyframeTicks = qa('.playerbar__tick').length;
+    await seek(0);
+    const jumps = [counter()];
+    for (let i = 0; i < 6; i += 1) {
+      clickByTitle('下一个关键帧');
+      await wait(300);
+      jumps.push(counter());
+    }
+    const jumpIndices = jumps.map((item) => indexOfCounter(item));
+    record.keyframeJumps = jumps;
+    record.keyframeDistances = jumpIndices.slice(1).map((value, i) => value - jumpIndices[i]);
+    clickByTitle('上一个关键帧');
+    await wait(300);
+    record.keyframePrev = counter();
+    if (record.keyframeDistances.length && record.keyframeDistances.reduce((a, b) => a + b, 0) === 0) {
+      // 没有任何位移说明关键帧跳转在截断轨迹上失效，单独记录
+      record.keyframeStuck = true;
+    }
+    log('截断轨迹关键帧跳转', {
+      ticks: record.keyframeTicks,
+      jumps: record.keyframeJumps,
+      distances: record.keyframeDistances,
+      prev: record.keyframePrev,
+    });
     log('截断轨迹来回跳', { total: record.total, last: record.last.counter, mid: record.mid.counter });
     const fwd = forward.map((item) => indexOfCounter(item));
     record.status =
@@ -620,7 +658,11 @@ const run = async () => {
       fwd.every((value, i) => i === 0 || value === fwd[i - 1] + 1) &&
       same(record.revisit64.first, record.revisit64.again) &&
       same(record.last, record.lastAgain) &&
-      same(record.mid, record.midAgain)
+      same(record.mid, record.midAgain) &&
+      (record.keyframeTicks ?? 0) > 0 &&
+      (record.keyframeDistances ?? []).some((value) => value > 3) &&
+      (record.keyframeDistances ?? []).every((value) => value >= 0) &&
+      indexOfCounter(record.keyframePrev) < indexOfCounter(record.keyframeJumps[record.keyframeJumps.length - 1])
         ? 'ok'
         : 'missing';
     return record;
