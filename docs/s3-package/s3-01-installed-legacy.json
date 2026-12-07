@@ -1,0 +1,81 @@
+{
+  "operations": [
+    {
+      "op": "旧数据加载",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 6 步轨迹",
+        "语法检查通过"
+      ],
+      "stored": {
+        "state": {
+          "project": {
+            "name": "旧工程 2025",
+            "language": "c",
+            "entryId": "main.c",
+            "files": [
+              {
+                "id": "main.c",
+                "path": "main.c",
+                "source": "#include <stdio.h>\nint main(){ printf(\"legacy-k\"); return 0; }"
+              }
+            ],
+            "stdin": "7 8"
+          },
+          "activeId": "main.c",
+          "workspaces": {
+            "c": {
+              "project": {
+                "name": "旧工程 2025",
+                "language": "c",
+                "entryId": "main.c",
+                "files": [
+                  {
+                    "id": "main.c",
+                    "path": "main.c",
+                    "source": "#include <stdio.h>\nint main(){ printf(\"legacy-k\"); return 0; }"
+                  }
+                ],
+                "stdin": "7 8"
+              },
+              "activeId": "main.c"
+            }
+          }
+        },
+        "version": 2
+      },
+      "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。"
+    },
+    {
+      "op": "迁移后",
+      "chips": [
+        "运行当前文件",
+        "动画子集",
+        "已生成 6 步轨迹",
+        "语法检查通过"
+      ],
+      "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。",
+      "versionBefore": 2,
+      "nameAfter": "旧工程 2025",
+      "filesAfter": 2,
+      "workspaces": true,
+      "stdin": "7 8"
+    }
+  ],
+  "legacy": {
+    "chips": [
+      "运行当前文件",
+      "动画子集",
+      "已生成 6 步轨迹",
+      "语法检查通过"
+    ],
+    "filePane": "资源管理器+Cmain.c入口设为入口重命名删除行号槽点击设置断点；F5 运行/继续，F10 跳过，F11 进入，Shift+F11 跳出，F9 断点。",
+    "versionBefore": 2,
+    "nameAfter": "旧工程 2025",
+    "filesAfter": 2,
+    "workspaces": true,
+    "stdin": "7 8"
+  },
+  "status": "ok"
+}

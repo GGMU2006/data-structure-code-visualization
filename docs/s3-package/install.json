@@ -1,0 +1,50 @@
+{
+  "info": {
+    "commit": "b040745",
+    "dirty": false,
+    "node": "v24.18.0",
+    "electron": "45.5.0",
+    "builder": "26.18.0",
+    "os": "Microsoft Windows [Version 10.0.26100.7171]",
+    "arch": "x64",
+    "appVersion": "1.4.0",
+    "setup": {
+      "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-Setup-1.4.0.exe",
+      "sha256": "be2597f5322c174b3b11d49097ec8fb6dcb4f9713221eba111d3b82590a6a129",
+      "bytes": 146346810
+    },
+    "portable": {
+      "file": "F:\\Projects\\DataStructureCodeVisible\\data-structure-code-visualization\\release\\CodeVerse-1.4.0-portable.exe",
+      "sha256": "32ea56bea34cf9f4270641c4f0a85c9978fa5aeeadd2bb7557d1ab2c54c67181",
+      "bytes": 129924602
+    },
+    "installDir": "F:\\Projects\\DataStructureCodeVisible\\_codeverse-evidence-tmp\\cv-s3-01-c3JD04\\installed",
+    "installExit": 0,
+    "installed": true
+  },
+  "uninstall": {
+    "exit": 0,
+    "waitMs": 8000,
+    "residual": [],
+    "dirExists": false,
+    "exeExists": false
+  },
+  "results": {
+    "installedVersion": {
+      "status": "ok",
+      "exit": 0
+    },
+    "legacy": {
+      "status": "ok",
+      "exit": 0
+    },
+    "restart": {
+      "status": "ok",
+      "exit": 0
+    },
+    "portable": {
+      "status": "ok",
+      "exit": 0
+    }
+  }
+}
