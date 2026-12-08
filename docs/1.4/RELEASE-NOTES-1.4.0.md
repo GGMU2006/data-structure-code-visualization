@@ -81,10 +81,9 @@
 - S1（`ce7a411`）：33 行清单 PASS 31 / N/A 2 / UNVERIFIED 0 / FAIL 0；
   定向 11 文件 / 60 测试、全量 113 文件 / 1370 通过 / 3 跳过、Native 串行 10 / 17、`tsc --noEmit` 0。
   独立报告：`CODEVERSE_1_4_S1_ACCEPTANCE_REPORT_ce7a411_20261206-0316.txt`（仓库父目录）。
-- S2：已通过（`3ae418f`）；S3：S3-01–S3-04 通过、S3-05 豁免、S3-06 见本文件。
+- S2：已通过（`3ae418f`）；S3：S3-01–S3-04、S3-06 通过，S3-05 与 S3-07(U4) 书面豁免；清单见 `docs/1.4/S3-ACCEPTANCE.md`，外部 OJ 见 `docs/s3-06/oj-coverage.json` 与 `docs/1.4/S3-STATUS.md`。
 - G0 结论：受限原型通过，产品门槛 no-go；详见 `docs/1.4/G0-FINAL.md`。
 
 ## 后续方向
 
-- Native 不在 1.4 发布范围。
 - Native 不在 1.4 发布范围；macOS/Linux 原生采集未列入支持矩阵，不在本轮排期、不承诺顺序。

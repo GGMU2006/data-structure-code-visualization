@@ -18,7 +18,7 @@
 | S3-02 Native 隔离与 g++ | 通过 | `docs/s3-02/`（native gate 拒绝、无原生入口、钩子惰性、成功/编译错误/运行错误/停止/缺工具链） | 缺工具链为临时移走 g++ 的正式包证据 |
 | S3-03 支持矩阵与测试分母 | 通过 | `docs/1.4/SUPPORT-MATRIX-1.4.md`、`s1-31/50/deep` 当前构建重拍、分母 §11 | 127/>50/>40 不声明；UI 分母与测试分母分开 |
 | S3-04 性能 | 通过（附已知问题） | `docs/s3-04/`（perf.json、rounds.json、rounds-session.json、trace-size.txt） | 阈值全过；同进程 RSS +208MB（utility +173MB）列已知问题 |
-| S3-05 用户任务可读性 | **豁免**（非通过） | `docs/s3-05/results.json`（verdict=豁免，0 参与者） | 验收方书面豁免，外部记录 `…_RECHECK_1655afb_2026-12-08.txt` |
+| S3-05 用户任务可读性 | **豁免**（非通过） | `docs/s3-05/results.json`（verdict=豁免，0 参与者） | 验收方书面豁免；外部记录：`F:/Projects/DataStructureCodeVisible/CODEVERSE_1_4_S3-05_S3-06_RECHECK_1655afb_2026-12-08.txt` |
 | S3-06 外部 OJ 与发布说明 | 通过 | `docs/s3-06/oj-coverage.json`、`tests/perf/oj-coverage.test.ts`、`RELEASE-NOTES-1.4.0.md` | 15 样本：可动画 3、仅编译 10、拒绝 1、错误 1（stack-brackets） |
 | S3-07 U4 运行方式徽章 | **豁免**（不实现） | `docs/1.4/S3-07-U4-DECISION.md`；发布说明“不提供运行方式徽章” | 不改产品代码、不重建产物 |
 
@@ -42,4 +42,4 @@
 
 **可发布候选**：S3-01/02/03/04/06 有当前构建证据，S3-05/U4 为验收方书面豁免，发布说明与支持矩阵一致；已知问题已列入发布说明。
 
-不宣称“S3 完整通过”或“可发布”；该结论需验收方复核签字。若验收方要求补齐 S3-05 或 U4，则需新增排期并重跑受影响证据。
+不宣称“S3 完整通过”或“可发布”；最终意见见 `F:/Projects/DataStructureCodeVisible/CODEVERSE_1_4_S3_FINAL_ACCEPTANCE_6886ce8_2026-12-08.txt`（可发布候选，附两项待签字豁免）。若改产品代码或重建产物，本结论失效。
