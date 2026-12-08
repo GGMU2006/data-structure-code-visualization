@@ -1,0 +1,152 @@
+{
+  "results": [
+    {
+      "id": "user-A",
+      "source": "user-A",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "C++ 子集暂不支持 STL 容器/模板",
+      "output": "",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "user-B",
+      "source": "user-B",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "同一程序同时使用受支持 vector 与 string、非受支持 vector 元素类型，当前不支持混合动画执行",
+      "output": "case #0:\r\n93\r\ncase #1:\r\n93\r\ncase #2:\r\n93\r\ncase #3:\r\n93\r\ncase #4:\r\n93\r\ncase #5:\r\n93\r\ncase #6:\r\n93\r\ncase #7:\r\n93\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "user-C",
+      "source": "user-C",
+      "category": "明确拒绝",
+      "steps": 1,
+      "error": "C++ 子集暂不支持 STL 容器/模板",
+      "gppCompiled": false,
+      "note": "真实 g++ 也失败或不可用"
+    },
+    {
+      "id": "modern/pair-sort",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "C++ 子集暂不支持 STL 容器/模板",
+      "output": "1 2\r\n2 0\r\n3 1\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/map-vector",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "C++ 子集暂不支持 STL 容器/模板",
+      "output": "a:2\r\nb:1\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/set-unique",
+      "source": "modern",
+      "category": "可动画",
+      "steps": 49,
+      "output": "1 2 3 4",
+      "note": "可动画；可读性未由真人用户验证"
+    },
+    {
+      "id": "modern/stack-brackets",
+      "source": "modern",
+      "category": "错误结果",
+      "steps": 84,
+      "output": "NO\nNO\nNO",
+      "note": "可动画；可读性未由真人用户验证"
+    },
+    {
+      "id": "modern/queue-rotate",
+      "source": "modern",
+      "category": "可动画",
+      "steps": 57,
+      "output": "3 4 5 1 2",
+      "note": "可动画；可读性未由真人用户验证"
+    },
+    {
+      "id": "modern/priority-queue",
+      "source": "modern",
+      "category": "可动画",
+      "steps": 49,
+      "output": "5 4 3 2 1",
+      "note": "可动画；可读性未由真人用户验证"
+    },
+    {
+      "id": "modern/struct-sort",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "语法错误：表达式位置出现 \"[\"",
+      "output": "1 80\r\n2 90\r\n2 70\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/stable-string",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "语法错误：期望 \")\"，实际是 \"__cv_s_i_1\"",
+      "output": "aa\r\nbb\r\ncc\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/tuple",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "C++ 子集暂不支持 STL 容器/模板",
+      "output": "5\r\n6\r\n",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/bitset",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 5,
+      "error": "使用了未定义的标识符 bitset",
+      "output": "2",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/stringstream",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "语法错误：期望 \";\"，实际是 \"ss\"",
+      "output": "c b a ",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    },
+    {
+      "id": "modern/array-max",
+      "source": "modern",
+      "category": "仅真实编译运行",
+      "steps": 1,
+      "error": "语法错误：期望 \";\"，实际是 \"{\"",
+      "output": "9",
+      "gppCompiled": true,
+      "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
+    }
+  ],
+  "counts": {
+    "仅真实编译运行": 10,
+    "明确拒绝": 1,
+    "可动画": 3,
+    "错误结果": 1
+  },
+  "note": "可动画≠可读；可读性需 S3-05 真人任务（已豁免）"
+}
