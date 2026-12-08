@@ -16,7 +16,7 @@
       "category": "仅真实编译运行",
       "steps": 1,
       "error": "同一程序同时使用受支持 vector 与 string、非受支持 vector 元素类型，当前不支持混合动画执行",
-      "output": "case #0:\r\n93\r\ncase #1:\r\n93\r\ncase #2:\r\n93\r\ncase #3:\r\n93\r\ncase #4:\r\n93\r\ncase #5:\r\n93\r\ncase #6:\r\n93\r\ncase #7:\r\n93\r\n",
+      "output": "case #0:\r\n95\r\ncase #1:\r\n95\r\ncase #2:\r\n95\r\ncase #3:\r\n95\r\ncase #4:\r\n95\r\ncase #5:\r\n95\r\ncase #6:\r\n95\r\ncase #7:\r\n95\r\n",
       "gppCompiled": true,
       "note": "动画拒绝；真实 g++ 可编译运行（只输出）"
     },
