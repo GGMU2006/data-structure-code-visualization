@@ -137,7 +137,7 @@ S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分�
 | 127 节点树（不声明） | 357 | 已生成 1275 步 |
 | 40 层深链 | 177 | 已生成 327 步 |
 
-10 轮「同一进程」run→cancel→rerun（`s3-04-rounds-session.json`）：**10/10 轮 stop/cancel/rerun 成功**（cancel 多为 22–34ms，2 轮 373/401ms；rerun 356–1170ms）。RSS **459MB → 667MB**（峰值 689MB），JS heap **13.2MB → 18.3MB**；回到首页并 GC 后 heap 降到 **10.3MB**、RSS 仍 **663MB**。判定：**JS heap 可回落，RSS 增长不随 GC 回落**，属进程级 native/allocator/GPU 缓存保留，不是 JS 泄漏；RSS 增长真实存在，记为 S3-06 已知问题（不宣称“无跨轮残留”）。
+10 轮「同一进程」run→cancel→rerun（`s3-04-rounds-session.json`）：**10/10 轮 stop/cancel/rerun 成功**（cancel 多为 22–34ms，2 轮 373/401ms；rerun 356–1170ms）。RSS **459MB → 667MB**（峰值 689MB），JS heap **13.2MB → 18.3MB**；回到首页并 GC 后 heap 降到 **10.3MB**、RSS 仍 **663MB**。判定：**JS heap 可回落，RSS 增长不随 GC 回落**，分进程采样显示增长主要来自 **utility 进程 46MB→219MB**（main +18MB、renderer +15MB、gpu +5MB）；属引擎宿主/进程级缓存保留，不是 JS 泄漏；RSS 增长真实存在，记为 S3-06 已知问题（不宣称“无跨轮残留”）。
 
 限制：
 
@@ -150,3 +150,15 @@ S3-03：支持矩阵与测试分母（清单内程序/边界、Native 分母分�
 > 新增 `tests/perf/trace-size.test.ts` 后，全量为 127 文件 / 1447 通过 / 3 跳过（S3-03 的分母记录于新增前）。
 
 10 轮「fresh app」对照（`s3-04-rounds.json`）：10/10 cancel+rerun，cancel 43–49ms、rerun 891–986ms，峰值 610MB；每轮进程退出后 RSS/heap 复位，**只能证明单轮行为，不能替代同进程跨轮判断**。
+
+## S3-05 用户任务可读性
+
+- 状态：**未验证（缺 3 名非本轮实现者参与者）**；不得用自动化代替人工任务；
+- 已准备执行工具包 `docs/1.4/S3-05-READABILITY-KIT.md`：参与者条件、A/B/C/D 任务脚本、12 项记录表、10/12 冻结门槛、误读分类（权重/方向/当前帧/运行模式）；
+- 结论模板见 kit §4；收到 3 人记录后填 `docs/s3-05/results.json` 并据此判定。
+
+## S3-06 预置（待执行）
+
+- 发布说明需记录：同进程 10 轮 RSS 459→667MB（+208MB，峰值 689MB），分进程主要来自 utility +173MB；JS heap 可回落（18.3→10.3MB），回首页后 RSS 仍 663MB；
+- 另一限制：trace 体积为引擎级测量（UI 不暴露）；S3-04 计时含 CDP 往返；
+- 当前分母口径：127 文件 / 1447 通过 / 3 跳过（S3-03 记录时为 126/1446）。

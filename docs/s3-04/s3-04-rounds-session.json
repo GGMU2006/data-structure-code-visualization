@@ -1,97 +1,197 @@
 {
   "baseline": {
-    "rssBytes": 458870784,
-    "heapBytes": 13170232
+    "rssBytes": 466251776,
+    "heapBytes": 12799496
+  },
+  "baselineBreakdown": {
+    "main": 139603968,
+    "renderer": 143536128,
+    "gpu": 135794688,
+    "utility": 46485504,
+    "other": 0,
+    "total": 465420288,
+    "processes": [
+      {
+        "pid": 65260,
+        "kind": "main",
+        "bytes": 139603968
+      },
+      {
+        "pid": 68108,
+        "kind": "gpu",
+        "bytes": 135794688
+      },
+      {
+        "pid": 67820,
+        "kind": "utility",
+        "bytes": 46485504
+      },
+      {
+        "pid": 44536,
+        "kind": "renderer",
+        "bytes": 143536128
+      }
+    ]
   },
   "final": {
-    "rssBytes": 666685440,
-    "heapBytes": 18313292
+    "rssBytes": 677847040,
+    "heapBytes": 18002180
+  },
+  "finalBreakdown": {
+    "main": 158175232,
+    "renderer": 159039488,
+    "gpu": 141004800,
+    "utility": 219037696,
+    "other": 0,
+    "total": 677257216,
+    "processes": [
+      {
+        "pid": 65260,
+        "kind": "main",
+        "bytes": 158175232
+      },
+      {
+        "pid": 68108,
+        "kind": "gpu",
+        "bytes": 141004800
+      },
+      {
+        "pid": 67820,
+        "kind": "utility",
+        "bytes": 46608384
+      },
+      {
+        "pid": 44536,
+        "kind": "renderer",
+        "bytes": 159039488
+      },
+      {
+        "pid": 86456,
+        "kind": "utility",
+        "bytes": 172429312
+      }
+    ]
   },
   "afterReload": {
-    "rssBytes": 663334912,
-    "heapBytes": 10281808
+    "rssBytes": 635252736,
+    "heapBytes": 10687740
   },
-  "peakRssBytes": 688771072,
+  "afterReloadBreakdown": {
+    "main": 118833152,
+    "renderer": 152633344,
+    "gpu": 146034688,
+    "utility": 217096192,
+    "other": 0,
+    "total": 634597376,
+    "processes": [
+      {
+        "pid": 65260,
+        "kind": "main",
+        "bytes": 118833152
+      },
+      {
+        "pid": 68108,
+        "kind": "gpu",
+        "bytes": 146034688
+      },
+      {
+        "pid": 67820,
+        "kind": "utility",
+        "bytes": 46501888
+      },
+      {
+        "pid": 44536,
+        "kind": "renderer",
+        "bytes": 152633344
+      },
+      {
+        "pid": 86456,
+        "kind": "utility",
+        "bytes": 170594304
+      }
+    ]
+  },
+  "peakRssBytes": 702558208,
   "rounds": [
     {
       "round": 1,
       "stopClicked": true,
-      "cancelMs": 23,
-      "rerunMs": 1119,
-      "rssBytes": 587436032,
-      "heapBytes": 17335492
+      "cancelMs": 32,
+      "rerunMs": 748,
+      "rssBytes": 596844544,
+      "heapBytes": 17383704
     },
     {
       "round": 2,
       "stopClicked": true,
-      "cancelMs": 373,
-      "rerunMs": 414,
-      "rssBytes": 604164096,
-      "heapBytes": 17659728
+      "cancelMs": 28,
+      "rerunMs": 374,
+      "rssBytes": 613236736,
+      "heapBytes": 17985516
     },
     {
       "round": 3,
       "stopClicked": true,
-      "cancelMs": 27,
-      "rerunMs": 376,
-      "rssBytes": 617451520,
-      "heapBytes": 17609672
+      "cancelMs": 37,
+      "rerunMs": 363,
+      "rssBytes": 626216960,
+      "heapBytes": 17613320
     },
     {
       "round": 4,
       "stopClicked": true,
-      "cancelMs": 26,
-      "rerunMs": 407,
-      "rssBytes": 633987072,
-      "heapBytes": 17974180
+      "cancelMs": 372,
+      "rerunMs": 420,
+      "rssBytes": 641613824,
+      "heapBytes": 18051312
     },
     {
       "round": 5,
       "stopClicked": true,
-      "cancelMs": 22,
-      "rerunMs": 422,
-      "rssBytes": 646778880,
-      "heapBytes": 17902948
+      "cancelMs": 361,
+      "rerunMs": 418,
+      "rssBytes": 653934592,
+      "heapBytes": 17880928
     },
     {
       "round": 6,
       "stopClicked": true,
-      "cancelMs": 33,
-      "rerunMs": 398,
-      "rssBytes": 654340096,
-      "heapBytes": 18046720
+      "cancelMs": 23,
+      "rerunMs": 441,
+      "rssBytes": 662265856,
+      "heapBytes": 17844652
     },
     {
       "round": 7,
       "stopClicked": true,
-      "cancelMs": 29,
+      "cancelMs": 31,
       "rerunMs": 358,
-      "rssBytes": 662454272,
-      "heapBytes": 18204920
+      "rssBytes": 674246656,
+      "heapBytes": 18524416
     },
     {
       "round": 8,
       "stopClicked": true,
-      "cancelMs": 34,
-      "rerunMs": 399,
-      "rssBytes": 666656768,
-      "heapBytes": 18095368
+      "cancelMs": 31,
+      "rerunMs": 386,
+      "rssBytes": 676585472,
+      "heapBytes": 17972760
     },
     {
       "round": 9,
       "stopClicked": true,
-      "cancelMs": 32,
-      "rerunMs": 394,
-      "rssBytes": 666513408,
-      "heapBytes": 18367668
+      "cancelMs": 365,
+      "rerunMs": 773,
+      "rssBytes": 675987456,
+      "heapBytes": 18419692
     },
     {
       "round": 10,
       "stopClicked": true,
-      "cancelMs": 401,
-      "rerunMs": 356,
-      "rssBytes": 667836416,
-      "heapBytes": 18365036
+      "cancelMs": 33,
+      "rerunMs": 384,
+      "rssBytes": 677740544,
+      "heapBytes": 18364888
     }
   ],
   "note": "同一进程 10 轮；每轮 GC 后采样；RSS=星码 CodeVerse WorkingSet 合计；heap=CDP getHeapUsage；round=运行→停止→重跑"

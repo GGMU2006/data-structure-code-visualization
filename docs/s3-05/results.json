@@ -1,0 +1,11 @@
+{
+  "packageSha256": "f8132129…42575e5d",
+  "kit": "docs/1.4/S3-05-READABILITY-KIT.md",
+  "participants": 0,
+  "items": [],
+  "passed": 0,
+  "total": 12,
+  "blockingMisreads": [],
+  "verdict": "未验证",
+  "note": "缺 3 名非本轮实现者参与者；按 S3-05 要求，缺参与者整项未验证，不能用自动化或开发者代操作替代。"
+}

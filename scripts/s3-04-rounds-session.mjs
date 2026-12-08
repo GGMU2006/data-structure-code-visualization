@@ -1,4 +1,4 @@
-﻿/**
+/**
  * S3-04 补充：同一进程内 10 轮 run→cancel→rerun（每轮 GC 后采样 RSS/heap）。
  * 与 fresh-app 数据分开；用于判断跨轮是否有残留增长。
  * 运行：node scripts/s3-04-rounds-session.mjs
@@ -85,6 +85,35 @@ const rss = () => {
   return Number((r.stdout ?? '').trim()) || 0;
 };
 const heap = async () => (await withTimeout(cdp.send('Runtime.getHeapUsage'), 5000, { usedSize: 0 })).usedSize;
+const breakdown = () => {
+  const r = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq '星码 CodeVerse.exe' } | Select-Object ProcessId,ParentProcessId,CommandLine,WorkingSetSize | ConvertTo-Json -Compress",
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  let list = [];
+  try {
+    const parsed = JSON.parse((r.stdout ?? '').trim() || '[]');
+    list = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    list = [];
+  }
+  const out = { main: 0, renderer: 0, gpu: 0, utility: 0, other: 0, total: 0, processes: [] };
+  for (const item of list) {
+    const bytes = Number(item.WorkingSetSize) || 0;
+    const cmd = String(item.CommandLine ?? '').toLowerCase();
+    const kind = cmd.includes('--type=renderer') ? 'renderer' : cmd.includes('--type=gpu-process') ? 'gpu' : cmd.includes('--type=utility') ? 'utility' : 'main';
+    out[kind] += bytes;
+    out.total += bytes;
+    out.processes.push({ pid: item.ProcessId, kind, bytes });
+  }
+  return out;
+};
+
 const runId = () => cdp.eval("(document.querySelector('.editor-console')?.innerText.match(/(?:edit|compile)-[0-9a-z-]+/) ?? [''])[0]");
 const runEnabled = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '运行'); return Boolean(b && !b.disabled); })()");
 const stopReady = () => cdp.eval("(() => { const b = [...document.querySelectorAll('button')].find((x) => /停止/.test(x.textContent)); return Boolean(b); })()");
@@ -108,6 +137,7 @@ await sleep(1200);
 
 await cdp.send('HeapProfiler.enable').catch(() => undefined);
 await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+const baselineBreakdown = breakdown();
 const baseline = { rssBytes: rss(), heapBytes: await heap() };
 let peakRss = baseline.rssBytes;
 const sampler = setInterval(() => {
@@ -167,15 +197,20 @@ for (let i = 0; i < 10; i += 1) {
 }
 clearInterval(sampler);
 await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+const finalBreakdown = breakdown();
 const final = { rssBytes: rss(), heapBytes: await heap() };
 await cdp.send('Page.navigate', { url: 'app://bundle/index.html?route=home' }).catch(() => undefined);
 await sleep(4000);
 await cdp.send('HeapProfiler.collectGarbage').catch(() => undefined);
+const afterReloadBreakdown = breakdown();
 const afterReload = { rssBytes: rss(), heapBytes: await heap() };
 const result = {
   baseline,
+  baselineBreakdown,
   final,
+  finalBreakdown,
   afterReload,
+  afterReloadBreakdown,
   peakRssBytes: peakRss,
   rounds,
   note: '同一进程 10 轮；每轮 GC 后采样；RSS=星码 CodeVerse WorkingSet 合计；heap=CDP getHeapUsage；round=运行→停止→重跑',
